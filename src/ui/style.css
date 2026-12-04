@@ -192,3 +192,32 @@ kbd { font: 800 0.75rem/1 'Plus Jakarta Sans', system-ui, sans-serif; min-width:
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---------- Life on the map ---------- */
+.me { position: absolute; z-index: 1; font-size: 40px; line-height: 1; transform: translate(-50%, -115%); filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.35)); pointer-events: none; }
+.event-dot { fill: var(--stamp); stroke: #fff; stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: beat 1.1s ease-in-out infinite; }
+.event-mark { font: 800 22px var(--serif); fill: #fff; }
+@keyframes beat { 50% { transform: scale(1.18); } }
+.place { cursor: pointer; }
+
+/* Time of day lights the city. */
+#stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; transition: background 0.8s; }
+[data-tod='0'] #stage::after { background: rgb(255 196 120 / 0.10); }
+[data-tod='2'] #stage::after { background: rgb(22 32 80 / 0.28); }
+
+.sheet.bubble { max-height: 50vh; }
+.sheet.speech::after { content: ''; position: absolute; top: -12px; left: 50%; margin-left: -12px; border: 12px solid transparent; border-top: 0; border-bottom-color: var(--paper); }
+.hint { color: var(--ink-2); margin: 0 0 6px; }
+.toast { background: #e4f3ea; color: var(--good); border-radius: 8px; padding: 8px 10px; font-weight: 700; margin: 4px 0 8px; animation: pop 0.4s ease-out; }
+.places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.place-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 64px; padding: 8px 4px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; font-size: 0.78rem; font-weight: 700; position: relative; }
+.place-btn span:first-child { font-size: 1.5rem; }
+.place-btn b { position: absolute; top: -8px; right: -6px; background: var(--stamp); color: #fff; border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; font-size: 0.8rem; }
+.place-btn.event { border-color: var(--stamp); }
+.place-btn.here { background: var(--paper-2); }
+.place-btn:disabled { opacity: 0.35; cursor: default; }
+.place-btn:not(:disabled):hover, .place-btn:focus-visible { border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); outline: none; }
+.choice:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+.choice.ghost { background: transparent; border-style: dashed; justify-content: center; }
+.lock { background: #fde8e4; color: #a50e26; border-radius: 8px; padding: 8px 10px; font-weight: 700; }
+@media (max-width: 420px) { .sheet.bubble h1 { font-size: 1.3rem; } }

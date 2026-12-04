@@ -18,7 +18,8 @@ import {
   when,
 } from './engine/engine';
 import { BARS, SEASONS, type Background, type Bar, type Card, type Degree, type Fact, type GameState, type Offer, type Place, type Reveal } from './engine/types';
-import { H, PLACE_EMOJI, W, aim, cityWorld, fit, usWorld, type Thread } from './ui/maps';
+import { H, PLACE_EMOJI, W, aim, cityWorld, fit, toWorld, usWorld, type Thread } from './ui/maps';
+import { activitiesAt, doActivity, lockAt, tripsTo, type Mode } from './engine/day';
 import { clear, load, save } from './ui/save';
 
 const app = document.getElementById('app')!;
@@ -164,8 +165,7 @@ function render(): void {
   }
   if (state.phase === 'ended') return renderEnding();
   renderHud();
-  if (showingResult && state.last) return renderResult();
-  renderCard(currentCard(content, state));
+  renderLife();
 }
 
 function newRun(): void {
@@ -343,19 +343,164 @@ function setWeather(season: number | null): void {
   }
 }
 
-function focusPlace(place: Place, threads: Thread[] = [], season = state.turn): void {
-  const p = city().places[place];
-  setWeather(season);
-  setWorld(cityWorld(city(), place, season, [], threads), p.x * 10, p.y * 10, narrow() ? 1.35 : 1.15, narrow() ? 0.26 : 0.36);
+/** UI-only day state: where you stand, how many trips you've made, what the sheet is showing. */
+let at: Place = 'home';
+let trips = 0;
+let dayTurn = -1;
+let target: Place | null = null;
+let stage2: 'free' | 'pick' | 'moving' | 'arrived' = 'free';
+let toast = '';
+const TIME = ['🌅 Morning', '☀️ Afternoon', '🌙 Evening'];
+
+function place(p: Place): string {
+  return city().places[p].name.split(' · ')[1] ?? city().places[p].name;
 }
 
-function renderCard(card: Card): void {
+function focusPlace(p: Place, threads: Thread[] = [], season = state.turn, event: Place | null = null, wide = false): void {
+  const c = city().places[p];
+  setWeather(season);
+  // Wider while you're choosing where to go, closer for a scene.
+  setWorld(cityWorld(city(), p, season, [], threads, event), c.x * 10, c.y * 10, narrow() ? (wide ? 1.05 : 1.35) : wide ? 1 : 1.15, narrow() ? 0.26 : 0.36);
+  placeMe(p, 0);
+}
+
+/** You, on the map. Moves along the streets: across first, then up or down. */
+function placeMe(p: Place, seconds: number, emoji = '🧑'): void {
+  let me = document.getElementById('me');
+  if (!me) {
+    me = el('div', '', 'me');
+    me.id = 'me';
+  }
+  if (me.parentElement !== world) world.append(me);
+  me.textContent = emoji;
+  const c = city().places[p];
+  const half = seconds / 2;
+  me.style.transition = seconds ? `left ${half}s ease-in-out, top ${half}s ease-in-out ${half}s` : 'none';
+  me.style.left = `${c.x * 10}px`;
+  me.style.top = `${c.y * 10}px`;
+}
+
+function startDay(): void {
+  if (dayTurn === state.turn) return;
+  dayTurn = state.turn;
+  // You've just landed in year 1; every other season starts at home.
+  at = state.turn === 0 ? 'airport' : 'home';
+  trips = 0;
+  target = null;
+  stage2 = 'free';
+}
+
+function renderLife(): void {
+  startDay();
+  const card = currentCard(content, state);
+  document.body.dataset.tod = String(Math.min(trips, 2));
+  if (showingResult && state.last) return renderResult();
+  if (stage2 === 'arrived' && at === card.place) return renderEvent(card);
+  focusPlace(stage2 === 'pick' && target ? target : at, [], state.turn, card.place, stage2 === 'free');
+  if (stage2 === 'pick' && target) return renderTrip(target, card);
+  if (stage2 === 'arrived') return renderPlace(card);
+  renderWhere(card);
+}
+
+/** "Where to?" The map is the menu; the buttons are the same places for keyboard and screen readers. */
+function renderWhere(card: Card): void {
+  const sec = sheet('bubble');
+  const late = trips >= 3;
+  sec.append(el('p', `${TIME[Math.min(trips, 2)]} · ${SEASONS[state.turn % 4]}, year ${Math.floor(state.turn / 4) + 1}`, 'kicker'));
+  if (toast) sec.append(el('p', toast, 'toast'));
+  toast = '';
+  sec.append(heading(late ? 'One thing left today' : 'Where to?'));
+  sec.append(el('p', late ? `It's late. Head to the ❗ at ${place(card.place)}.` : `Tap a place on the map. The ❗ at ${place(card.place)} ends the season when you're ready.`, 'hint'));
+  const grid = el('div', '', 'places');
+  (Object.keys(city().places) as Place[]).forEach((p, i) => {
+    const isEvent = p === card.place;
+    const b = el('button', '', `place-btn${isEvent ? ' event' : ''}${p === at ? ' here' : ''}`);
+    b.append(el('span', PLACE_EMOJI[p]), el('span', place(p)), ...(isEvent ? [el('b', '!')] : []));
+    const go = () => chooseTarget(p);
+    b.disabled = late && !isEvent;
+    b.onclick = go;
+    if (!b.disabled) keys[i] = go;
+    grid.append(b);
+  });
+  sec.append(grid);
+  show(sec);
+}
+
+function chooseTarget(p: Place): void {
+  if (stage2 !== 'free') return;
+  const card = currentCard(content, state);
+  if (trips >= 3 && p !== card.place) return;
+  if (p === at) {
+    stage2 = 'arrived';
+    return render();
+  }
+  target = p;
+  stage2 = 'pick';
+  render();
+}
+
+function renderTrip(to: Place, card: Card): void {
+  const sec = sheet('bubble');
+  sec.append(el('p', `${PLACE_EMOJI[to]} ${city().places[to].name}${to === card.place ? ' · ❗' : ''}`, 'kicker'), heading(`Go to ${place(to)}`));
+  const row = el('div', '', 'trips');
+  tripsTo(content, state).forEach((t, i) => {
+    const b = button(t.ok ? `${t.label}${t.cost ? ` · $${t.cost}` : ' · free'}` : `${t.label} · ${t.why}`, () => travel(to, t.mode, t.cost, t.seconds), t.ok ? i + 1 : undefined, 'choice trip');
+    b.disabled = !t.ok;
+    row.append(b);
+  });
+  sec.append(row, button('Back', () => ((stage2 = 'free'), (target = null), render()), 4, 'choice ghost'));
+  show(sec);
+}
+
+function travel(to: Place, mode: Mode, cost: number, seconds: number): void {
+  stage2 = 'moving';
+  app.replaceChildren();
+  state = { ...state, money: state.money - cost };
+  renderHud();
+  const quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const s = quick ? 0 : seconds;
+  setWorld(cityWorld(city(), to, state.turn, [], [], currentCard(content, state).place), city().places[to].x * 10, city().places[to].y * 10, narrow() ? 1.35 : 1.15, narrow() ? 0.26 : 0.36);
+  placeMe(at, 0, { walk: '🚶', transit: '🚇', car: '🚗' }[mode]);
+  requestAnimationFrame(() => requestAnimationFrame(() => placeMe(to, s, { walk: '🚶', transit: '🚇', car: '🚗' }[mode])));
+  setTimeout(() => {
+    at = to;
+    target = null;
+    stage2 = 'arrived';
+    render();
+  }, s * 1000 + 150);
+}
+
+/** You're somewhere that isn't today's event: a lock (visa rules) and a couple of things to do. */
+function renderPlace(card: Card): void {
+  const sec = sheet('bubble');
+  sec.append(el('p', `${PLACE_EMOJI[at]} ${city().places[at].name}`, 'kicker'), heading(place(at)));
+  const lock = lockAt(content, state, at);
+  if (lock) {
+    sec.append(el('p', lock.text, 'lock'));
+    if (lock.fact) sec.append(factBox(lock.fact));
+  }
+  const acts = activitiesAt(content, state, at);
+  acts.forEach((a, i) => {
+    sec.append(button(`${a.emoji} ${a.label}`, () => {
+      state = doActivity(state, a, 0);
+      trips++;
+      const fx = Object.entries(a.effects).filter(([, v]) => v).map(([k, v]) => (k === 'money' ? `${v! > 0 ? '+' : '−'}$${Math.abs(v!)}` : `${BAR_EMOJI[k as Bar]}${v! > 0 ? '▲' : '▼'}`));
+      toast = `${a.emoji} ${a.result} ${fx.join(' ')}`;
+      stage2 = 'free';
+      render();
+    }, i + 1));
+  });
+  sec.append(button(`Leave${card.place !== at ? '' : ''}`, () => ((stage2 = 'free'), render()), acts.length + 1, 'choice ghost'));
+  show(sec);
+}
+
+/** The season's event, as a speech bubble where it happens. Answering it ends the season. */
+function renderEvent(card: Card): void {
   const rv = revealFor(state, card);
   focusPlace(card.place, rv ? [{ from: rv.fromPlace, to: rv.atPlace }] : []);
-  const sec = sheet();
+  const sec = sheet('bubble speech');
   sec.append(el('p', `${PLACE_EMOJI[card.place]} ${city().places[card.place].name}`, 'kicker'), heading(fill(card.title)));
-  const r = revealFor(state, card);
-  if (r) sec.append(revealBox(r));
+  if (rv) sec.append(revealBox(rv));
   sec.append(el('p', fill(card.text), 'body'));
   choicesFor(content, state, card).forEach(({ choice, index }, i) => {
     sec.append(button(fill(choice.label), () => {
@@ -389,14 +534,14 @@ function renderResult(): void {
   const last = state.last!;
   const card = content.cards.find((c) => c.id === last.cardId)!;
   focusPlace(card.place, last.reveals.map((r) => ({ from: r.fromPlace ?? null, to: r.atPlace ?? card.place })), state.turn - 1);
-  const sec = sheet();
-  sec.append(el('p', `You chose: ${last.choice}`, 'kicker'), heading(fill(card.title)));
-  const d = deltas();
-  if (d) sec.append(d);
+  const sec = sheet('bubble speech');
+  sec.append(el('p', `You chose: ${last.choice}`, 'kicker'));
   for (const r of last.reveals.filter((x) => x.flag !== card.reveal?.flag)) sec.append(revealBox(r));
   sec.append(el('p', fill(last.text), 'result'));
+  const d = deltas();
+  if (d) sec.append(d);
   if (last.fact) sec.append(factBox(last.fact));
-  sec.append(button('Continue', () => ((showingResult = false), render()), 1, 'cta'));
+  sec.append(button(`Next: ${SEASONS[state.turn % 4]} ▶`, () => ((showingResult = false), render()), 1, 'cta'));
   show(sec);
 }
 
@@ -490,7 +635,21 @@ stage.addEventListener('pointermove', (e) => {
   if (pinchFrom) zoomBy(d / pinchFrom);
   pinchFrom = d;
 });
+let downAt: { x: number; y: number } | null = null;
+stage.addEventListener('pointerdown', (e) => (downAt = { x: e.clientX, y: e.clientY }), true);
 const release = (e: PointerEvent) => {
+  // A tap (not a drag) on a place on the city map picks it as where to go.
+  if (e.type === 'pointerup' && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8 && state.phase === 'life' && camera !== 'fit') {
+    const [wx, wy] = toWorld(e.clientX, e.clientY);
+    let best: Place | null = null;
+    let dist = 70;
+    for (const [id, p] of Object.entries(city().places) as [Place, { x: number; y: number }][]) {
+      const d = Math.hypot(p.x * 10 - wx, p.y * 10 - wy);
+      if (d < dist) [best, dist] = [id, d];
+    }
+    if (best && !showingResult) chooseTarget(best);
+  }
+  downAt = null;
   pointers.delete(e.pointerId);
   pinchFrom = 0;
   if (pointers.size === 0) world.classList.remove('dragging');

@@ -70,7 +70,7 @@ function hash(s: string): number {
 }
 
 /** Procedural city: road grid, blocks with buildings or parks, water on top, then landmarks and the game's places. */
-export function cityWorld(city: City, active: Place | null, season: number, visited: Place[] = [], threads: Thread[] = []): SVGSVGElement {
+export function cityWorld(city: City, active: Place | null, season: number, visited: Place[] = [], threads: Thread[] = [], event: Place | null = null): SVGSVGElement {
   const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: `world-svg city ${SEASON_CLASS[season % 4]}`, role: 'img', 'aria-label': `Map of ${city.name}` });
   let seed = hash(city.id);
   const r = () => {
@@ -130,10 +130,12 @@ export function cityWorld(city: City, active: Place | null, season: number, visi
   for (const [id, p] of Object.entries(city.places) as [Place, City['places'][Place]][]) {
     const on = id === active;
     const g = tile(p.x * 10, p.y * 10, PLACE_EMOJI[id], p.name.split(' · ')[1] ?? p.name, 56, `place${on ? ' on' : ''}${visited.includes(id) ? ' visited' : ''}`);
-    if (on) {
-      g.prepend(svg('circle', { cx: 0, cy: 0, r: 52, class: 'ring' }));
-      g.append(text(0, -44, '📍', 'you'));
+    if (on) g.prepend(svg('circle', { cx: 0, cy: 0, r: 52, class: 'ring' }));
+    if (id === event) {
+      // This season's event waits here.
+      g.append(svg('circle', { cx: 30, cy: -30, r: 17, class: 'event-dot' }), text(30, -23, '!', 'event-mark'));
     }
+    g.setAttribute('data-place', id);
     root.append(g);
   }
   return root;
@@ -214,4 +216,9 @@ export function aim(world: HTMLElement, x: number, y: number, zoom: number, focu
   // The bottom of the map may rise to just above the sheet, so places near the bottom edge stay reachable.
   const ty = Math.min(0, Math.max(Math.min(vh - H * s, vh * 0.45 - H * s), vh * focusY - y * s));
   world.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+  view = { tx, ty, s };
 }
+
+/** The last camera transform, to turn a tap on the screen into a point on the map. */
+export let view = { tx: 0, ty: 0, s: 1 };
+export const toWorld = (cx: number, cy: number): [number, number] => [(cx - view.tx) / view.s, (cy - view.ty) / view.s];

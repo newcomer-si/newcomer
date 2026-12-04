@@ -4,6 +4,8 @@ import backgrounds from '../../content/backgrounds.json';
 import offers from '../../content/offers.json';
 import endings from '../../content/endings.json';
 import sources from '../../content/sources.json';
+import day from '../../content/activities.json';
+import type { Activity, Lock } from './day';
 
 const cardModules = import.meta.glob<Card[]>('../../content/cards/*.json', { eager: true, import: 'default' });
 const cityModules = import.meta.glob<City>('../../content/cities/*.json', { eager: true, import: 'default' });
@@ -16,6 +18,8 @@ export const content: Content = {
   cards: Object.values(cardModules).flat(),
   endings: endings as Ending[],
   sources: sources as Source[],
+  activities: day.activities as Activity[],
+  locks: day.locks as Lock[],
 };
 
 /** Flags set by the offer phase rather than by a card. */
@@ -57,6 +61,15 @@ export function validate(c: Content): string[] {
       }
     }
   }
+  for (const a of c.activities) {
+    if (!PLACES.includes(a.place)) errors.push(`activity ${a.id}: unknown place ${a.place}`);
+    if (a.when) conds.push(a.when);
+  }
+  for (const l of c.locks) {
+    conds.push(l.when);
+    checkFact(`lock at ${l.place}`, l.fact);
+  }
+  for (const p of PLACES) if (!c.activities.some((a) => a.place === p)) errors.push(`no activity at ${p}`);
   for (const w of conds) {
     for (const f of [...(w.flags ?? []), ...(w.notFlags ?? []), ...(w.since ? [w.since.flag] : [])]) read.add(f);
     for (const x of w.city ?? []) if (!cityIds.has(x)) errors.push(`unknown city in condition: ${x}`);

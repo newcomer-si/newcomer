@@ -144,6 +144,8 @@ export interface City {
   /** City-map water shape, 0..100 grid (SVG path). */
   water: string;
   places: Record<Place, { name: string; x: number; y: number }>;
+  /** Name of the city's metro or bus, e.g. "MARTA". */
+  transit: string;
   /** Map art only: the city's pin emoji and decorative real landmarks (0..100 grid). */
   emoji: string;
   landmarks: { emoji: string; name: string; x: number; y: number }[];
@@ -174,6 +176,8 @@ export interface Meta {
 }
 
 export interface Content {
+  activities: import('./day').Activity[];
+  locks: import('./day').Lock[];
   meta: Meta;
   backgrounds: BackgroundDef[];
   offers: Offer[];
