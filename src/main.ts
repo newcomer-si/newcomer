@@ -511,6 +511,16 @@ function load3d(): void {
     const host = document.getElementById('stage3d')!;
     city3d = new mod.City3D(host, world3d);
     city3d.onSign = (id) => chooseTarget(id as Place);
+    city3d.onGround = (x, z) => {
+      if (stage2 !== 'free') return;
+      roaming = true;
+      app.replaceChildren(); // the bar returns when you stop
+      void city3d!.walkTo(x, z).then(() => arriveNear());
+    };
+    city3d.onStop = () => {
+      roaming = true;
+      arriveNear();
+    };
     city3d.onFrame = placeBubble;
     city3d.setMeLook(toLook(loadMe()));
     net.joinCity(city().world!, city3d);
@@ -544,9 +554,10 @@ function scene3d(p: Place, event: Place | null): void {
   c.setSigns((Object.keys(city().places) as Place[]).map((id, i) => ({ id, label: place(id), emoji: PLACE_EMOJI[id], ...xz(id), event: id === event, key: i + 1 })));
   if (event) c.showNpc(xz(event).x, xz(event).z);
   else c.showNpc(0, 0, false);
-  if (stage2 !== 'moving') c.placeMe(xz(at).x, xz(at).z);
+  if (stage2 !== 'moving' && !roaming) c.placeMe(xz(at).x, xz(at).z);
+  c.freeRoam = stage2 === 'free' && state.phase === 'life';
   if (holdCamera) holdCamera = false;
-  else c.focus(xz(p).x, xz(p).z);
+  else if (!roaming) c.focus(xz(p).x, xz(p).z); // when you've wandered off, the camera stays with you
   anchor = { ...xz(p), y: 115 };
 }
 
@@ -625,6 +636,28 @@ let stage2: 'free' | 'pick' | 'moving' | 'arrived' = 'free';
 let toast = '';
 /** Places where you've already met someone today (one moment per place per day). */
 let metToday = new Set<Place>();
+/** You walked off on your own (tap or keys): stay where you are instead of snapping back to a place. */
+let roaming = false;
+
+/** After a walk: if you're at one of your places, you've arrived there; otherwise keep exploring. */
+function arriveNear(): void {
+  if (!city3d || stage2 !== 'free') return render();
+  const me = city3d.meAt;
+  const card = currentCard(content, state);
+  let best: Place | null = null, d = 60;
+  for (const p of Object.keys(city().places) as Place[]) {
+    const q = xz(p);
+    const dd = Math.hypot(q.x - 26 - me.x, q.z + 14 - me.z);
+    if (dd < d) [best, d] = [p, dd];
+  }
+  if (best && (trips < 3 || best === card.place)) {
+    roaming = false;
+    at = best;
+    target = null;
+    stage2 = 'arrived';
+  }
+  render();
+}
 let momentDone: { text: string; fx: string } | null = null;
 const TIME = ['🌅 Morning', '☀️ Afternoon', '🌙 Evening'];
 
@@ -662,6 +695,7 @@ function placeMe(p: Place, seconds: number, emoji = '🧑'): void {
 function startDay(): void {
   if (dayTurn === state.turn) return;
   dayTurn = state.turn;
+  roaming = false;
   // You've just landed in year 1; every other season starts at home.
   at = state.turn === 0 ? 'airport' : 'home';
   trips = 0;
@@ -713,14 +747,14 @@ function renderWhere(card: Card): void {
   sec.append(heading(late ? 'One thing left today' : 'Where to?'));
   // The season's event, named, with one tap to it (or to start it, if you're already there).
   const ev = el('button', '', 'event-call');
-  ev.append(el('b', '❗'), el('span', `${fill(card.title)} · ${place(card.place)}`), el('em', at === card.place ? 'Start ▶' : 'Go ▶'));
+  ev.append(el('b', '❗'), el('span', `${fill(card.title)} · ${place(card.place)}`), el('em', at === card.place && !roaming ? 'Start ▶' : 'Go ▶'));
   ev.onclick = () => chooseTarget(card.place);
   sec.append(ev);
-  sec.append(el('p', late ? `It's late: the ❗ is all that's left today.` : `This ends the season. 👤 = someone to meet first, if you like.`, 'hint'));
+  sec.append(el('p', late ? `It's late: the ❗ is all that's left today.` : `This ends the season. 👤 = someone to meet first. Tap the map or use WASD to walk around.`, 'hint'));
   const grid = el('div', '', 'places');
   (Object.keys(city().places) as Place[]).forEach((p, i) => {
     const isEvent = p === card.place;
-    const b = el('button', '', `place-btn${isEvent ? ' event' : ''}${p === at ? ' here' : ''}`);
+    const b = el('button', '', `place-btn${isEvent ? ' event' : ''}${p === at && !roaming ? ' here' : ''}`);
     const meet = !isEvent && !metToday.has(p) && !!momentAt(content, state, p);
     b.append(el('span', PLACE_EMOJI[p]), el('span', place(p)), ...(isEvent ? [el('b', '!')] : meet ? [el('b', '👤', 'meet')] : []));
     const go = () => chooseTarget(p);
@@ -737,7 +771,7 @@ function chooseTarget(p: Place): void {
   if (stage2 !== 'free') return;
   const card = currentCard(content, state);
   if (trips >= 3 && p !== card.place) return;
-  if (p === at) {
+  if (p === at && !roaming) {
     stage2 = 'arrived';
     return render();
   }
@@ -767,7 +801,9 @@ function travel(to: Place, mode: Mode, cost: number, seconds: number): void {
   const quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const s = quick ? 0 : seconds;
   if (use3d()) {
+    city3d!.freeRoam = false;
     city3d!.travel(xz(to).x, xz(to).z, quick ? 0.3 : seconds * 1.6).then(() => {
+      roaming = false;
       at = to;
       target = null;
       stage2 = 'arrived';
