@@ -231,6 +231,8 @@ export class City3D {
   private follow = new THREE.Vector3();
   private raycaster = new THREE.Raycaster();
   private tags: { sprite: THREE.Sprite; tier: number; base: number }[] = [];
+  private flyRun: { from: THREE.Vector3; fromTarget: THREE.Vector3; to: THREE.Vector3; t: number; resolve: () => void } | null = null;
+  private pin: THREE.Mesh | null = null;
   private introRun: { plane: THREE.Mesh; to: THREE.Vector3; t: number; resolve: () => void } | null = null;
   onSign: (id: string) => void = () => {};
   onFrame: () => void = () => {};
@@ -500,6 +502,57 @@ export class City3D {
     }
   }
 
+  /** Everything with a name, for search: landmarks, campuses, streets, MARTA stations. */
+  searchIndex(): { name: string; x: number; z: number; kind: 'landmark' | 'street' | 'station' }[] {
+    const w = this.world;
+    return [
+      ...(w.labels ?? []).map((l) => ({ name: l.street ? shortStreet(l.name) : l.name, x: l.x, z: l.z, kind: (l.street ? 'street' : 'landmark') as 'street' | 'landmark' })),
+      ...w.stations.map((s) => ({ name: `${s.name} station`, x: s.x, z: s.z, kind: 'station' as const })),
+    ];
+  }
+
+  /** Fly there: rise, cross the city, and come down on the spot. A pin drops where you land. */
+  flyTo(x: number, z: number): Promise<void> {
+    this.introRun = null;
+    const target = new THREE.Vector3(x, 0, z);
+    const offset = new THREE.Vector3(0, 420, 460);
+    return new Promise((resolve) => {
+      this.flyRun = { from: this.camera.position.clone(), fromTarget: this.controls.target.clone(), to: target, t: 0, resolve };
+      this.controls.enabled = false;
+      if (!this.pin) {
+        const g = new THREE.ConeGeometry(9, 26, 16);
+        g.rotateX(Math.PI);
+        g.translate(0, 13, 0);
+        this.pin = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xc8102e }));
+        this.pin.castShadow = true;
+        this.scene.add(this.pin);
+      }
+      this.pin.position.set(x, 400, z);
+      this.pin.userData.offset = offset;
+    });
+  }
+
+  private flyFrame(dt: number): void {
+    const f = this.flyRun!;
+    f.t = Math.min(1, f.t + dt / 1.8);
+    const e = f.t < 0.5 ? 2 * f.t * f.t : 1 - (-2 * f.t + 2) ** 2 / 2;
+    const target = f.fromTarget.clone().lerp(f.to, e);
+    const end = f.to.clone().add(this.pin!.userData.offset as THREE.Vector3);
+    const cam = f.from.clone().lerp(end, e);
+    cam.y += Math.sin(Math.PI * e) * (600 + f.fromTarget.distanceTo(f.to) * 0.35); // the arc
+    this.camera.position.copy(cam);
+    this.controls.target.copy(target);
+    this.camera.lookAt(target);
+    // The pin falls in the last part of the flight and lands with a small bounce.
+    const drop = Math.max(0, (f.t - 0.55) / 0.45);
+    this.pin!.position.y = drop < 1 ? 400 * (1 - drop) ** 2 + Math.abs(Math.sin(drop * Math.PI * 2)) * 12 * (1 - drop) : 0;
+    if (f.t >= 1) {
+      this.controls.enabled = true;
+      this.flyRun = null;
+      f.resolve();
+    }
+  }
+
   get meAt(): { x: number; z: number } {
     return { x: this.me.position.x, z: this.me.position.z };
   }
@@ -522,6 +575,13 @@ export class City3D {
     // Time-based, so a trip takes the same seconds on a slow phone as on a fast laptop.
     const dt = Math.min(0.25, (now - this.last) / 1000);
     this.last = now;
+    if (this.flyRun) {
+      this.flyFrame(dt);
+      this.updateTags();
+      this.renderer.render(this.scene, this.camera);
+      this.onFrame();
+      return;
+    }
     if (this.introRun) {
       this.introFrame(dt);
       this.renderer.render(this.scene, this.camera);

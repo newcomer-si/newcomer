@@ -253,3 +253,17 @@ kbd { font: 800 0.75rem/1 'Plus Jakarta Sans', system-ui, sans-serif; min-width:
 
 /* Dragging the map shouldn't select text. */
 body.mode-3d { -webkit-user-select: none; user-select: none; }
+
+/* Search over the 3D city */
+#search { display: none; position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); top: calc(max(10px, env(safe-area-inset-top)) + 84px); width: min(420px, calc(100vw - 20px)); }
+.mode-3d #search { display: block; }
+#search input { width: 100%; padding: 10px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--paper); font: 600 0.95rem 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--ink); box-shadow: 0 2px 10px rgb(29 43 68 / 0.2); -webkit-user-select: text; user-select: text; }
+#search input:focus { outline: none; border-color: var(--ink); }
+#search ul { list-style: none; margin: 6px 0 0; padding: 0; background: var(--paper); border-radius: 14px; overflow: hidden; box-shadow: 0 8px 24px rgb(29 43 68 / 0.25); }
+#search ul:empty { display: none; }
+#search .hit { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; width: 100%; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; font-weight: 700; }
+#search .hit:hover, #search .hit:focus-visible { background: var(--paper-2); outline: none; }
+#search .hit small { color: var(--ink-2); font-weight: 600; text-transform: capitalize; }
+#search-note { margin: 6px 0 0; padding: 8px 12px; background: var(--ink); color: var(--paper); border-radius: 10px; font-weight: 700; font-size: 0.85rem; }
+@media (max-width: 420px) { #search { top: calc(max(10px, env(safe-area-inset-top)) + 80px); } }
+.intro #search { display: none !important; }

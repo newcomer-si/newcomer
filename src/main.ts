@@ -477,9 +477,76 @@ function scene3d(p: Place, event: Place | null): void {
   if (event) c.showNpc(xz(event).x, xz(event).z);
   else c.showNpc(0, 0, false);
   if (stage2 !== 'moving') c.placeMe(xz(at).x, xz(at).z);
-  c.focus(xz(p).x, xz(p).z);
+  if (holdCamera) holdCamera = false;
+  else c.focus(xz(p).x, xz(p).z);
   anchor = { ...xz(p), y: 115 };
 }
+
+/** After a search landing, leave the camera where it landed on the next redraw. */
+let holdCamera = false;
+
+// ---------- Search: type a real name, fly there, land ----------
+
+type Hit = { name: string; x: number; z: number; kind: string; place?: Place };
+
+function searchHits(q: string): Hit[] {
+  if (!city3d || !q.trim()) return [];
+  const needle = q.trim().toLowerCase();
+  const mine: Hit[] = (Object.keys(city().places) as Place[]).map((p) => ({ name: city().places[p].name.replace(' · ', ': '), ...xz(p), kind: 'yours', place: p }));
+  const all = [...mine, ...city3d.searchIndex()];
+  const rank = (h: Hit) => (h.name.toLowerCase().startsWith(needle) ? 0 : 1) + (h.kind === 'yours' ? -2 : h.kind === 'landmark' ? 0 : h.kind === 'station' ? 0.5 : 1) + h.name.length / 200;
+  const seen = new Set<string>();
+  return all
+    .filter((h) => h.name.toLowerCase().includes(needle) && !seen.has(h.name) && seen.add(h.name))
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, 7);
+}
+
+function landOn(h: Hit): void {
+  const input = document.getElementById('search-input') as HTMLInputElement;
+  input.value = '';
+  input.blur();
+  document.getElementById('search-results')!.replaceChildren();
+  const note = document.getElementById('search-note')!;
+  city3d!.flyTo(h.x, h.z).then(() => {
+    if (h.place && stage2 === 'free' && !showingResult) {
+      holdCamera = true;
+      chooseTarget(h.place);
+      return;
+    }
+    note.textContent = h.place ? `📍 ${h.name}` : `📍 ${h.name}. Your places are the signposts; tap one to go there.`;
+    note.hidden = false;
+    setTimeout(() => (note.hidden = true), 5000);
+  });
+}
+
+function setupSearch(): void {
+  const input = document.getElementById('search-input') as HTMLInputElement;
+  const list = document.getElementById('search-results')!;
+  let hits: Hit[] = [];
+  input.addEventListener('input', () => {
+    hits = searchHits(input.value);
+    list.replaceChildren(
+      ...hits.map((h) => {
+        const li = el('li');
+        const b = el('button', '', 'hit');
+        b.append(el('span', h.kind === 'yours' ? PLACE_EMOJI[h.place!] : h.kind === 'station' ? '🚇' : h.kind === 'street' ? '🛣️' : '📍'), el('span', h.name), el('small', h.kind === 'yours' ? 'your place' : h.kind));
+        b.onclick = () => landOn(h);
+        li.append(b);
+        return li;
+      }),
+    );
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && hits[0]) landOn(hits[0]);
+    if (e.key === 'Escape') {
+      input.value = '';
+      list.replaceChildren();
+      input.blur();
+    }
+  });
+}
+setupSearch();
 
 /** UI-only day state: where you stand, how many trips you've made, what the sheet is showing. */
 let at: Place = 'home';
@@ -541,11 +608,13 @@ function renderLife(): void {
     document.body.classList.add('mode-3d');
     app.replaceChildren();
     hud.style.visibility = 'hidden';
+    document.body.classList.add('intro');
     city3d!.setSeason(0);
     city3d!.setSigns([]);
     city3d!.intro(xz('airport').x, xz('airport').z).then(() => {
       localStorage.setItem(`newcomer.intro.${state.seed}`, '1');
       hud.style.visibility = '';
+      document.body.classList.remove('intro');
       render();
     });
     return;
@@ -793,6 +862,7 @@ function renderEnding(): void {
 
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return; // typing in search
   const n = e.key === 'Enter' && keys.filter(Boolean).length === 1 && document.activeElement?.tagName !== 'BUTTON' ? keys.findIndex(Boolean) + 1 : Number(e.key);
   if (n >= 1 && n <= keys.length && keys[n - 1]) {
     e.preventDefault();
