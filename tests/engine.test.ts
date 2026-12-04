@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../src/engine/content';
-import { acceptOffer, chooseDegree, currentCard, findEnding, newGame, offerCheck, recap, step } from '../src/engine/engine';
+import { acceptOffer, chooseDegree, currentCard, dayActivities, dayLeft, findEnding, herePlace, live, newGame, offerCheck, recap, step } from '../src/engine/engine';
 import type { Background, Card, GameState } from '../src/engine/types';
 
 const start = (background: Background, degree: 'ba' | 'ms' | 'phd', offerId: string): GameState =>
@@ -76,5 +76,74 @@ describe('life phase', () => {
     s = { ...s, turn: 20, pd: { turn: 16, cat: 'EB-2', shift: 0 }, visa: { type: 'H-1B', deadline: null } };
     s = step(content, s, card('eb-switch'), 0);
     expect(s.pd).toEqual({ turn: 16, cat: 'EB-3', shift: -4 });
+  });
+});
+
+describe('the day', () => {
+  const ids = (s: GameState, open = true) => dayActivities(content, s).filter((a) => a.open === open).map((a) => a.activity.id);
+
+  it('the landing season has no day; later seasons have three parts, then the card', () => {
+    let s = start('middle', 'ms', 'ms-columbus');
+    expect(dayLeft(s)).toBe(false);
+    s = { ...s, turn: 1 };
+    expect(dayLeft(s)).toBe(true);
+    s = live(content, s, 'class');
+    s = live(content, s, 'friends');
+    expect(herePlace(content, s)).toBe('downtown');
+    s = live(content, s, 'call-home');
+    expect(dayLeft(s)).toBe(false);
+    expect(() => live(content, s, 'class')).toThrow();
+    // The next season is a new day.
+    expect(dayLeft({ ...s, turn: 2 })).toBe(true);
+  });
+
+  it('activities nudge money and bars', () => {
+    const s = { ...start('middle', 'ms', 'ms-columbus'), turn: 1 };
+    const t = live(content, s, 'friends');
+    expect(t.money - s.money).toBe(-60);
+    expect(t.bars.belonging - s.bars.belonging).toBe(2);
+  });
+
+  it('F-1 in term: campus work only, one shift a day; full time in summer', () => {
+    let s = { ...start('middle', 'ms', 'ms-columbus'), turn: 1 };
+    expect(ids(s)).toContain('campus-shift');
+    expect(ids(s, false)).toContain('f1-off-campus');
+    s = live(content, s, 'campus-shift');
+    expect(ids(s)).not.toContain('campus-shift');
+    expect(() => live(content, s, 'campus-shift')).toThrow();
+    let summer = { ...start('middle', 'ms', 'ms-columbus'), turn: 3 };
+    summer = live(content, live(content, summer, 'campus-shift-summer'), 'campus-shift-summer');
+    expect(ids(summer)).toContain('campus-shift-summer');
+  });
+
+  it('OPT: work in your field, no gigs; H-1B: only for your sponsor', () => {
+    const s = start('middle', 'ms', 'ms-columbus');
+    const opt = { ...s, turn: 9, visa: { type: 'OPT', deadline: 13 } };
+    expect(ids(opt)).toContain('opt-hunt');
+    expect(ids({ ...opt, flags: { ...opt.flags, job: { turn: 8, label: '', place: null } } })).toContain('opt-job');
+    expect(ids(opt, false)).toEqual(['opt-gig']);
+    const h1b = { ...s, turn: 14, visa: { type: 'H-1B', deadline: 26 } };
+    expect(ids(h1b)).toContain('h1b-job');
+    expect(ids(h1b, false)).toEqual(['h1b-freelance']);
+    expect(ids(h1b)).not.toContain('campus-shift');
+  });
+});
+
+describe('the day: funded PhD', () => {
+  it('an RA or TA already uses the 20 term hours; summer is open', () => {
+    const s = { ...start('middle', 'phd', 'phd-columbus'), turn: 1 };
+    const acts = dayActivities(content, s);
+    expect(acts.find((a) => a.activity.id === 'campus-shift')).toBeUndefined();
+    expect(acts.find((a) => a.activity.id === 'ra-hours')?.open).toBe(false);
+    expect(dayActivities(content, { ...s, turn: 3 }).some((a) => a.activity.id === 'campus-shift-summer' && a.open)).toBe(true);
+  });
+});
+
+describe('the day: rules', () => {
+  it('a work rule joins the run facts once', () => {
+    let s = { ...start('middle', 'ms', 'ms-columbus'), turn: 1 };
+    s = live(content, s, 'campus-shift');
+    s = live(content, { ...s, turn: 2 }, 'campus-shift');
+    expect(s.facts.filter((f) => f.source === 'ecfr-214-2').length).toBe(1);
   });
 });

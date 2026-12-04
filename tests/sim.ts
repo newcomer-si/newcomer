@@ -1,4 +1,4 @@
-import { acceptOffer, chooseDegree, choicesFor, currentCard, newGame, offerCheck, step } from '../src/engine/engine';
+import { acceptOffer, chooseDegree, choicesFor, currentCard, dayActivities, dayLeft, live, newGame, offerCheck, step } from '../src/engine/engine';
 import { rand } from '../src/engine/rng';
 import type { Choice, Content, Degree, GameState } from '../src/engine/types';
 
@@ -19,9 +19,16 @@ export function playRun(content: Content, seed: number, policy: Policy = 'stayer
   const cards: string[] = [];
   while (s.phase === 'life') {
     if (s.turn > content.meta.maxTurns) throw new Error(`run ${seed} passed maxTurns`);
+    let x: number;
+    while (dayLeft(s)) {
+      let open = dayActivities(content, s).filter((a) => a.open);
+      // A grinder spends every part of the day on career.
+      if (policy === 'grinder') open = [...open].sort((a, b) => (b.activity.effects?.career ?? 0) - (a.activity.effects?.career ?? 0)).slice(0, 1);
+      [x, r] = rand(r);
+      s = live(content, s, open[Math.floor(x * open.length)]!.activity.id);
+    }
     const card = currentCard(content, s);
     let opts = choicesFor(content, s, card);
-    let x: number;
     [x, r] = rand(r);
     cards.push(card.id);
     const stay = opts.filter((o) => !goesHome(o.choice));

@@ -1,9 +1,10 @@
-import { PLACES, type BackgroundDef, type Card, type City, type Conditions, type Content, type Ending, type Meta, type Offer, type Source } from './types';
+import { PLACES, type Activity, type BackgroundDef, type Card, type City, type Conditions, type Content, type Ending, type Meta, type Offer, type Source } from './types';
 import meta from '../../content/meta.json';
 import backgrounds from '../../content/backgrounds.json';
 import offers from '../../content/offers.json';
 import endings from '../../content/endings.json';
 import sources from '../../content/sources.json';
+import activities from '../../content/day.json';
 
 const cardModules = import.meta.glob<Card[]>('../../content/cards/*.json', { eager: true, import: 'default' });
 const cityModules = import.meta.glob<City>('../../content/cities/*.json', { eager: true, import: 'default' });
@@ -14,6 +15,7 @@ export const content: Content = {
   offers: offers as Offer[],
   cities: Object.values(cityModules),
   cards: Object.values(cardModules).flat(),
+  activities: activities as Activity[],
   endings: endings as Ending[],
   sources: sources as Source[],
 };
@@ -56,6 +58,16 @@ export function validate(c: Content): string[] {
         if (b.reveal) read.add(b.reveal.flag);
       }
     }
+  }
+  const actIds = new Set<string>();
+  for (const a of c.activities) {
+    if (actIds.has(a.id)) errors.push(`duplicate activity id: ${a.id}`);
+    actIds.add(a.id);
+    if (!PLACES.includes(a.place)) errors.push(`${a.id}: unknown place ${a.place}`);
+    if (!a.locked && !a.text) errors.push(`${a.id}: missing text`);
+    if (a.locked && !a.fact) errors.push(`${a.id}: a locked activity must cite the rule`);
+    checkFact(a.id, a.fact);
+    if (a.when) conds.push(a.when);
   }
   for (const w of conds) {
     for (const f of [...(w.flags ?? []), ...(w.notFlags ?? []), ...(w.since ? [w.since.flag] : [])]) read.add(f);

@@ -70,7 +70,7 @@ function hash(s: string): number {
 }
 
 /** Procedural city: road grid, blocks with buildings or parks, water on top, then landmarks and the game's places. */
-export function cityWorld(city: City, active: Place | null, season: number, visited: Place[] = [], threads: Thread[] = []): SVGSVGElement {
+export function cityWorld(city: City, active: Place | null, season: number, visited: Place[] = [], threads: Thread[] = [], opts: { onPick?: (p: Place) => void } = {}): SVGSVGElement {
   const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: `world-svg city ${SEASON_CLASS[season % 4]}`, role: 'img', 'aria-label': `Map of ${city.name}` });
   let seed = hash(city.id);
   const r = () => {
@@ -129,7 +129,9 @@ export function cityWorld(city: City, active: Place | null, season: number, visi
   root.append(stitches);
   for (const [id, p] of Object.entries(city.places) as [Place, City['places'][Place]][]) {
     const on = id === active;
-    const g = tile(p.x * 10, p.y * 10, PLACE_EMOJI[id], p.name.split(' · ')[1] ?? p.name, 56, `place${on ? ' on' : ''}${visited.includes(id) ? ' visited' : ''}`);
+    const g = tile(p.x * 10, p.y * 10, PLACE_EMOJI[id], p.name.split(' · ')[1] ?? p.name, 56, `place${on ? ' on' : ''}${visited.includes(id) ? ' visited' : ''}${opts.onPick ? ' tappable' : ''}`);
+    g.setAttribute('data-place', id);
+    if (opts.onPick) g.addEventListener('click', () => opts.onPick!(id));
     if (on) {
       g.prepend(svg('circle', { cx: 0, cy: 0, r: 52, class: 'ring' }));
       g.append(text(0, -44, '📍', 'you'));
@@ -137,6 +139,19 @@ export function cityWorld(city: City, active: Place | null, season: number, visi
     root.append(g);
   }
   return root;
+}
+
+/** You, on the city map: a pin that walks from place to place (CSS transition on its transform). */
+export function walker(city: City, place: Place): SVGGElement {
+  const g = svg('g', { class: 'walker' });
+  g.append(svg('ellipse', { cx: 0, cy: 4, rx: 14, ry: 5, class: 'walker-shadow' }), text(0, 0, '📍', 'you'));
+  moveWalker(g, city, place);
+  return g;
+}
+
+export function moveWalker(g: SVGGElement, city: City, place: Place): void {
+  const p = city.places[place];
+  g.style.transform = `translate(${p.x * 10}px, ${p.y * 10 - 40}px)`;
 }
 
 // Hand-traced outline of the lower 48 (lon, lat), clockwise from Cape Flattery. Original work; simplified on purpose.
@@ -201,11 +216,12 @@ export function fit(world: HTMLElement, top: number, bottom: number): void {
   world.style.transform = `translate(${(vw - W * s) / 2}px, ${top + (h - H * s) / 2}px) scale(${s})`;
 }
 
-/** Point the camera at (x, y) in world units, scaled to cover the viewport, keeping the focus above the sheet. */
-export function aim(world: HTMLElement, x: number, y: number, zoom: number, focusY = 0.32): void {
+/** Point the camera at (x, y) in world units, scaled to cover the viewport, keeping the focus above the sheet.
+ * `inset` / `insetRight`: px the sheet covers at the bottom / right; the map may scroll behind it so edge places stay in view. */
+export function aim(world: HTMLElement, x: number, y: number, zoom: number, focusY = 0.32, focusX = 0.5, inset = 0, insetRight = 0): void {
   const vw = window.innerWidth, vh = window.innerHeight;
   const s = Math.max(vw / W, vh / H) * zoom;
-  const tx = Math.min(0, Math.max(vw - W * s, vw / 2 - x * s));
-  const ty = Math.min(0, Math.max(vh - H * s, vh * focusY - y * s));
+  const tx = Math.min(0, Math.max(vw - insetRight - W * s, vw * focusX - x * s));
+  const ty = Math.min(0, Math.max(vh - inset - H * s, vh * focusY - y * s));
   world.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
 }

@@ -9,21 +9,28 @@ import {
   chooseDegree,
   choicesFor,
   currentCard,
+  dayActivities,
+  dayLeft,
+  dayName,
+  herePlace,
+  live,
   newGame,
   offerCheck,
   recap,
   revealFor,
   step,
+  today,
   visaLeft,
   when,
 } from './engine/engine';
-import { BARS, SEASONS, type Background, type Bar, type Card, type Degree, type Fact, type GameState, type Offer, type Place, type Reveal } from './engine/types';
-import { H, PLACE_EMOJI, W, aim, cityWorld, fit, usWorld, type Thread } from './ui/maps';
+import { BARS, DAY_PARTS, SEASONS, type Activity, type Background, type Bar, type Card, type Degree, type Fact, type GameState, type Offer, type Place, type Reveal } from './engine/types';
+import { H, PLACE_EMOJI, W, aim, cityWorld, fit, moveWalker, usWorld, walker, type Thread } from './ui/maps';
 import { clear, load, save } from './ui/save';
 
 const app = document.getElementById('app')!;
 const hud = document.getElementById('hud')!;
 const world = document.getElementById('world')!;
+const light = document.getElementById('light')!;
 const announce = document.getElementById('announce')!;
 
 let state: GameState = load() ?? fresh();
@@ -35,7 +42,15 @@ let before: GameState | null = null;
 let drawn = state.degree !== null;
 let keys: (() => void)[] = [];
 /** Last camera: aim at a point, or fit the whole map above the sheet. */
-let camera: [number, number, number, number] | 'fit' = 'fit';
+let camera: [number, number, number, number, number?, number?, number?] | 'fit' = 'fit';
+/** The day's map stays up between parts, so the pin can walk and the light can shift. */
+let dayMap: { turn: number; pin: SVGGElement } | null = null;
+/** The evening is done: show the day's last moment before the season's card. */
+let dayOver = false;
+/** The last activity taught a rule for the first time this run: show it once. */
+let newRule = false;
+/** What tapping a place on the map does right now. */
+let dayTap: (p: Place) => void = () => {};
 
 function fresh(): GameState {
   return newGame(content, (Math.random() * 2 ** 32) | 0);
@@ -157,6 +172,7 @@ function render(): void {
   if (state.phase === 'ended') return renderEnding();
   renderHud();
   if (showingResult && state.last) return renderResult();
+  if (dayLeft(state) || dayOver) return renderDay();
   renderCard(currentCard(content, state));
 }
 
@@ -168,6 +184,7 @@ function newRun(): void {
   showingResult = false;
   before = null;
   drawn = false;
+  dayOver = false;
   render();
 }
 
@@ -185,6 +202,7 @@ function usOnly(): SVGSVGElement {
 
 function renderBackground(): void {
   setWeather(null);
+  setLight(null);
   world.replaceChildren(usOnly());
   const sec = sheet();
   sec.append(el('p', 'Before the offer letters', 'kicker'), heading('Your family'));
@@ -338,7 +356,133 @@ function setWeather(season: number | null): void {
 function focusPlace(place: Place, threads: Thread[] = [], season = state.turn): void {
   const p = city().places[place];
   setWeather(season);
+  setLight(null);
+  dayMap = null;
   setWorld(cityWorld(city(), place, season, [], threads), p.x * 10, p.y * 10, narrow() ? 1.35 : 1.15, narrow() ? 0.26 : 0.36);
+}
+
+// ---------- The day ----------
+
+const PART_EMOJI = ['🌅', '☀️', '🌙'];
+
+function setLight(kind: 'morning' | 'afternoon' | 'evening' | 'night' | null): void {
+  light.className = kind ?? '';
+}
+
+function fxChips(a: Activity): HTMLElement {
+  const row = el('span', '', 'fx');
+  const fx = a.effects ?? {};
+  if (fx.money) row.append(el('span', `${fx.money > 0 ? '+' : '−'}$${Math.abs(fx.money)}`, fx.money > 0 ? 'up' : 'down'));
+  for (const b of BARS) if (fx[b]) row.append(el('span', `${fx[b]! > 0 ? '+' : ''}${fx[b]} ${BAR_EMOJI[b]}`, fx[b]! > 0 ? 'up' : 'down'));
+  return row;
+}
+
+function doActivity(id: string): void {
+  const known = state.facts.length;
+  state = live(content, state, id);
+  newRule = state.facts.length > known;
+  dayOver = !dayLeft(state);
+  render();
+}
+
+function renderDay(): void {
+  const done = today(state).done;
+  const sec = sheet('day');
+  const part = done.length;
+  const here = herePlace(content, state);
+  const acts = dayActivities(content, state);
+  const open = acts.filter((a) => a.open);
+  const p = city().places[here];
+  setWeather(state.turn);
+  setLight(part >= DAY_PARTS.length ? 'night' : (['morning', 'afternoon', 'evening'] as const)[part]!);
+
+  const flash = (place: Place) => {
+    const row = sec.querySelector<HTMLElement>(`.locked[data-place="${place}"]`);
+    if (!row) return;
+    row.classList.remove('flash');
+    void row.offsetWidth;
+    row.classList.add('flash');
+    announce.textContent = row.textContent ?? '';
+  };
+  const tap = (place: Place) => {
+    if (dayOver) return;
+    const a = open.find((x) => x.activity.place === place);
+    if (a) doActivity(a.activity.id);
+    else flash(place);
+  };
+  dayTap = tap;
+  // Keep the same map within a day so the pin walks instead of jumping.
+  if (dayMap?.turn !== state.turn || !world.contains(dayMap.pin)) {
+    const map = cityWorld(city(), null, state.turn, [], [], { onPick: (x) => dayTap(x) });
+    const pin = walker(city(), here);
+    map.append(pin);
+    world.replaceChildren(map);
+    dayMap = { turn: state.turn, pin };
+  } else moveWalker(dayMap.pin, city(), here);
+  // Places with nothing to do right now fade back.
+  world.querySelectorAll<SVGGElement>('.place').forEach((g) => g.classList.toggle('dim', !dayOver && !open.some((a) => a.activity.place === g.dataset.place)));
+
+  sec.append(el('p', `📅 ${dayName(state)} · Year ${Math.floor(state.turn / 4) + 1}`, 'kicker'));
+  sec.append(heading(dayOver ? '🌌 Night' : `${PART_EMOJI[part]} ${DAY_PARTS[part]}`));
+  const parts = el('div', '', 'dayparts');
+  DAY_PARTS.forEach((name, i) => parts.append(pill(`${i < part ? '✓' : PART_EMOJI[i]} ${name}`, i < part ? 'done' : i === part ? 'now' : '')));
+  sec.append(parts);
+
+  // Follow the pin. Wide screens dock the sheet right, so aim at the open space on the left.
+  const follow = () => {
+    const side = window.innerWidth >= 900;
+    const inset = side ? 0 : sec.getBoundingClientRect().height;
+    // Centre the pin in the band between the HUD and the sheet (the pin stands ~40 units above its place).
+    const band = (hud.getBoundingClientRect().bottom + window.innerHeight - inset) / 2 + 20;
+    camera = [p.x * 10, p.y * 10, narrow() ? 1.2 : side ? 1.4 : 1.05, side ? 0.45 : band / window.innerHeight, side ? (window.innerWidth - 560) / 2 / window.innerWidth : 0.5, inset, side ? 540 : 0];
+    aim(world, ...camera);
+  };
+
+  const lastId = done[done.length - 1];
+  const last = content.activities.find((a) => a.id === lastId);
+  if (last) {
+    const box = el('div', '', 'did');
+    const head = el('div', '', 'chips');
+    head.append(pill(`${PLACE_EMOJI[last.place]} ${DAY_PARTS[part - 1]}: ${last.label}`, 'soft'), fxChips(last));
+    box.append(head, el('p', fill(last.text)));
+    if (last.fact && newRule) box.append(factBox(last.fact));
+    sec.append(box);
+  }
+
+  if (dayOver) {
+    sec.append(button(`What ${SEASONS[state.turn % 4]!.toLowerCase()} brings`, () => ((dayOver = false), render()), 1, 'cta'));
+    show(sec);
+    return follow();
+  }
+
+  sec.append(el('p', part === 0 ? 'Where do you spend the morning? Tap a place.' : `Where to this ${DAY_PARTS[part]!.toLowerCase()}?`, 'where'));
+  open.forEach(({ activity: a }, i) => {
+    const b = button('', () => doActivity(a.id), i + 1, 'choice act');
+    const main = el('span', '', 'act-main');
+    main.append(el('span', `${PLACE_EMOJI[a.place]} ${a.label}`), el('small', city().places[a.place].name));
+    b.querySelector('span')!.replaceWith(main);
+    b.append(fxChips(a));
+    sec.append(b);
+  });
+  for (const { activity: a } of acts.filter((x) => !x.open && x.activity.locked)) {
+    const row = el('div', '', 'locked');
+    row.dataset.place = a.place;
+    const txt = el('div');
+    txt.append(el('strong', `🔒 ${a.label}`), a.locked + ' ');
+    if (a.fact) {
+      const src = content.sources.find((x) => x.id === a.fact!.source)!;
+      const link = el('a', 'Rule');
+      link.href = src.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.title = src.title;
+      txt.append(link);
+    }
+    row.append(txt);
+    sec.append(row);
+  }
+  show(sec);
+  follow();
 }
 
 function renderCard(card: Card): void {
@@ -395,6 +539,8 @@ function renderResult(): void {
 // ---------- Ending + recap ----------
 
 function renderEnding(): void {
+  setLight(null);
+  dayMap = null;
   const ending = content.endings.find((e) => e.id === state.endingId)!;
   const o = offer()!;
   const rc = recap(content, state);
