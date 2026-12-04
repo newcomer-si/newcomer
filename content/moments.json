@@ -5,7 +5,8 @@
     "who": {
       "name": "Tao",
       "role": "just landed",
-      "look": 1
+      "look": 1,
+      "figure": 0
     },
     "when": {
       "minTurn": 1
@@ -35,7 +36,8 @@
     "who": {
       "name": "Tao",
       "role": "the student from the airport",
-      "look": 1
+      "look": 1,
+      "figure": 0
     },
     "when": {
       "flags": [
@@ -69,7 +71,9 @@
     "who": {
       "name": "Jun",
       "role": "from your stats class",
-      "look": 2
+      "look": 2,
+      "figure": 1,
+      "outfit": 1
     },
     "when": {
       "visa": [
@@ -104,7 +108,9 @@
     "who": {
       "name": "Jun",
       "role": "your old study partner",
-      "look": 2
+      "look": 2,
+      "figure": 1,
+      "outfit": 1
     },
     "when": {
       "flags": [
@@ -137,7 +143,9 @@
     "who": {
       "name": "Prof. Alvarez",
       "role": "your professor",
-      "look": 7
+      "look": 7,
+      "figure": 1,
+      "outfit": 0
     },
     "when": {
       "visa": [
@@ -171,7 +179,9 @@
     "who": {
       "name": "Prof. Alvarez",
       "role": "your professor",
-      "look": 7
+      "look": 7,
+      "figure": 1,
+      "outfit": 0
     },
     "when": {
       "flags": [
@@ -208,7 +218,9 @@
     "who": {
       "name": "Dami",
       "role": "hiking club",
-      "look": 5
+      "look": 5,
+      "figure": 1,
+      "outfit": 0
     },
     "when": {
       "visa": [
@@ -242,7 +254,9 @@
     "who": {
       "name": "Mrs. Patterson",
       "role": "next door",
-      "look": 3
+      "look": 3,
+      "figure": 1,
+      "outfit": 2
     },
     "text": "\"Could you help me carry these up? My knee isn't what it was.\"",
     "choices": [
@@ -269,7 +283,9 @@
     "who": {
       "name": "Mrs. Patterson",
       "role": "next door",
-      "look": 3
+      "look": 3,
+      "figure": 1,
+      "outfit": 2
     },
     "when": {
       "flags": [
@@ -305,7 +321,8 @@
     "who": {
       "name": "Sam",
       "role": "your roommate",
-      "look": 6
+      "look": 6,
+      "figure": 0
     },
     "text": "\"Okay. Dishes. We need a system.\"",
     "choices": [
@@ -379,7 +396,9 @@
     "who": {
       "name": "Priya",
       "role": "recruiter",
-      "look": 3
+      "look": 3,
+      "figure": 1,
+      "outfit": 1
     },
     "when": {
       "notFlags": [
@@ -412,7 +431,9 @@
     "who": {
       "name": "Priya",
       "role": "recruiter",
-      "look": 3
+      "look": 3,
+      "figure": 1,
+      "outfit": 1
     },
     "when": {
       "flags": [
@@ -448,7 +469,8 @@
     "who": {
       "name": "Marcus",
       "role": "coworker",
-      "look": 0
+      "look": 0,
+      "figure": 0
     },
     "when": {
       "flags": [
@@ -480,7 +502,9 @@
     "who": {
       "name": "Dana",
       "role": "your manager",
-      "look": 6
+      "look": 6,
+      "figure": 1,
+      "outfit": 0
     },
     "when": {
       "flags": [
@@ -513,7 +537,9 @@
     "who": {
       "name": "Auntie Lin",
       "role": "behind the counter",
-      "look": 1
+      "look": 1,
+      "figure": 1,
+      "outfit": 0
     },
     "text": "\"You're new? You're buying the wrong rice. Take this one. And the bus is cheaper than the train from here.\"",
     "choices": [
@@ -541,7 +567,9 @@
     "who": {
       "name": "Auntie Lin",
       "role": "behind the counter",
-      "look": 1
+      "look": 1,
+      "figure": 1,
+      "outfit": 0
     },
     "when": {
       "flags": [
@@ -578,7 +606,9 @@
     "who": {
       "name": "Ellie",
       "role": "age nine, selling cookies",
-      "look": 6
+      "look": 6,
+      "figure": 1,
+      "outfit": 2
     },
     "text": "\"They're for our class trip. Peanut butter or chocolate chip?\"",
     "choices": [
@@ -603,7 +633,8 @@
     "who": {
       "name": "Mr. Okafor",
       "role": "librarian",
-      "look": 2
+      "look": 2,
+      "figure": 0
     },
     "text": "\"With proof of address you get a free card. Some museums give library members free passes too.\"",
     "choices": [
@@ -628,7 +659,9 @@
     "who": {
       "name": "Rosa",
       "role": "runs a tech meetup",
-      "look": 4
+      "look": 4,
+      "figure": 1,
+      "outfit": 0
     },
     "text": "\"Five-minute talks, free pizza, everybody's nervous. Stay?\"",
     "choices": [
@@ -655,7 +688,9 @@
     "who": {
       "name": "Rosa",
       "role": "from the meetup",
-      "look": 4
+      "look": 4,
+      "figure": 1,
+      "outfit": 0
     },
     "when": {
       "flags": [
@@ -687,7 +722,8 @@
     "who": {
       "name": "Luis",
       "role": "food truck",
-      "look": 5
+      "look": 5,
+      "figure": 0
     },
     "when": {
       "season": [

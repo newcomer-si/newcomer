@@ -549,7 +549,9 @@ export class City3D {
         obj = new THREE.Group().add(body, roof);
         body.castShadow = true;
       } else {
-        obj = paperPerson({ ...LOOKS[i % LOOKS.length]!, backpack: i % 3 === 0 ? '#e8dfcf' : undefined });
+        // About half the crowd are women, in trousers, skirts or dresses.
+        const fem = (i + Math.floor(i / LOOKS.length)) % 2;
+        obj = paperPerson({ ...LOOKS[i % LOOKS.length]!, backpack: i % 3 === 0 ? '#e8dfcf' : undefined, figure: fem, outfit: fem ? (i >> 1) % 3 : 0, build: 0.92 + ((i * 7) % 5) * 0.04 });
         obj.scale.setScalar(0.9);
       }
       const from = Math.floor(Math.random() * nodes.length);

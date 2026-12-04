@@ -20,7 +20,7 @@ export interface Moment {
   id: string;
   place: Place;
   /** look = index into the 3D crowd looks. null = no one there (a call, a package). */
-  who: { name: string; role: string; look: number } | null;
+  who: { name: string; role: string; look: number; figure?: number; outfit?: number } | null;
   when?: Conditions;
   /** The flag this moment follows up on; the UI recalls when and what you chose. */
   because?: string;

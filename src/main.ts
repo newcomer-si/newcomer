@@ -22,7 +22,7 @@ import { H, PLACE_EMOJI, W, aim, cityWorld, fit, toWorld, usWorld, type Thread }
 import { activitiesAt, doActivity, doMoment, lockAt, momentAt, tripsTo, type Activity, type Mode, type Moment } from './engine/day';
 import { clear, clearSnaps, load, loadSnaps, save, saveSnaps } from './ui/save';
 import type { City3D, World } from './three/city3d';
-import { HAIRS, LOOKS, loadMe, PACKS, saveMe, SHIRTS, SKINS, toLook } from './ui/looks';
+import { FIGURES, HAIRS, LOOKS, loadMe, OUTFITS, PACKS, saveMe, SHIRTS, SKINS, STYLES, toLook } from './ui/looks';
 
 const app = document.getElementById('app')!;
 const hud = document.getElementById('hud')!;
@@ -466,7 +466,21 @@ function openLook(): void {
     });
     return r;
   };
-  box.append(heading('How you look'), name, row('Shirt', SHIRTS, 'shirt'), row('Skin', SKINS, 'skin'), row('Hair', HAIRS, 'hair'), row('Backpack', PACKS, 'pack'));
+  const pick = (label: string, list: string[], key: 'figure' | 'style' | 'outfit') => {
+    const r = el('div', '', 'swatches');
+    r.append(el('span', label));
+    list.forEach((text, i) => {
+      const b = el('button', text, `chip${me[key] === i ? ' on' : ''}`);
+      b.onclick = () => {
+        me[key] = i;
+        r.querySelectorAll('.chip').forEach((x, j) => x.classList.toggle('on', j === i));
+        apply();
+      };
+      r.append(b);
+    });
+    return r;
+  };
+  box.append(heading('How you look'), name, pick('Figure', FIGURES, 'figure'), pick('Hair style', STYLES, 'style'), pick('Clothes', OUTFITS, 'outfit'), row('Shirt', SHIRTS, 'shirt'), row('Skin', SKINS, 'skin'), row('Hair', HAIRS, 'hair'), row('Backpack', PACKS, 'pack'));
   box.append(button('Done', () => box.remove(), undefined, 'cta'));
   document.body.append(box);
 }
@@ -773,7 +787,7 @@ const fxText = (fx: Activity['effects']) =>
 /** Someone is here and asks you something. Answering uses up one of the day's trips. */
 function renderMoment(m: Moment): void {
   if (use3d()) {
-    city3d!.showGuest(xz(at).x, xz(at).z, m.who ? LOOKS[m.who.look % LOOKS.length]! : null);
+    city3d!.showGuest(xz(at).x, xz(at).z, m.who ? { ...LOOKS[m.who.look % LOOKS.length]!, figure: m.who.figure, outfit: m.who.outfit } : null);
     anchor = { x: xz(at).x + 22, y: 46, z: xz(at).z + 12 };
   }
   const sec = sheet('bubble speech moment');

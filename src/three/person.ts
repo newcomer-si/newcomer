@@ -10,6 +10,10 @@ export interface Look {
   hairStyle?: number;
   /** Build: about 0.9 slim to 1.1 broad. */
   build?: number;
+  /** 0 masculine (broader shoulders), 1 feminine (narrower shoulders, a waist, fuller hips). */
+  figure?: number;
+  /** 0 trousers, 1 skirt, 2 dress (skirt in the shirt colour). */
+  outfit?: number;
 }
 
 /**
@@ -17,8 +21,8 @@ export interface Look {
  * which on a three.js sphere is the +z side, the way people face.
  */
 const faces = new Map<string, THREE.CanvasTexture>();
-function face(skin: string): THREE.CanvasTexture {
-  let t = faces.get(skin);
+function face(skin: string, lashes = false): THREE.CanvasTexture {
+  let t = faces.get(skin + lashes);
   if (t) return t;
   const c = document.createElement('canvas');
   c.width = 256;
@@ -32,6 +36,17 @@ function face(skin: string): THREE.CanvasTexture {
   g.ellipse(cx - 9, 62, 2.6, 3.4, 0, 0, Math.PI * 2);
   g.ellipse(cx + 9, 62, 2.6, 3.4, 0, 0, Math.PI * 2);
   g.fill();
+  if (lashes) {
+    g.strokeStyle = '#2a2220';
+    g.lineWidth = 1.4;
+    g.beginPath();
+    for (const ex of [cx - 9, cx + 9]) {
+      const o = ex < cx ? -1 : 1;
+      g.moveTo(ex + o * 2.2, 59.5);
+      g.lineTo(ex + o * 4.2, 57.5);
+    }
+    g.stroke();
+  }
   g.strokeStyle = 'rgba(42,34,32,0.7)';
   g.lineWidth = 1.6;
   g.beginPath();
@@ -52,22 +67,23 @@ function face(skin: string): THREE.CanvasTexture {
   g.fill();
   t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  faces.set(skin, t);
+  faces.set(skin + lashes, t);
   return t;
 }
 
 /** Shapes and paints are shared by everyone, so a busy street stays cheap to draw. */
 const cap = (r: number, len: number) => new THREE.CapsuleGeometry(r, len, 2, 7);
+const lathe = (pts: number[][]) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 9).scale(1, 1, 0.62);
 const SHAPES = {
   thigh: cap(1.3, 4.4).translate(0, -3.0, 0),
   shin: cap(1.05, 4.6).translate(0, -3.0, 0),
   shoe: cap(0.95, 2.0).rotateX(Math.PI / 2).scale(1, 0.75, 1).translate(0, -0.5, 0.6),
   hips: new THREE.SphereGeometry(2.55, 9, 6).scale(1, 0.7, 0.66),
   // Waist to rounded shoulders, flattened front to back.
-  torso: new THREE.LatheGeometry(
-    [[0, 0], [2.35, 0], [2.55, 1.8], [2.95, 4.6], [3.2, 6.9], [2.9, 8.2], [1.9, 8.9], [0.9, 9.1]].map(([x, y]) => new THREE.Vector2(x, y)),
-    9,
-  ).scale(1, 1, 0.62),
+  torso: lathe([[0, 0], [2.35, 0], [2.55, 1.8], [2.95, 4.6], [3.2, 6.9], [2.9, 8.2], [1.9, 8.9], [0.9, 9.1]]),
+  // Feminine: fuller at the hip, in at the waist, narrower, softer shoulders.
+  torsoF: lathe([[0, 0], [2.55, 0], [2.3, 1.6], [2.05, 3.4], [2.5, 5.5], [2.75, 6.9], [2.45, 8.1], [1.65, 8.8], [0.8, 9.0]]),
+  skirt: new THREE.CylinderGeometry(2.1, 3.3, 5.6, 11, 1, true).translate(0, -2.8, 0),
   neck: new THREE.CylinderGeometry(0.75, 0.85, 1.6, 7),
   upperArm: cap(0.9, 3.2).translate(0, -2.4, 0),
   forearm: cap(0.78, 3.0).translate(0, -2.2, 0),
@@ -84,9 +100,14 @@ const paint = (color: string) => {
   if (!m) paints.set(color, (m = new THREE.MeshLambertMaterial({ color, flatShading: true })));
   return m;
 };
-const headPaint = (skin: string) => {
-  let m = paints.get(`face:${skin}`);
-  if (!m) paints.set(`face:${skin}`, (m = new THREE.MeshLambertMaterial({ map: face(skin) })));
+const headPaint = (skin: string, lashes: boolean) => {
+  let m = paints.get(`face:${skin}:${lashes}`);
+  if (!m) paints.set(`face:${skin}:${lashes}`, (m = new THREE.MeshLambertMaterial({ map: face(skin, lashes), side: THREE.FrontSide })));
+  return m;
+};
+const skirtPaint = (color: string) => {
+  let m = paints.get(`skirt:${color}`);
+  if (!m) paints.set(`skirt:${color}`, (m = new THREE.MeshLambertMaterial({ color, flatShading: true, side: THREE.DoubleSide })));
   return m;
 };
 const crease = new THREE.LineBasicMaterial({ color: 0x3a2f25, transparent: true, opacity: 0.28 });
@@ -128,36 +149,42 @@ export function paperPerson(look: Look, edges = false): THREE.Group {
     return j;
   };
   const w = look.build ?? 1;
+  const fem = look.figure === 1;
+  const outfit = look.outfit ?? 0;
   const pants = paint(look.pants), shirt = paint(look.shirt), skin = paint(look.skin), hair = paint(look.hair);
+  // Under a skirt or dress the legs are bare.
+  const legPaint = outfit ? skin : pants;
 
   // Legs: hip, knee, ankle.
   const legs = [-1.35, 1.35].map((x) => {
-    const hip = joint(body, x * w, 13.6);
-    part(SHAPES.thigh, pants, hip);
+    const hip = joint(body, x * w * (fem ? 0.95 : 1), 13.6);
+    part(SHAPES.thigh, legPaint, hip);
     const knee = joint(hip, 0, -6.6);
-    part(SHAPES.shin, pants, knee);
+    part(SHAPES.shin, legPaint, knee);
     part(SHAPES.shoe, paint('#3a302a'), joint(knee, 0, -6.4));
     return { hip, knee };
   });
-  part(SHAPES.hips, pants, body, 0, 13.8).scale.x = w;
-  part(SHAPES.torso, shirt, body, 0, 13.4).scale.set(w, 1, w);
+  part(SHAPES.hips, outfit === 2 ? shirt : pants, body, 0, 13.8).scale.x = w * (fem ? 1.1 : 1);
+  part(fem ? SHAPES.torsoF : SHAPES.torso, shirt, body, 0, 13.4).scale.set(w, 1, w);
+  if (outfit) part(SHAPES.skirt, skirtPaint(outfit === 2 ? look.shirt : look.pants), body, 0, 14.6).scale.set(w, 1, w * 0.8);
   part(SHAPES.neck, skin, body, 0, 23.0);
 
   // Head and hair. The hair cap sits back on the head, leaving the face clear.
   const head = joint(body, 0, 25.9);
-  part(SHAPES.head, headPaint(look.skin), head);
+  part(SHAPES.head, headPaint(look.skin, fem), head);
   let h = 0;
   for (const c of look.hair + look.shirt) h = (h * 31 + c.charCodeAt(0)) | 0;
-  const style = look.hairStyle ?? Math.abs(h) % 3;
+  // Left to chance, women mostly wear long hair or a bun and men mostly short hair; not always.
+  const style = look.hairStyle ?? (fem ? [1, 1, 2, 1, 2, 0][Math.abs(h) % 6]! : [0, 0, 0, 0, 1, 2][Math.abs(h) % 6]!);
   part(SHAPES.hairCap, hair, head, 0, 0.15, -0.12).rotation.x = -0.32;
   if (style === 1) part(SHAPES.hairLong, hair, head, 0, -2.2, -1.35);
   if (style === 2) part(SHAPES.bun, hair, head, 0, 2.2, -1.7);
 
   // Arms: shoulder, elbow, hand, hanging a little away from the body.
   const arms = [-1, 1].map((s) => {
-    const shoulder = joint(body, s * 3.15 * w, 21.4);
+    const shoulder = joint(body, s * (fem ? 2.75 : 3.15) * w, 21.4);
     shoulder.rotation.z = s * 0.1;
-    part(SHAPES.upperArm, shirt, shoulder);
+    part(SHAPES.upperArm, shirt, shoulder).scale.set(fem ? 0.88 : 1, 1, fem ? 0.88 : 1);
     const elbow = joint(shoulder, 0, -4.7);
     part(SHAPES.forearm, shirt, elbow);
     part(SHAPES.hand, skin, elbow, 0, -4.6);
