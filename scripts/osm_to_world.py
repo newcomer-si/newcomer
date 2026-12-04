@@ -79,10 +79,74 @@ def main(src, dst):
         elif t.get("railway") == "subway":
             world["rail"].append(flat(simplify([xz(q["lat"], q["lon"]) for q in e["geometry"]], 1)))
 
+    world["labels"] = labels(els, xz)
     world["graph"] = {"nodes": nodes, "edges": sorted(edges)}
     json.dump(world, open(dst, "w"), separators=(",", ":"))
     print(f"{len(world['buildings'])} buildings, {len(world['roads'])} roads, {len(nodes)} graph nodes, "
           f"{len(world['stations'])} stations -> {dst}")
+
+
+KEY_WORDS = ("stadium", "arena", "aquarium", "theatre", "theater", "museum", "center", "centre", "plaza",
+             "tower", "hall", "library", "capitol", "university", "college", "church", "cathedral", "market",
+             "station", "hotel", "park", "garden")
+# Names that don't help you find your way (or that nobody would call a place).
+BORING = ("parking", " deck", "garage", "detention", "jail", "substation", "warehouse", "loading", "utility",
+          "chiller", "maintenance", "storage")
+ROAD_TIER = {"motorway": 1, "trunk": 1, "primary": 1, "secondary": 1, "tertiary": 2}
+
+
+def labels(els, xz):
+    """Names you'd recognize: landmarks always, more as you zoom in, plus main street names.
+
+    tier 0 = always shown, 1 = mid zoom, 2 = close up. y = where the tag floats (just above the roof).
+    """
+    out, seen = [], set()
+
+    def centroid(geom):
+        ps = [xz(p["lat"], p["lon"]) for p in geom]
+        return sum(p[0] for p in ps) / len(ps), sum(p[1] for p in ps) / len(ps), ps
+
+    def area(ps):
+        return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ps, ps[1:] + ps[:1]))) / 2
+
+    places = []
+    for e in els:
+        t = e.get("tags", {})
+        name = t.get("name")
+        if not name or "geometry" not in e or any(b in name.lower() for b in BORING):
+            continue
+        if "building" in t or t.get("leisure") == "park":
+            x, z, ps = centroid(e["geometry"])
+            h = height(t, e["id"]) if "building" in t else 0
+            a = area(ps)
+            score = h * 3 + math.sqrt(a) + (250 if any(k in name.lower() for k in KEY_WORDS) else 0)
+            places.append((score, name, round(x, 1), round(z, 1), round(h + 12, 1)))
+    places.sort(reverse=True)
+    for i, (score, name, x, z, y) in enumerate(places):
+        if name in seen:
+            continue
+        seen.add(name)
+        tier = 0 if len([1 for l in out if l["tier"] == 0]) < 18 else 1 if i < 140 else 2
+        out.append({"name": name, "x": x, "z": z, "y": y, "tier": tier})
+        if len(out) >= 360:
+            break
+
+    # One tag per named street, in the middle of its longest stretch.
+    best = {}
+    for e in els:
+        t = e.get("tags", {})
+        name, kind = t.get("name"), t.get("highway")
+        if not name or kind not in ROAD_TIER or "geometry" not in e:
+            continue
+        ps = [xz(p["lat"], p["lon"]) for p in e["geometry"]]
+        length = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(ps, ps[1:]))
+        if length > best.get(name, (0,))[0]:
+            mid = ps[len(ps) // 2]
+            best[name] = (length, mid, ROAD_TIER[kind])
+    for name, (length, (x, z), tier) in best.items():
+        if length > 150:
+            out.append({"name": name, "x": x, "z": z, "y": 3, "tier": tier, "street": True})
+    return out
 
 
 def height(t, seed):

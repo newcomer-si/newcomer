@@ -12,6 +12,8 @@ export interface World {
   water: number[][];
   rail: number[][];
   stations: { name: string; x: number; z: number }[];
+  /** Names to show: tier 0 always, 1 at mid zoom, 2 close up. */
+  labels?: { name: string; x: number; z: number; y: number; tier: number; street?: boolean }[];
   graph: { nodes: number[][]; edges: number[][] };
 }
 
@@ -116,6 +118,51 @@ function cutout(body: string, accent: string): THREE.Mesh {
   return m;
 }
 
+/** "Peachtree Street Northeast" → "Peachtree St NE", the way people say it. */
+function shortStreet(n: string): string {
+  return n
+    .replace(/ Northeast$/, ' NE').replace(/ Northwest$/, ' NW').replace(/ Southeast$/, ' SE').replace(/ Southwest$/, ' SW')
+    .replace(/\bStreet\b/, 'St').replace(/\bAvenue\b/, 'Ave').replace(/\bBoulevard\b/, 'Blvd').replace(/\bParkway\b/, 'Pkwy')
+    .replace(/\bDrive\b/, 'Dr').replace(/\bRoad\b/, 'Rd').replace(/\bJunior\b/, 'Jr');
+}
+
+/** A paper name tag (buildings, parks) or inked street name, as a sprite that always faces you. */
+function nameTag(text: string, street: boolean, tier: number): THREE.Sprite {
+  const c = document.createElement('canvas');
+  const g = c.getContext('2d')!;
+  const px = 44;
+  const font = street ? `italic 600 ${px}px "Fraunces", Georgia, serif` : `700 ${px}px "Plus Jakarta Sans", system-ui, sans-serif`;
+  g.font = font;
+  const w = Math.ceil(g.measureText(text).width) + 36;
+  c.width = w;
+  c.height = 72;
+  g.font = font;
+  g.textBaseline = 'middle';
+  if (street) {
+    g.lineWidth = 10;
+    g.strokeStyle = 'rgba(255,250,240,0.95)';
+    g.strokeText(text, 18, 38);
+    g.fillStyle = '#4a3f33';
+  } else {
+    g.fillStyle = tier === 0 ? '#1d2b44' : '#fffaf0';
+    g.beginPath();
+    g.roundRect(3, 6, w - 6, 60, 8);
+    g.fill();
+    g.strokeStyle = tier === 0 ? '#fffaf0' : '#1d2b44';
+    g.lineWidth = 3;
+    g.stroke();
+    g.fillStyle = tier === 0 ? '#fffaf0' : '#1d2b44';
+  }
+  g.fillText(text, 18, 38);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+  s.userData.aspect = w / 72;
+  s.center.set(0.5, 0);
+  return s;
+}
+
 /** A folded paper airplane: two wings and a keel. */
 function paperPlane(): THREE.Mesh {
   const v = [0, 0, -30, -26, 0, 22, 0, 0, 22, 0, 0, -30, 0, 0, 22, 26, 0, 22, 0, 0, -30, 0, -9, 22, 0, 0, 22];
@@ -181,6 +228,7 @@ export class City3D {
   private done: (() => void) | null = null;
   private follow = new THREE.Vector3();
   private raycaster = new THREE.Raycaster();
+  private tags: { sprite: THREE.Sprite; tier: number; base: number }[] = [];
   private introRun: { plane: THREE.Mesh; to: THREE.Vector3; t: number; resolve: () => void } | null = null;
   onSign: (id: string) => void = () => {};
   onFrame: () => void = () => {};
@@ -273,6 +321,18 @@ export class City3D {
       this.scene.add(m);
     });
     if (edges.length) this.scene.add(new THREE.LineSegments(mergeGeometries(edges), new THREE.LineBasicMaterial({ color: 0x5c5040, transparent: true, opacity: 0.45 })));
+
+    // Names: landmarks, parks, MARTA stations, and main streets.
+    const named = [...(w.labels ?? []), ...w.stations.map((st) => ({ name: `🚇 ${st.name}`, x: st.x, z: st.z, y: 14, tier: 1, street: false }))];
+    for (const l of named) {
+      const sprite = nameTag(l.street ? shortStreet(l.name) : l.name, !!l.street, l.tier);
+      sprite.position.set(l.x, l.y, l.z);
+      const base = l.street ? 13 : [26, 17, 13][l.tier] ?? 13;
+      this.tags.push({ sprite, tier: l.tier, base });
+      this.scene.add(sprite);
+    }
+
+    this.tags.sort((a, b) => a.tier - b.tier);
 
     // The walkable street graph.
     this.adj = w.graph.nodes.map(() => []);
@@ -492,8 +552,43 @@ export class City3D {
     for (const s of this.signs.children) s.rotation.y = yaw;
     this.npc.position.y = Math.abs(Math.sin(t * 3)) * 0.8;
     this.controls.update();
+    this.updateTags();
     this.renderer.render(this.scene, this.camera);
     this.onFrame();
+  }
+
+  /**
+   * More names as you zoom in; landmark tags grow when you're far away so they stay readable.
+   * Tags that would overlap on screen are hidden, most important first.
+   */
+  private updateTags(): void {
+    const dist = this.camera.position.distanceTo(this.controls.target);
+    const grow = Math.min(4, Math.max(0.7, dist / 800));
+    const tx = this.controls.target.x, tz = this.controls.target.z;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const taken: [number, number, number, number][] = [];
+    const v = new THREE.Vector3();
+    for (const t of this.tags) {
+      const p = t.sprite.position;
+      const near = Math.hypot(p.x - tx, p.z - tz);
+      let show = t.tier === 0 ? true : t.tier === 1 ? dist < 1700 && near < 1900 : dist < 900 && near < 750;
+      const h = t.base * (t.tier === 0 ? grow : Math.min(grow, 1.6));
+      if (show) {
+        // Rough screen box: project the anchor and the tag's size.
+        v.copy(p).project(this.camera);
+        if (v.z > 1) show = false;
+        else {
+          const sx = ((v.x + 1) / 2) * r.width, sy = ((1 - v.y) / 2) * r.height;
+          const pxPerUnit = r.height / (2 * Math.tan(((this.camera.fov / 2) * Math.PI) / 180) * Math.max(1, this.camera.position.distanceTo(p)));
+          const hh = h * pxPerUnit, ww = hh * t.sprite.userData.aspect;
+          const box: [number, number, number, number] = [sx - ww / 2, sy - hh, sx + ww / 2, sy];
+          if (taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) show = false;
+          else taken.push(box);
+        }
+      }
+      t.sprite.visible = show;
+      if (show) t.sprite.scale.set(h * t.sprite.userData.aspect, h, 1);
+    }
   }
 
   private resize(): void {
