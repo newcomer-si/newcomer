@@ -12,6 +12,41 @@ export interface Activity {
   result: string;
 }
 
+/**
+ * A small scene at a place: someone is there and asks you something. One-time each. Some set a flag
+ * that a later moment reads ("because"), so a small kindness in year 1 can come back in year 3.
+ */
+export interface Moment {
+  id: string;
+  place: Place;
+  /** look = index into the 3D crowd looks. null = no one there (a call, a package). */
+  who: { name: string; role: string; look: number } | null;
+  when?: Conditions;
+  /** The flag this moment follows up on; the UI recalls when and what you chose. */
+  because?: string;
+  text: string;
+  choices: { label: string; effects: Activity['effects']; setFlags?: string[]; result: string }[];
+}
+
+/** The moment waiting at a place, if any. Follow-ups come first; otherwise a stable pick per season. */
+export function momentAt(content: Content, s: GameState, place: Place): Moment | null {
+  const done = new Set(s.moments ?? []);
+  const ok = content.moments.filter((m) => m.place === place && !done.has(m.id) && (!m.when || matches(content, m.when, s)));
+  const follow = ok.filter((m) => m.because);
+  const pool = follow.length ? follow : ok;
+  return pool.length ? pool[(s.seed + s.turn * 7) % pool.length]! : null;
+}
+
+/** Answer a moment. Pure: no turn passes. */
+export function doMoment(s: GameState, m: Moment, choice: number): GameState {
+  const ch = m.choices[choice]!;
+  const bars = { ...s.bars };
+  for (const b of BARS) bars[b] = Math.max(0, Math.min(100, bars[b] + (ch.effects[b] ?? 0)));
+  const flags = { ...s.flags };
+  for (const f of ch.setFlags ?? []) flags[f] = { turn: s.turn, label: ch.label, place: m.place };
+  return { ...s, bars, flags, money: s.money + (ch.effects.money ?? 0), moments: [...(s.moments ?? []), m.id] };
+}
+
 /** A visa rule shown on the map, e.g. F-1 can't work off campus. */
 export interface Lock {
   place: Place;

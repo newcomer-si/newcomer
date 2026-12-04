@@ -19,9 +19,10 @@ import {
 } from './engine/engine';
 import { BARS, SEASONS, type Background, type Bar, type Card, type Degree, type Fact, type GameState, type Offer, type Place, type Reveal } from './engine/types';
 import { H, PLACE_EMOJI, W, aim, cityWorld, fit, toWorld, usWorld, type Thread } from './ui/maps';
-import { activitiesAt, doActivity, lockAt, tripsTo, type Mode } from './engine/day';
+import { activitiesAt, doActivity, doMoment, lockAt, momentAt, tripsTo, type Activity, type Mode, type Moment } from './engine/day';
 import { clear, clearSnaps, load, loadSnaps, save, saveSnaps } from './ui/save';
 import type { City3D, World } from './three/city3d';
+import { HAIRS, LOOKS, loadMe, PACKS, saveMe, SHIRTS, SKINS, toLook } from './ui/looks';
 
 const app = document.getElementById('app')!;
 const hud = document.getElementById('hud')!;
@@ -390,8 +391,16 @@ function renderHud(): void {
     m.append(el('span', BAR_EMOJI[b]), el('span', b, 'meter-label'), track);
     bars.append(m);
   }
+  const me = loadMe();
+  const you = el('button', '', 'pill you-btn');
+  const dot = el('i');
+  dot.style.background = SHIRTS[me.shirt]!;
+  you.append(dot, el('span', me.name || 'You'), el('span', '✎', 'edit'));
+  you.title = 'Change how you look';
+  you.onclick = openLook;
   hud.replaceChildren(
     pill('Newcomer', 'brand'),
+    you,
     pill(`🛂 ${state.visa.type}${left === Infinity ? ' · no deadline' : ` · ${left * 3} mo`}`, left <= 2 ? 'urgent' : ''),
     pill(`📅 Year ${Math.floor(state.turn / 4) + 1} · ${SEASONS[state.turn % 4]}`),
     pill(`💵 ${money(state.money)}`, state.money < 0 ? 'urgent' : ''),
@@ -417,6 +426,49 @@ function setWeather(season: number | null): void {
     f.style.fontSize = `${14 + (i % 3) * 6}px`;
     box.append(f);
   }
+}
+
+/** Dress up: shirt, skin, hair, backpack and the name others see. Changes show on you right away. */
+function openLook(): void {
+  document.getElementById('looks')?.remove();
+  const me = loadMe();
+  const box = el('div', '', 'looks-panel');
+  box.id = 'looks';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', 'Change how you look');
+  const apply = () => {
+    saveMe(me);
+    city3d?.setMeLook(toLook(me));
+    renderHud();
+  };
+  const name = el('input');
+  name.value = me.name;
+  name.maxLength = 16;
+  name.placeholder = 'Your name';
+  name.setAttribute('aria-label', 'Your name, shown to other players');
+  name.oninput = () => {
+    me.name = name.value.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 16);
+    apply();
+  };
+  const row = (label: string, list: string[], key: 'shirt' | 'skin' | 'hair' | 'pack') => {
+    const r = el('div', '', 'swatches');
+    r.append(el('span', label));
+    list.forEach((c, i) => {
+      const b = el('button', c ? '' : '✕', `swatch${me[key] === i ? ' on' : ''}`);
+      if (c) b.style.background = c;
+      b.setAttribute('aria-label', c ? `${label} ${i + 1}` : `No ${label.toLowerCase()}`);
+      b.onclick = () => {
+        me[key] = i;
+        r.querySelectorAll('.swatch').forEach((x, j) => x.classList.toggle('on', j === i));
+        apply();
+      };
+      r.append(b);
+    });
+    return r;
+  };
+  box.append(heading('How you look'), name, row('Shirt', SHIRTS, 'shirt'), row('Skin', SKINS, 'skin'), row('Hair', HAIRS, 'hair'), row('Backpack', PACKS, 'pack'));
+  box.append(button('Done', () => box.remove(), undefined, 'cta'));
+  document.body.append(box);
 }
 
 // ---------- The 3D paper city (Atlanta, from real map data) ----------
@@ -446,6 +498,7 @@ function load3d(): void {
     city3d = new mod.City3D(host, world3d);
     city3d.onSign = (id) => chooseTarget(id as Place);
     city3d.onFrame = placeBubble;
+    city3d.setMeLook(toLook(loadMe()));
     net.joinCity(city().world!, city3d);
     render();
   });
@@ -556,6 +609,9 @@ let dayTurn = -1;
 let target: Place | null = null;
 let stage2: 'free' | 'pick' | 'moving' | 'arrived' = 'free';
 let toast = '';
+/** Places where you've already met someone today (one moment per place per day). */
+let metToday = new Set<Place>();
+let momentDone: { text: string; fx: string } | null = null;
 const TIME = ['🌅 Morning', '☀️ Afternoon', '🌙 Evening'];
 
 function place(p: Place): string {
@@ -597,6 +653,9 @@ function startDay(): void {
   trips = 0;
   target = null;
   stage2 = 'free';
+  metToday = new Set();
+  // Year 1: step off the plane straight into the landing.
+  if (state.turn === 0 && currentCard(content, state).place === at) stage2 = 'arrived';
 }
 
 /** The arrival animation plays once per life, on the first day in a 3D city. */
@@ -638,12 +697,13 @@ function renderWhere(card: Card): void {
   if (toast) sec.append(el('p', toast, 'toast'));
   toast = '';
   sec.append(heading(late ? 'One thing left today' : 'Where to?'));
-  sec.append(el('p', late ? `It's late. Head to the ❗ at ${place(card.place)}.` : `Tap a place on the map. The ❗ at ${place(card.place)} ends the season when you're ready.`, 'hint'));
+  sec.append(el('p', late ? `It's late. Head to the ❗ at ${place(card.place)}.` : `❗ This season's big moment: ${place(card.place)}. 👤 = someone to meet first.`, 'hint'));
   const grid = el('div', '', 'places');
   (Object.keys(city().places) as Place[]).forEach((p, i) => {
     const isEvent = p === card.place;
     const b = el('button', '', `place-btn${isEvent ? ' event' : ''}${p === at ? ' here' : ''}`);
-    b.append(el('span', PLACE_EMOJI[p]), el('span', place(p)), ...(isEvent ? [el('b', '!')] : []));
+    const meet = !isEvent && !metToday.has(p) && !!momentAt(content, state, p);
+    b.append(el('span', PLACE_EMOJI[p]), el('span', place(p)), ...(isEvent ? [el('b', '!')] : meet ? [el('b', '👤', 'meet')] : []));
     const go = () => chooseTarget(p);
     b.disabled = late && !isEvent;
     b.onclick = go;
@@ -707,8 +767,51 @@ function travel(to: Place, mode: Mode, cost: number, seconds: number): void {
   }, s * 1000 + 150);
 }
 
-/** You're somewhere that isn't today's event: a lock (visa rules) and a couple of things to do. */
+const fxText = (fx: Activity['effects']) =>
+  Object.entries(fx).filter(([, v]) => v).map(([k, v]) => (k === 'money' ? `${v! > 0 ? '+' : '−'}$${Math.abs(v!)}` : `${BAR_EMOJI[k as Bar]}${v! > 0 ? '▲' : '▼'}`)).join(' ');
+
+/** Someone is here and asks you something. Answering uses up one of the day's trips. */
+function renderMoment(m: Moment): void {
+  if (use3d()) {
+    city3d!.showGuest(xz(at).x, xz(at).z, m.who ? LOOKS[m.who.look % LOOKS.length]! : null);
+    anchor = { x: xz(at).x + 22, y: 46, z: xz(at).z + 12 };
+  }
+  const sec = sheet('bubble speech moment');
+  sec.append(el('p', m.who ? `👤 ${m.who.name} · ${fill(m.who.role)}` : `${PLACE_EMOJI[at]} ${place(at)}`, 'kicker'));
+  const why = m.because ? state.flags[m.because] : undefined;
+  if (why) sec.append(el('p', `↺ ${when(why.turn)}: you chose “${why.label}”. It mattered.`, 'because'));
+  sec.append(el('p', fill(m.text), 'body'));
+  m.choices.forEach((ch, i) => {
+    sec.append(button(fill(ch.label), () => {
+      state = doMoment(state, m, i);
+      trips++;
+      metToday.add(at);
+      momentDone = { text: fill(ch.result), fx: fxText(ch.effects) };
+      save(state);
+      render();
+    }, i + 1));
+  });
+  show(sec);
+}
+
+function renderMomentDone(): void {
+  const sec = sheet('bubble speech moment');
+  sec.append(el('p', momentDone!.text, 'result'));
+  if (momentDone!.fx) sec.append(el('p', momentDone!.fx, 'fx'));
+  sec.append(button('Continue ▶', () => {
+    momentDone = null;
+    city3d?.showGuest(0, 0, null);
+    stage2 = 'free';
+    render();
+  }, 1, 'cta'));
+  show(sec);
+}
+
+/** You're somewhere that isn't today's event: maybe someone to meet, else a lock (visa rules) and a couple of things to do. */
 function renderPlace(card: Card): void {
+  if (momentDone) return renderMomentDone();
+  const m = metToday.has(at) ? null : momentAt(content, state, at);
+  if (m) return renderMoment(m);
   const sec = sheet('bubble');
   sec.append(el('p', `${PLACE_EMOJI[at]} ${city().places[at].name}`, 'kicker'), heading(place(at)));
   const lock = lockAt(content, state, at);
@@ -721,8 +824,7 @@ function renderPlace(card: Card): void {
     sec.append(button(`${a.emoji} ${a.label}`, () => {
       state = doActivity(state, a, 0);
       trips++;
-      const fx = Object.entries(a.effects).filter(([, v]) => v).map(([k, v]) => (k === 'money' ? `${v! > 0 ? '+' : '−'}$${Math.abs(v!)}` : `${BAR_EMOJI[k as Bar]}${v! > 0 ? '▲' : '▼'}`));
-      toast = `${a.emoji} ${a.result} ${fx.join(' ')}`;
+      toast = `${a.emoji} ${a.result} ${fxText(a.effects)}`;
       stage2 = 'free';
       render();
     }, i + 1));

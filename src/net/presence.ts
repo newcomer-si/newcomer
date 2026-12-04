@@ -1,18 +1,8 @@
 import type { City3D } from '../three/city3d';
+import { decode, encode, loadMe, toLook } from '../ui/looks';
 
 /** The presence relay (relay/worker.js). Empty = play alone; the game works the same either way. */
 const RELAY = (import.meta.env.VITE_RELAY_URL as string | undefined) ?? '';
-
-const NAMES = ['Mei', 'Arjun', 'Lina', 'Tomás', 'Ada', 'Kenji', 'Zara', 'Yusuf', 'Hana', 'Diego', 'Nia', 'Wei', 'Sofia', 'Omar', 'Priya', 'Leo'];
-
-/** Your name and look for other players: picked once, kept on this device. */
-function me(): { n: string; l: number } {
-  const saved = localStorage.getItem('newcomer:me');
-  if (saved) return JSON.parse(saved) as { n: string; l: number };
-  const v = { n: NAMES[Math.floor(Math.random() * NAMES.length)]!, l: Math.floor(Math.random() * 64) };
-  localStorage.setItem('newcomer:me', JSON.stringify(v));
-  return v;
-}
 
 type Msg =
   | { t: 'hello'; id: string; players: { id: string; x: number; z: number; m: boolean; n: string; l: number }[] }
@@ -25,7 +15,6 @@ type Msg =
  */
 export function joinCity(city: string, scene: City3D): () => void {
   if (!RELAY) return () => {};
-  const self = me();
   let ws: WebSocket | null = null;
   let stopped = false;
   let retry = 1000;
@@ -43,7 +32,7 @@ export function joinCity(city: string, scene: City3D): () => void {
       const m = JSON.parse(e.data as string) as Msg;
       const show = (p: { id: string; x: number; z: number; m: boolean; n: string; l: number }) => {
         seen.add(p.id);
-        scene.setOther(p.id, p.n, p.l, p.x, p.z, p.m);
+        scene.setOther(p.id, p.n, toLook(decode(p.l)), p.x, p.z, p.m);
       };
       if (m.t === 'hello') m.players.forEach(show);
       else if (m.t === 'p') show(m);
@@ -67,7 +56,8 @@ export function joinCity(city: string, scene: City3D): () => void {
     const p = scene.meNow;
     const moved = Math.hypot(p.x - last.x, p.z - last.z) > 0.5 || Number.isNaN(last.x);
     if (!moved && now - last.at < 5000) return;
-    ws.send(JSON.stringify({ x: p.x, z: p.z, m: p.moving, ...self }));
+    const me = loadMe(); // read each time, so a new outfit shows up for others right away
+    ws.send(JSON.stringify({ x: p.x, z: p.z, m: p.moving, n: me.name, l: encode(me) }));
     last = { x: p.x, z: p.z, at: now };
   }, 250);
 

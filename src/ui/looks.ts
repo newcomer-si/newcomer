@@ -1,0 +1,64 @@
+import type { Look } from '../three/city3d';
+
+/** Paper colours you can dress in. Each list has at most 8, so a whole look packs into 12 bits for other players. */
+export const SHIRTS = ['#1d2b44', '#c8102e', '#2f6f5e', '#d98a3d', '#6b5ca5', '#c25b7a', '#3f7cc0', '#e0b84a'];
+export const SKINS = ['#f3d7c0', '#f2d2b4', '#e2b893', '#c68e62', '#a8714c', '#8d5a3b', '#6e4630'];
+export const HAIRS = ['#1a1411', '#2b1b10', '#7a4a24', '#d9b46a', '#9a9a9a', '#b0302a'];
+/** The last one is "no backpack". */
+export const PACKS = ['#c8102e', '#1d2b44', '#e8dfcf', '#2f6f5e', '#e0b84a', ''];
+
+/** The crowd's looks (and the people you meet). */
+export const LOOKS: Look[] = [
+  { shirt: '#2f6f5e', pants: '#2d3a4a', skin: '#f1cfae', hair: '#1c1410' },
+  { shirt: '#d98a3d', pants: '#3b3f46', skin: '#c68e62', hair: '#2b1b10' },
+  { shirt: '#6b5ca5', pants: '#22272e', skin: '#8d5a3b', hair: '#121212' },
+  { shirt: '#c25b7a', pants: '#4a4f6a', skin: '#f3d7c0', hair: '#7a4a24' },
+  { shirt: '#3f7cc0', pants: '#5b4a3a', skin: '#e2b893', hair: '#1a1410' },
+  { shirt: '#e8dfcf', pants: '#2b3d5a', skin: '#a8714c', hair: '#0e0c0b' },
+  { shirt: '#e0b84a', pants: '#3a3a3a', skin: '#f0c9a4', hair: '#d9b46a' },
+  { shirt: '#5a6b7a', pants: '#1f2a36', skin: '#6e4630', hair: '#0f0d0c' },
+];
+
+const NAMES = ['Mei', 'Arjun', 'Lina', 'Tomás', 'Ada', 'Kenji', 'Zara', 'Yusuf', 'Hana', 'Diego', 'Nia', 'Wei', 'Sofia', 'Omar', 'Priya', 'Leo'];
+
+export interface Me {
+  name: string;
+  shirt: number;
+  skin: number;
+  hair: number;
+  pack: number;
+}
+
+const KEY = 'newcomer:me';
+
+export function loadMe(): Me {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? '') as Partial<Me> & { n?: string };
+    if (typeof v.shirt === 'number') return v as Me;
+    if (v.n) return { ...DEFAULT, name: v.n };
+  } catch {
+    // first visit
+  }
+  const me = { ...DEFAULT, name: NAMES[Math.floor(Math.random() * NAMES.length)]! };
+  saveMe(me);
+  return me;
+}
+
+export function saveMe(me: Me): void {
+  localStorage.setItem(KEY, JSON.stringify(me));
+}
+
+/** Navy shirt and a red backpack: the look you start with. */
+const DEFAULT: Me = { name: '', shirt: 0, skin: 1, hair: 0, pack: 0 };
+
+export const encode = (m: Me): number => m.shirt | (m.skin << 3) | (m.hair << 6) | (m.pack << 9);
+
+export function decode(code: number): Me {
+  const at = <T,>(list: T[], i: number) => Math.min(list.length - 1, i & 7);
+  return { name: '', shirt: at(SHIRTS, code), skin: at(SKINS, code >> 3), hair: at(HAIRS, code >> 6), pack: at(PACKS, code >> 9) };
+}
+
+export function toLook(m: Me): Look {
+  const pack = PACKS[m.pack] ?? '';
+  return { shirt: SHIRTS[m.shirt]!, pants: '#3b4a5e', skin: SKINS[m.skin]!, hair: HAIRS[m.hair]!, backpack: pack || undefined };
+}

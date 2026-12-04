@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../src/engine/content';
-import { activitiesAt, doActivity, lockAt, tripsTo } from '../src/engine/day';
+import { activitiesAt, doActivity, doMoment, lockAt, momentAt, tripsTo } from '../src/engine/day';
 import { acceptOffer, chooseDegree, newGame } from '../src/engine/engine';
 import type { GameState } from '../src/engine/types';
 
@@ -45,4 +45,29 @@ describe('a day on the map', () => {
     expect(after.money).toBe(s.money - 40 - 3);
     expect(after.turn).toBe(s.turn);
   });
+});
+
+describe('moments: people you meet', () => {
+  it('a kindness comes back: helping the neighbor leads to the holiday dinner', () => {
+    let s = student();
+    const groceries = content.moments.find((x) => x.id === 'home-neighbor-groceries')!;
+    s = doMoment(s, groceries, 0);
+    expect(s.flags.m_neighbor?.label).toBe('Of course');
+    expect(s.moments).toContain('home-neighbor-groceries');
+    const winter = { ...s, turn: 1 };
+    expect(momentAt(content, winter, 'home')?.id).toBe('home-neighbor-holiday');
+  });
+
+  it('each moment happens once', () => {
+    let s = student();
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const m = momentAt(content, s, 'downtown');
+      if (!m) break;
+      expect(seen.has(m.id)).toBe(false);
+      seen.add(m.id);
+      s = doMoment(s, m, 1);
+    }
+  });
+
 });

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LOOKS } from '../ui/looks';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -192,16 +193,6 @@ function animateWalk(p: THREE.Object3D, t: number, moving: boolean): void {
   limbs.arms[1]!.rotation.x = a * 0.8;
 }
 
-const LOOKS: Look[] = [
-  { shirt: '#2f6f5e', pants: '#2d3a4a', skin: '#f1cfae', hair: '#1c1410' },
-  { shirt: '#d98a3d', pants: '#3b3f46', skin: '#c68e62', hair: '#2b1b10' },
-  { shirt: '#6b5ca5', pants: '#22272e', skin: '#8d5a3b', hair: '#121212' },
-  { shirt: '#c25b7a', pants: '#4a4f6a', skin: '#f3d7c0', hair: '#7a4a24' },
-  { shirt: '#3f7cc0', pants: '#5b4a3a', skin: '#e2b893', hair: '#1a1410' },
-  { shirt: '#e8dfcf', pants: '#2b3d5a', skin: '#a8714c', hair: '#0e0c0b' },
-  { shirt: '#e0b84a', pants: '#3a3a3a', skin: '#f0c9a4', hair: '#d9b46a' },
-  { shirt: '#5a6b7a', pants: '#1f2a36', skin: '#6e4630', hair: '#0f0d0c' },
-];
 
 
 /** "Peachtree Street Northeast" → "Peachtree St NE", the way people say it. */
@@ -292,6 +283,32 @@ function signpost(s: Sign): THREE.Group {
   card.position.y = 90;
   card.name = 'card';
   group.add(pole, card);
+  if (s.event) {
+    // A big paper ❗ that bobs over today's event, so you can spot it from across the city.
+    const b = document.createElement('canvas');
+    b.width = b.height = 128;
+    const bg = b.getContext('2d')!;
+    bg.fillStyle = '#c8102e';
+    bg.beginPath();
+    bg.arc(64, 64, 58, 0, Math.PI * 2);
+    bg.fill();
+    bg.strokeStyle = '#fffaf0';
+    bg.lineWidth = 8;
+    bg.stroke();
+    bg.fillStyle = '#fffaf0';
+    bg.font = '900 92px "Plus Jakarta Sans", system-ui, sans-serif';
+    bg.textAlign = 'center';
+    bg.textBaseline = 'middle';
+    bg.fillText('!', 64, 70);
+    const bt = new THREE.CanvasTexture(b);
+    bt.colorSpace = THREE.SRGBColorSpace;
+    const bang = new THREE.Sprite(new THREE.SpriteMaterial({ map: bt, depthTest: false, transparent: true }));
+    bang.scale.set(46, 46, 1);
+    bang.position.y = 150;
+    bang.renderOrder = 8;
+    bang.name = 'bang';
+    group.add(bang);
+  }
   group.position.set(s.x, 0, s.z);
   group.userData.id = s.id;
   return group;
@@ -304,13 +321,14 @@ export class City3D {
   readonly controls: MapControls;
   private mats: { ground: THREE.MeshLambertMaterial; campus: THREE.MeshLambertMaterial; park: THREE.MeshLambertMaterial; road: THREE.MeshLambertMaterial; water: THREE.MeshLambertMaterial; b: THREE.MeshLambertMaterial[] };
   /** You: navy shirt and a red backpack (you're a student, at least at first). */
-  private me = paperPerson({ shirt: '#1d2b44', pants: '#3b4a5e', skin: '#f2d2b4', hair: '#1a1411', backpack: '#c8102e' }, true);
+  private me: THREE.Group = paperPerson({ shirt: '#1d2b44', pants: '#3b4a5e', skin: '#f2d2b4', hair: '#1a1411', backpack: '#c8102e' }, true);
   /** A glowing ring and a YOU tag, so you can always find yourself. */
   private meRing = new THREE.Mesh(new THREE.RingGeometry(8, 10.5, 40), new THREE.MeshBasicMaterial({ color: 0xc8102e, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
   private meTag = nameTag('YOU', false, 0);
   /** Paper people and cars on the real streets, near wherever you're looking. */
   private crowd: { obj: THREE.Object3D; from: number; to: number; t: number; speed: number; car: boolean }[] = [];
   private npc = paperPerson({ shirt: '#c8102e', pants: '#2d2f36', skin: '#d9a57c', hair: '#2a1a12' }, true);
+  private guest: THREE.Group | null = null;
   /** Other real players, gliding toward where the server last saw them. */
   private others = new Map<string, { obj: THREE.Group; tag: THREE.Sprite; to: THREE.Vector3; moving: boolean; off: [number, number] }>();
   private signs = new THREE.Group();
@@ -473,6 +491,25 @@ export class City3D {
   showNpc(x: number, z: number, visible = true): void {
     this.npc.visible = visible;
     this.npc.position.set(x + 22, 0, z + 12);
+  }
+
+  /** The person you meet at a place (a moment), in their own look. null = nobody. */
+  showGuest(x: number, z: number, look: Look | null): void {
+    if (this.guest) this.scene.remove(this.guest);
+    this.guest = look ? paperPerson(look, true) : null;
+    if (!this.guest) return;
+    this.guest.position.set(x + 22, 0, z + 12);
+    this.scene.add(this.guest);
+  }
+
+  /** Dress yourself: a new paper you, standing where the old one stood. */
+  setMeLook(look: Look): void {
+    const next = paperPerson(look, true);
+    next.position.copy(this.me.position);
+    next.rotation.copy(this.me.rotation);
+    this.scene.remove(this.me);
+    this.me = next;
+    this.scene.add(next);
   }
 
   placeMe(x: number, z: number): void {
@@ -727,11 +764,11 @@ export class City3D {
     return { x: this.me.position.x, z: this.me.position.z, moving: this.path.length > 1 && !!this.done };
   }
 
-  /** Show (or move) another player: a paper person in one of the crowd looks, with their name over their head. */
-  setOther(id: string, name: string, look: number, x: number, z: number, moving: boolean): void {
+  /** Show (or move) another player: a paper person in their own look, with their name over their head. */
+  setOther(id: string, name: string, look: Look, x: number, z: number, moving: boolean): void {
     let o = this.others.get(id);
     if (!o) {
-      const obj = paperPerson({ ...LOOKS[Math.abs(look) % LOOKS.length]!, backpack: '#1d2b44' }, true);
+      const obj = paperPerson(look, true);
       obj.position.set(x, 0, z);
       const tag = nameTag(name || 'Newcomer', false, 0);
       tag.scale.set(20 * tag.userData.aspect, 20, 1);
@@ -837,7 +874,15 @@ export class City3D {
     if (!walking) this.me.rotation.y = yaw; // stand facing the camera
     animateWalk(this.me, t, walking);
     this.npc.rotation.y = yaw;
-    for (const s of this.signs.children) s.rotation.y = yaw;
+    for (const s of this.signs.children) {
+      s.rotation.y = yaw;
+      const bang = s.getObjectByName('bang');
+      if (bang) bang.position.y = 150 + Math.abs(Math.sin(t * 3)) * 14;
+    }
+    if (this.guest) {
+      this.guest.rotation.y = yaw;
+      this.guest.position.y = Math.abs(Math.sin(t * 3 + 1)) * 0.8;
+    }
     this.npc.position.y = Math.abs(Math.sin(t * 3)) * 0.8;
     this.controls.update();
     this.updateTags();

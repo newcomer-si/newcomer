@@ -5,7 +5,8 @@ import offers from '../../content/offers.json';
 import endings from '../../content/endings.json';
 import sources from '../../content/sources.json';
 import day from '../../content/activities.json';
-import type { Activity, Lock } from './day';
+import moments from '../../content/moments.json';
+import type { Activity, Lock, Moment } from './day';
 
 const cardModules = import.meta.glob<Card[]>('../../content/cards/*.json', { eager: true, import: 'default' });
 const cityModules = import.meta.glob<City>('../../content/cities/*.json', { eager: true, import: 'default' });
@@ -20,6 +21,7 @@ export const content: Content = {
   sources: sources as Source[],
   activities: day.activities as Activity[],
   locks: day.locks as Lock[],
+  moments: moments as Moment[],
 };
 
 /** Flags set by the offer phase rather than by a card. */
@@ -64,6 +66,15 @@ export function validate(c: Content): string[] {
   for (const a of c.activities) {
     if (!PLACES.includes(a.place)) errors.push(`activity ${a.id}: unknown place ${a.place}`);
     if (a.when) conds.push(a.when);
+  }
+  for (const m of c.moments ?? []) {
+    if (ids.has(m.id)) errors.push(`duplicate id: ${m.id}`);
+    ids.add(m.id);
+    if (!PLACES.includes(m.place)) errors.push(`moment ${m.id}: unknown place ${m.place}`);
+    if (m.choices.length < 2 || m.choices.length > 3) errors.push(`moment ${m.id}: needs 2–3 choices`);
+    if (m.when) conds.push(m.when);
+    if (m.because && !m.when?.flags?.includes(m.because)) errors.push(`moment ${m.id}: because ${m.because} must also be in when.flags`);
+    for (const ch of m.choices) for (const f of ch.setFlags ?? []) set.add(f);
   }
   for (const l of c.locks) {
     conds.push(l.when);

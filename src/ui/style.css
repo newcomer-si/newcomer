@@ -235,7 +235,8 @@ kbd { font: 800 0.75rem/1 'Plus Jakarta Sans', system-ui, sans-serif; min-width:
 .mode-3d .sheet.float .choice { min-height: 44px; padding: 8px 12px; margin-top: 8px; border-radius: 999px; }
 .mode-3d .sheet.float footer { font-size: 0.65rem; margin-top: 8px; }
 .mode-3d .sheet.where { max-height: none; padding: 14px 12px 8px; }
-.mode-3d .sheet.where h1, .mode-3d .sheet.where .hint { display: none; }
+.mode-3d .sheet.where h1 { display: none; }
+.mode-3d .sheet.where .hint { font-size: 0.8rem; margin: 0 0 8px; text-align: center; }
 .mode-3d .sheet.where .places { grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .mode-3d .sheet.where .place-btn { min-height: 52px; font-size: 0.62rem; padding: 4px 2px; }
 
@@ -267,3 +268,19 @@ body.mode-3d { -webkit-user-select: none; user-select: none; }
 #search-note { margin: 6px 0 0; padding: 8px 12px; background: var(--ink); color: var(--paper); border-radius: 10px; font-weight: 700; font-size: 0.85rem; }
 @media (max-width: 420px) { #search { top: calc(max(10px, env(safe-area-inset-top)) + 80px); } }
 .intro #search { display: none !important; }
+
+/* You: a HUD button that opens the look editor. */
+.pill.you-btn { pointer-events: auto; cursor: pointer; font: inherit; font-size: 0.8125rem; font-weight: 700; color: var(--ink); }
+.pill.you-btn i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--paper); box-shadow: 0 0 0 1px var(--ink); }
+.pill.you-btn .edit { opacity: 0.55; }
+.looks-panel { position: fixed; z-index: 20; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 380px); background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 18px; box-shadow: 0 12px 40px rgb(29 43 68 / 0.3); }
+.looks-panel input { width: 100%; font: inherit; font-weight: 700; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; margin: 6px 0 12px; background: #fff; }
+.swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
+.swatches > span { width: 70px; font-weight: 700; font-size: 0.85rem; }
+.swatch { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--paper); box-shadow: 0 0 0 1px var(--line); cursor: pointer; background: #fff; font-weight: 800; color: var(--ink); }
+.swatch.on { box-shadow: 0 0 0 3px var(--ink); }
+
+/* Moments: someone you meet at a place. */
+.because { background: #fff1db; color: #8a4b00; border-radius: 8px; padding: 7px 10px; font-weight: 700; font-size: 0.9rem; margin: 4px 0 8px; }
+.moment .fx { font-weight: 800; letter-spacing: 0.05em; }
+.place-btn b.meet { background: var(--ink); font-size: 0.7rem; }

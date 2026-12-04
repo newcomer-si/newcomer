@@ -1,0 +1,717 @@
+[
+  {
+    "id": "airport-lost-student",
+    "place": "airport",
+    "who": {
+      "name": "Tao",
+      "role": "just landed",
+      "look": 1
+    },
+    "when": {
+      "minTurn": 1
+    },
+    "text": "Two huge suitcases, one phone at 3%, staring at the train map like it's a puzzle. You were this person once.",
+    "choices": [
+      {
+        "label": "Walk them to the right train",
+        "effects": {
+          "belonging": 4
+        },
+        "setFlags": [
+          "m_helped_newbie"
+        ],
+        "result": "You explain the transfer twice. They add you on WeChat before the doors close."
+      },
+      {
+        "label": "Point and wish them luck",
+        "effects": {},
+        "result": "They find it. Mostly."
+      }
+    ]
+  },
+  {
+    "id": "airport-newbie-returns",
+    "place": "downtown",
+    "who": {
+      "name": "Tao",
+      "role": "the student from the airport",
+      "look": 1
+    },
+    "when": {
+      "flags": [
+        "m_helped_newbie"
+      ],
+      "minTurn": 4
+    },
+    "because": "m_helped_newbie",
+    "text": "\"Hey! Airport person! I owe you. My lab has a project that needs someone like you. Want an intro?\"",
+    "choices": [
+      {
+        "label": "Ask for the contact",
+        "effects": {
+          "career": 4,
+          "belonging": 2
+        },
+        "result": "One email, one coffee, one new person who answers your messages."
+      },
+      {
+        "label": "Just catch up",
+        "effects": {
+          "belonging": 4
+        },
+        "result": "Tao has opinions about every noodle place in the city. They're all correct."
+      }
+    ]
+  },
+  {
+    "id": "campus-study-buddy",
+    "place": "campus",
+    "who": {
+      "name": "Jun",
+      "role": "from your stats class",
+      "look": 2
+    },
+    "when": {
+      "visa": [
+        "F-1"
+      ]
+    },
+    "text": "\"I'm drowning in problem set 3. Want to do it together tonight? I'll bring the coffee.\"",
+    "choices": [
+      {
+        "label": "Sure, let's do it",
+        "effects": {
+          "belonging": 4,
+          "career": 2
+        },
+        "setFlags": [
+          "m_study_buddy"
+        ],
+        "result": "You finish at 1 a.m. Jun says they owe you, twice."
+      },
+      {
+        "label": "I work better alone",
+        "effects": {
+          "career": 3
+        },
+        "result": "Done by ten. Quiet, efficient, a little lonely."
+      }
+    ]
+  },
+  {
+    "id": "campus-study-buddy-referral",
+    "place": "work",
+    "who": {
+      "name": "Jun",
+      "role": "your old study partner",
+      "look": 2
+    },
+    "when": {
+      "flags": [
+        "m_study_buddy"
+      ],
+      "minTurn": 5
+    },
+    "because": "m_study_buddy",
+    "text": "\"Remember problem set 3? My team is hiring. Want me to send your résumé in myself?\"",
+    "choices": [
+      {
+        "label": "Yes, please",
+        "effects": {
+          "career": 6
+        },
+        "result": "Jun forwards it that night with a two-line note. A recruiter replies in a day."
+      },
+      {
+        "label": "I'll apply on my own",
+        "effects": {
+          "career": 2
+        },
+        "result": "Your application joins the other four hundred."
+      }
+    ]
+  },
+  {
+    "id": "campus-office-hours",
+    "place": "campus",
+    "who": {
+      "name": "Prof. Alvarez",
+      "role": "your professor",
+      "look": 7
+    },
+    "when": {
+      "visa": [
+        "F-1"
+      ]
+    },
+    "text": "\"Nobody comes to office hours. You're the first this month. What's on your mind?\"",
+    "choices": [
+      {
+        "label": "Ask about her research",
+        "effects": {
+          "career": 4
+        },
+        "setFlags": [
+          "m_prof"
+        ],
+        "result": "She hands you a paper and says to come back when you've read it."
+      },
+      {
+        "label": "Ask about the homework",
+        "effects": {
+          "career": 1
+        },
+        "result": "Fifteen useful minutes. She seems a little disappointed."
+      }
+    ]
+  },
+  {
+    "id": "campus-prof-ra",
+    "place": "campus",
+    "who": {
+      "name": "Prof. Alvarez",
+      "role": "your professor",
+      "look": 7
+    },
+    "when": {
+      "flags": [
+        "m_prof"
+      ],
+      "visa": [
+        "F-1"
+      ],
+      "minTurn": 2
+    },
+    "because": "m_prof",
+    "text": "\"You actually read the paper. I have a research assistant spot: on campus, ten hours a week.\"",
+    "choices": [
+      {
+        "label": "Take it",
+        "effects": {
+          "career": 5,
+          "money": 600
+        },
+        "result": "Allowed on F-1, because it's on campus. Your name goes on a poster by spring."
+      },
+      {
+        "label": "Keep my time free",
+        "effects": {
+          "belonging": 2
+        },
+        "result": "She says the door stays open. She means it."
+      }
+    ]
+  },
+  {
+    "id": "campus-club-fair",
+    "place": "campus",
+    "who": {
+      "name": "Dami",
+      "role": "hiking club",
+      "look": 5
+    },
+    "when": {
+      "visa": [
+        "F-1"
+      ],
+      "season": [
+        0,
+        2
+      ]
+    },
+    "text": "\"Saturday hikes, seven a.m., we drive. We have extra boots. What size are you?\"",
+    "choices": [
+      {
+        "label": "Sign me up",
+        "effects": {
+          "belonging": 5,
+          "money": -40
+        },
+        "result": "Muddy shoes, sore legs, six new numbers in your phone."
+      },
+      {
+        "label": "Not my thing",
+        "effects": {},
+        "result": "You take the flyer anyway. It lives on your fridge for a year."
+      }
+    ]
+  },
+  {
+    "id": "home-neighbor-groceries",
+    "place": "home",
+    "who": {
+      "name": "Mrs. Patterson",
+      "role": "next door",
+      "look": 3
+    },
+    "text": "\"Could you help me carry these up? My knee isn't what it was.\"",
+    "choices": [
+      {
+        "label": "Of course",
+        "effects": {
+          "belonging": 4
+        },
+        "setFlags": [
+          "m_neighbor"
+        ],
+        "result": "She insists you take a jar of pickles. They're very good."
+      },
+      {
+        "label": "Sorry, I'm in a rush",
+        "effects": {},
+        "result": "Her grandson shows up five minutes later. It works out."
+      }
+    ]
+  },
+  {
+    "id": "home-neighbor-holiday",
+    "place": "home",
+    "who": {
+      "name": "Mrs. Patterson",
+      "role": "next door",
+      "look": 3
+    },
+    "when": {
+      "flags": [
+        "m_neighbor"
+      ],
+      "season": [
+        1
+      ]
+    },
+    "because": "m_neighbor",
+    "text": "\"You're not flying home for the holidays? Then you're eating with us. No arguing.\"",
+    "choices": [
+      {
+        "label": "Go",
+        "effects": {
+          "belonging": 8
+        },
+        "result": "Fourteen people, two turkeys. Her grandson asks about your hometown for an hour."
+      },
+      {
+        "label": "Thank her, stay in",
+        "effects": {
+          "belonging": -1,
+          "family": 2
+        },
+        "result": "Instant noodles and a long video call home. Also nice."
+      }
+    ]
+  },
+  {
+    "id": "home-roommate-dishes",
+    "place": "home",
+    "who": {
+      "name": "Sam",
+      "role": "your roommate",
+      "look": 6
+    },
+    "text": "\"Okay. Dishes. We need a system.\"",
+    "choices": [
+      {
+        "label": "Make a chore chart",
+        "effects": {
+          "belonging": 3
+        },
+        "result": "It lasts three weeks, which Sam says is a household record."
+      },
+      {
+        "label": "I'll just do them",
+        "effects": {
+          "belonging": 1,
+          "career": -1
+        },
+        "result": "A clean sink and a slightly more tired you."
+      }
+    ]
+  },
+  {
+    "id": "home-video-tour",
+    "place": "home",
+    "who": null,
+    "text": "Video call from home. Your dad: \"Turn the camera around. I want to see the apartment.\"",
+    "choices": [
+      {
+        "label": "Give the full tour",
+        "effects": {
+          "family": 5
+        },
+        "result": "He asks about the window locks three times and approves of the rice cooker."
+      },
+      {
+        "label": "Later, I'm tired",
+        "effects": {
+          "family": -2
+        },
+        "result": "Your mom says \"he was just curious\" in a tone you know well."
+      }
+    ]
+  },
+  {
+    "id": "home-package",
+    "place": "home",
+    "who": null,
+    "when": {
+      "minTurn": 2
+    },
+    "text": "A box from home: tea, a sweater you didn't ask for, and a note in your mom's handwriting.",
+    "choices": [
+      {
+        "label": "Call to say thanks",
+        "effects": {
+          "family": 4
+        },
+        "result": "She pretends it was nothing. It took her a week to pack."
+      },
+      {
+        "label": "Share the snacks with Sam",
+        "effects": {
+          "belonging": 3
+        },
+        "result": "Sam now asks when the next box is coming."
+      }
+    ]
+  },
+  {
+    "id": "work-recruiter-coffee",
+    "place": "work",
+    "who": {
+      "name": "Priya",
+      "role": "recruiter",
+      "look": 3
+    },
+    "when": {
+      "notFlags": [
+        "job"
+      ]
+    },
+    "text": "\"Coffee? I like to meet students before they're on the market. Ask me anything.\"",
+    "choices": [
+      {
+        "label": "Ask about visa sponsorship",
+        "effects": {
+          "career": 4,
+          "money": -6
+        },
+        "setFlags": [
+          "m_recruiter"
+        ],
+        "result": "She explains how her company handles it. You take notes on a napkin."
+      },
+      {
+        "label": "Maybe another time",
+        "effects": {},
+        "result": "She gives you her card. It goes in the drawer with the others."
+      }
+    ]
+  },
+  {
+    "id": "work-recruiter-callback",
+    "place": "work",
+    "who": {
+      "name": "Priya",
+      "role": "recruiter",
+      "look": 3
+    },
+    "when": {
+      "flags": [
+        "m_recruiter"
+      ],
+      "notFlags": [
+        "job"
+      ],
+      "minTurn": 4
+    },
+    "because": "m_recruiter",
+    "text": "\"We have an opening, and I remembered the napkin. Want me to flag your application?\"",
+    "choices": [
+      {
+        "label": "Yes, thank you",
+        "effects": {
+          "career": 8
+        },
+        "result": "An interview the next week. She was right about the second round."
+      },
+      {
+        "label": "I'm not looking yet",
+        "effects": {
+          "career": 1
+        },
+        "result": "\"Keep the card,\" she says. You do."
+      }
+    ]
+  },
+  {
+    "id": "work-friday-lunch",
+    "place": "work",
+    "who": {
+      "name": "Marcus",
+      "role": "coworker",
+      "look": 0
+    },
+    "when": {
+      "flags": [
+        "job"
+      ]
+    },
+    "text": "\"A few of us get tacos on Fridays. Coming?\"",
+    "choices": [
+      {
+        "label": "Come along",
+        "effects": {
+          "belonging": 4,
+          "money": -15
+        },
+        "result": "You learn who actually runs the office. It isn't the manager."
+      },
+      {
+        "label": "Eat at my desk",
+        "effects": {
+          "career": 2
+        },
+        "result": "You ship the thing. Nobody sees you ship the thing."
+      }
+    ]
+  },
+  {
+    "id": "work-present",
+    "place": "work",
+    "who": {
+      "name": "Dana",
+      "role": "your manager",
+      "look": 6
+    },
+    "when": {
+      "flags": [
+        "job"
+      ],
+      "minTurn": 6
+    },
+    "text": "\"Can you present the numbers to the directors on Thursday?\"",
+    "choices": [
+      {
+        "label": "Yes",
+        "effects": {
+          "career": 6,
+          "belonging": -1
+        },
+        "result": "You rehearse to the bathroom mirror. It goes fine. Better than fine."
+      },
+      {
+        "label": "Can someone else?",
+        "effects": {
+          "career": -2
+        },
+        "result": "Someone else does. They get the thank-you email."
+      }
+    ]
+  },
+  {
+    "id": "market-auntie",
+    "place": "market",
+    "who": {
+      "name": "Auntie Lin",
+      "role": "behind the counter",
+      "look": 1
+    },
+    "text": "\"You're new? You're buying the wrong rice. Take this one. And the bus is cheaper than the train from here.\"",
+    "choices": [
+      {
+        "label": "Take her advice",
+        "effects": {
+          "belonging": 3,
+          "family": 2
+        },
+        "setFlags": [
+          "m_auntie"
+        ],
+        "result": "She's right about the rice and the bus."
+      },
+      {
+        "label": "Stick with your rice",
+        "effects": {},
+        "result": "It's fine. She watches you leave with mild disappointment."
+      }
+    ]
+  },
+  {
+    "id": "market-new-year",
+    "place": "market",
+    "who": {
+      "name": "Auntie Lin",
+      "role": "behind the counter",
+      "look": 1
+    },
+    "when": {
+      "flags": [
+        "m_auntie"
+      ],
+      "season": [
+        1,
+        2
+      ]
+    },
+    "because": "m_auntie",
+    "text": "\"Lunar New Year at the community center. We need someone young to fold dumplings. You.\"",
+    "choices": [
+      {
+        "label": "Fold dumplings",
+        "effects": {
+          "belonging": 6,
+          "family": 3
+        },
+        "result": "Two hundred dumplings. Your folds get a nod. You send your mom a photo."
+      },
+      {
+        "label": "I have a deadline",
+        "effects": {
+          "career": 2
+        },
+        "result": "She packs you a box of them anyway."
+      }
+    ]
+  },
+  {
+    "id": "market-cookies",
+    "place": "market",
+    "who": {
+      "name": "Ellie",
+      "role": "age nine, selling cookies",
+      "look": 6
+    },
+    "text": "\"They're for our class trip. Peanut butter or chocolate chip?\"",
+    "choices": [
+      {
+        "label": "One of each",
+        "effects": {
+          "money": -10,
+          "belonging": 1
+        },
+        "result": "She writes your name on her list in very careful letters."
+      },
+      {
+        "label": "Not today",
+        "effects": {},
+        "result": "\"Maybe next week,\" she says, with total confidence."
+      }
+    ]
+  },
+  {
+    "id": "downtown-library",
+    "place": "downtown",
+    "who": {
+      "name": "Mr. Okafor",
+      "role": "librarian",
+      "look": 2
+    },
+    "text": "\"With proof of address you get a free card. Some museums give library members free passes too.\"",
+    "choices": [
+      {
+        "label": "Get the card",
+        "effects": {
+          "belonging": 2,
+          "career": 1
+        },
+        "result": "Your first local ID that isn't a visa document. You use it more than you expected."
+      },
+      {
+        "label": "Just browsing",
+        "effects": {},
+        "result": "You find the quietest chair in the city. Noted."
+      }
+    ]
+  },
+  {
+    "id": "downtown-meetup",
+    "place": "downtown",
+    "who": {
+      "name": "Rosa",
+      "role": "runs a tech meetup",
+      "look": 4
+    },
+    "text": "\"Five-minute talks, free pizza, everybody's nervous. Stay?\"",
+    "choices": [
+      {
+        "label": "Stay, ask a question",
+        "effects": {
+          "career": 4
+        },
+        "setFlags": [
+          "m_meetup"
+        ],
+        "result": "Your question is the one people talk about afterward."
+      },
+      {
+        "label": "Grab pizza and go",
+        "effects": {},
+        "result": "Good pizza."
+      }
+    ]
+  },
+  {
+    "id": "downtown-meetup-again",
+    "place": "downtown",
+    "who": {
+      "name": "Rosa",
+      "role": "from the meetup",
+      "look": 4
+    },
+    "when": {
+      "flags": [
+        "m_meetup"
+      ],
+      "minTurn": 5
+    },
+    "because": "m_meetup",
+    "text": "\"You asked the best question that night. Want to give a talk next month?\"",
+    "choices": [
+      {
+        "label": "Give the talk",
+        "effects": {
+          "career": 5,
+          "belonging": 3
+        },
+        "result": "Forty people, one shaky start, three job leads."
+      },
+      {
+        "label": "Maybe next year",
+        "effects": {},
+        "result": "\"Offer stands,\" she says."
+      }
+    ]
+  },
+  {
+    "id": "downtown-festival",
+    "place": "downtown",
+    "who": {
+      "name": "Luis",
+      "role": "food truck",
+      "look": 5
+    },
+    "when": {
+      "season": [
+        2,
+        3
+      ]
+    },
+    "text": "\"Street festival's on all day. Try the birria. Then try it again.\"",
+    "choices": [
+      {
+        "label": "Stay all afternoon",
+        "effects": {
+          "money": -25,
+          "belonging": 4
+        },
+        "result": "Live music, a sunburn, and a city that suddenly feels like yours."
+      },
+      {
+        "label": "One taco, then home",
+        "effects": {
+          "money": -5
+        },
+        "result": "Excellent taco. Efficient day."
+      }
+    ]
+  }
+]

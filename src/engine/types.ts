@@ -179,6 +179,7 @@ export interface Meta {
 
 export interface Content {
   activities: import('./day').Activity[];
+  moments: import('./day').Moment[];
   locks: import('./day').Lock[];
   meta: Meta;
   backgrounds: BackgroundDef[];
@@ -233,6 +234,8 @@ export interface GameState {
   seen: string[];
   /** Last 12 cards drawn, so a repeatable card isn't shown again too soon. Optional for older saves. */
   recent?: string[];
+  /** Moments already answered (one-time). Optional for older saves. */
+  moments?: string[];
   pd: { turn: number; cat: string; shift: number } | null;
   gc: boolean;
   reveals: Reveal[];
