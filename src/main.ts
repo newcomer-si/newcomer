@@ -440,12 +440,13 @@ const use3d = () => state.phase === 'life' && !!city().world && webgl && !!world
 function load3d(): void {
   if (loading3d || world3d || !city().world || !webgl) return;
   loading3d = true;
-  Promise.all([import('../content/world/atlanta.json'), import('./three/city3d')]).then(([w, mod]) => {
+  Promise.all([import('../content/world/atlanta.json'), import('./three/city3d'), import('./net/presence')]).then(([w, mod, net]) => {
     world3d = w.default as unknown as World;
     const host = document.getElementById('stage3d')!;
     city3d = new mod.City3D(host, world3d);
     city3d.onSign = (id) => chooseTarget(id as Place);
     city3d.onFrame = placeBubble;
+    net.joinCity(city().world!, city3d);
     render();
   });
 }

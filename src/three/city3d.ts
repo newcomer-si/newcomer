@@ -311,6 +311,8 @@ export class City3D {
   /** Paper people and cars on the real streets, near wherever you're looking. */
   private crowd: { obj: THREE.Object3D; from: number; to: number; t: number; speed: number; car: boolean }[] = [];
   private npc = paperPerson({ shirt: '#c8102e', pants: '#2d2f36', skin: '#d9a57c', hair: '#2a1a12' }, true);
+  /** Other real players, gliding toward where the server last saw them. */
+  private others = new Map<string, { obj: THREE.Group; tag: THREE.Sprite; to: THREE.Vector3; moving: boolean; off: [number, number] }>();
   private signs = new THREE.Group();
   private adj: number[][] = [];
   private path: THREE.Vector3[] = [];
@@ -354,8 +356,6 @@ export class City3D {
     this.scene.add(this.me, this.npc, this.signs);
     this.meRing.rotation.x = -Math.PI / 2;
     this.meTag.scale.set(26 * this.meTag.userData.aspect, 26, 1);
-    (this.meTag.material as THREE.SpriteMaterial).depthTest = false;
-    this.meTag.renderOrder = 10;
     (this.meTag.material as THREE.SpriteMaterial).depthTest = false;
     this.meTag.renderOrder = 10;
     this.scene.add(this.meRing, this.meTag);
@@ -722,6 +722,54 @@ export class City3D {
     return { x: this.me.position.x, z: this.me.position.z };
   }
 
+  /** Where you are right now, for other players to see. */
+  get meNow(): { x: number; z: number; moving: boolean } {
+    return { x: this.me.position.x, z: this.me.position.z, moving: this.path.length > 1 && !!this.done };
+  }
+
+  /** Show (or move) another player: a paper person in one of the crowd looks, with their name over their head. */
+  setOther(id: string, name: string, look: number, x: number, z: number, moving: boolean): void {
+    let o = this.others.get(id);
+    if (!o) {
+      const obj = paperPerson({ ...LOOKS[Math.abs(look) % LOOKS.length]!, backpack: '#1d2b44' }, true);
+      obj.position.set(x, 0, z);
+      const tag = nameTag(name || 'Newcomer', false, 0);
+      tag.scale.set(20 * tag.userData.aspect, 20, 1);
+      (tag.material as THREE.SpriteMaterial).depthTest = false;
+      tag.renderOrder = 9;
+      this.scene.add(obj, tag);
+      // Everyone at a place stands on the same spot, so each player gets their own spot around it.
+      let h = 0;
+      for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0;
+      const a = (Math.abs(h) % 360) * (Math.PI / 180);
+      o = { obj, tag, to: new THREE.Vector3(), moving, off: [Math.cos(a) * 18, Math.sin(a) * 18] };
+      this.others.set(id, o);
+    }
+    o.to.set(x + o.off[0], 0, z + o.off[1]);
+    o.moving = moving;
+  }
+
+  removeOther(id: string): void {
+    const o = this.others.get(id);
+    if (!o) return;
+    this.scene.remove(o.obj, o.tag);
+    this.others.delete(id);
+  }
+
+  private moveOthers(dt: number, t: number, yaw: number): void {
+    for (const o of this.others.values()) {
+      const p = o.obj.position;
+      const dx = o.to.x - p.x, dz = o.to.z - p.z;
+      const far = Math.hypot(dx, dz);
+      if (far > 400) p.copy(o.to); // they took the train: jump, don't slide across town
+      else p.lerp(o.to, 1 - Math.exp(-dt * 6));
+      const walking = o.moving || far > 1;
+      o.obj.rotation.y = walking && far > 0.5 ? Math.atan2(dx, dz) : yaw;
+      animateWalk(o.obj, t, walking);
+      o.tag.position.set(p.x, 32, p.z);
+    }
+  }
+
   private tap(e: PointerEvent): void {
     if (Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) > 8) return;
     const r = this.renderer.domElement.getBoundingClientRect();
@@ -780,6 +828,7 @@ export class City3D {
     // Cutouts and sign cards turn to face you, like paper standees.
     const yaw = Math.atan2(this.camera.position.x - this.controls.target.x, this.camera.position.z - this.controls.target.z);
     this.moveCrowd(dt, yaw);
+    this.moveOthers(dt, t, yaw);
     this.meRing.position.set(this.me.position.x, 0.6, this.me.position.z);
     const pulse = 1 + Math.sin(t * 4) * 0.12;
     this.meRing.scale.set(pulse, pulse, 1);
