@@ -1,7 +1,10 @@
 import { rand } from './rng';
 import {
   BARS,
+  DAY_PARTS,
+  type Activity,
   type Card,
+  type Day,
   type Choice,
   type Conditions,
   type Content,
@@ -124,9 +127,11 @@ export function currentCard(content: Content, s: GameState): Card {
   const forced = pool.filter((c) => c.forced).sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
   if (forced[0]) return forced[0];
   if (pool.length === 0) throw new Error(`No eligible card at turn ${s.turn}`);
-  // Repeatable cards cool down for 12 seasons (3 years), unless nothing else is left.
-  const fresh = pool.filter((c) => !c.repeatable || !(s.recent ?? []).includes(c.id));
-  const draw = fresh.length > 0 ? fresh : pool;
+  // Repeatable cards cool down for 12 seasons (3 years). If nothing else is left, the one seen longest ago.
+  const recent = s.recent ?? [];
+  const fresh = pool.filter((c) => !c.repeatable || !recent.includes(c.id));
+  const oldest = [...pool].sort((a, b) => recent.lastIndexOf(a.id) - recent.lastIndexOf(b.id))[0]!;
+  const draw = fresh.length > 0 ? fresh : [oldest];
   let r = roll(s, 1) * draw.reduce((n, c) => n + (c.weight ?? 1), 0);
   return draw.find((c) => (r -= c.weight ?? 1) < 0) ?? draw[draw.length - 1]!;
 }
@@ -210,8 +215,8 @@ export function step(content: Content, s: GameState, card: Card, choiceIndex: nu
     ...next,
     turn: s.turn + 1,
     money: next.money + income,
-    // Ties on both sides fade a little every season unless you tend them.
-    bars: { ...next.bars, family: clamp(next.bars.family - 1), belonging: clamp(next.bars.belonging - (s.turn % 2)) },
+    // Ties on both sides fade every season unless you spend days tending them.
+    bars: { ...next.bars, family: clamp(next.bars.family - 2), belonging: clamp(next.bars.belonging - 1) },
     seen: card.repeatable || s.seen.includes(card.id) ? s.seen : [...s.seen, card.id],
     recent: [...(s.recent ?? []), card.id].slice(-12),
     reveals: [...s.reveals, ...reveals],
@@ -221,6 +226,41 @@ export function step(content: Content, s: GameState, card: Card, choiceIndex: nu
   const ending = findEnding(content, next);
   return ending ? { ...next, phase: 'ended', endingId: ending } : next;
 }
+
+// ---------- The day: morning, afternoon, evening before each season's card ----------
+
+/** Today's progress. A new season starts a fresh day; the landing season (turn 0) has no day. */
+export const today = (s: GameState): Day => (s.day?.turn === s.turn ? s.day : { turn: s.turn, done: [] });
+export const dayLeft = (s: GameState): boolean => s.phase === 'life' && s.turn > 0 && today(s).done.length < DAY_PARTS.length;
+/** Where you are now: the last place you went today, or home. */
+export const herePlace = (content: Content, s: GameState): Place => {
+  const done = today(s).done;
+  const id = done[done.length - 1];
+  return content.activities.find((a) => a.id === id)?.place ?? 'home';
+};
+
+/** What your status lets you do today. Locked ones explain why; used-up ones (perDay) aren't open. */
+export function dayActivities(content: Content, s: GameState): { activity: Activity; open: boolean }[] {
+  const done = today(s).done;
+  return content.activities
+    .filter((a) => !a.when || matches(content, a.when, s))
+    .map((activity) => ({ activity, open: !activity.locked && (activity.perDay === undefined || done.filter((d) => d === activity.id).length < activity.perDay) }));
+}
+
+/** Spend the next part of today on this activity. */
+export function live(content: Content, s: GameState, id: string): GameState {
+  const a = dayActivities(content, s).find((x) => x.activity.id === id);
+  if (!dayLeft(s) || !a?.open) throw new Error(`Can't do ${id} now`);
+  const fx = a.activity.effects ?? {};
+  const bars = { ...s.bars };
+  for (const b of BARS) bars[b] = clamp(bars[b] + (fx[b] ?? 0));
+  return { ...s, bars, money: s.money + (fx.money ?? 0), day: { turn: s.turn, done: [...today(s).done, id] } };
+}
+
+const MONTHS = ['October', 'January', 'April', 'July'];
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+/** "A Tuesday in October": the same for the same run and season. */
+export const dayName = (s: GameState) => `A ${WEEKDAYS[Math.floor(roll(s, 3) * 5)]} in ${MONTHS[s.turn % 4]}`;
 
 export function findEnding(content: Content, s: GameState): string | null {
   if (s.gc) return s.bars.belonging < 25 || s.bars.family < 25 ? 'at-a-cost' : 'green-card';

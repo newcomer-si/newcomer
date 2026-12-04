@@ -105,6 +105,30 @@ export interface Card {
   choices: Choice[];
 }
 
+/** Something to do with one part of the day (morning, afternoon, or evening). */
+export interface Activity {
+  id: string;
+  place: Place;
+  label: string;
+  /** What happened, shown after you do it. */
+  text: string;
+  when?: Conditions;
+  effects?: { money?: number } & Partial<Bars>;
+  /** Shown but can't be picked: why your status doesn't allow it. */
+  locked?: string;
+  /** At most this many times a day (one 4-hour campus shift ≈ 20 hours a week). */
+  perDay?: number;
+  fact?: Fact;
+}
+
+export const DAY_PARTS = ['Morning', 'Afternoon', 'Evening'] as const;
+
+/** The day lived before this season's card: activity ids done so far. */
+export interface Day {
+  turn: number;
+  done: string[];
+}
+
 export interface BackgroundDef {
   id: Background;
   label: string;
@@ -179,6 +203,7 @@ export interface Content {
   offers: Offer[];
   cities: City[];
   cards: Card[];
+  activities: Activity[];
   endings: Ending[];
   sources: Source[];
 }
@@ -232,5 +257,7 @@ export interface GameState {
   reveals: Reveal[];
   facts: Fact[];
   last: LastResult | null;
+  /** Optional for older saves. */
+  day?: Day;
   endingId: string | null;
 }

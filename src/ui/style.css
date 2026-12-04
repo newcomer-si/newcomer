@@ -84,6 +84,18 @@ button { font: inherit; color: inherit; }
 .pin.dim { opacity: 0.55; }
 .pin .tile-emoji { font-size: 32px; }
 
+/* The day: a pin that walks, and light that shifts from morning to evening. */
+.walker { transition: transform 0.9s cubic-bezier(0.45, 0, 0.25, 1); }
+.walker-shadow { fill: rgb(20 30 50 / 0.3); }
+.place.tappable { cursor: pointer; }
+.place.dim { opacity: 0.5; }
+#light { position: absolute; inset: 0; pointer-events: none; transition: background-color 1.2s; }
+#light::before, #light::after { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s; }
+#light::before { background: linear-gradient(160deg, rgb(255 196 120 / 0.38), rgb(255 236 200 / 0.08) 60%); }
+#light::after { background: linear-gradient(180deg, rgb(38 44 120 / 0.5), rgb(120 60 140 / 0.32) 55%, rgb(255 120 70 / 0.3)); }
+#light.morning::before, #light.evening::after, #light.night::after { opacity: 1; }
+#light.night { background-color: rgb(10 16 50 / 0.35); }
+
 /* Weather */
 #weather { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .flake { position: absolute; top: -40px; animation: drift linear infinite; opacity: 0.9; }
@@ -164,6 +176,36 @@ kbd { font: 800 0.75rem/1 'Plus Jakarta Sans', system-ui, sans-serif; min-width:
 .tab.dim { opacity: 0.55; }
 .program { margin: -4px 0 0; font-weight: 700; color: var(--ink-2); }
 .vibe { font-family: var(--serif); font-style: italic; font-size: 1.05rem; }
+
+/* The day sheet: docked right on wide screens so you can watch the pin walk. */
+@media (max-width: 699px) {
+  .sheet.day { max-height: 54vh; padding-top: 20px; }
+  .sheet.day h1 { font-size: 1.35rem; margin-bottom: 4px; }
+  .act-main small { display: none; }
+  .choice.act { min-height: 42px; margin-top: 6px; padding: 7px 12px; }
+  .did p { font-size: 0.95rem; }
+}
+@media (min-width: 900px) { .sheet.day { margin: 0 18px 0 auto; max-width: 500px; max-height: calc(100vh - 130px); } }
+.dayparts { display: flex; gap: 6px; margin: 2px 0 10px; }
+.dayparts .pill { box-shadow: none; flex: 1; justify-content: center; background: var(--paper-2); color: var(--ink-2); }
+.dayparts .pill.now { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.dayparts .pill.done { background: #e4f3ea; color: var(--good); border-color: #bfe0cc; }
+.did { background: #fff; border: 1.5px solid var(--line); border-left: 4px solid var(--air); border-radius: 10px; padding: 10px 12px; margin: 8px 0; animation: pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.did p { margin: 2px 0 0; font-family: var(--serif); font-weight: 600; font-size: 1.05rem; line-height: 1.35; }
+.did .chips { margin: 6px 0 0; }
+.did .fact { margin: 8px 0 0; }
+.choice.act { min-height: 48px; margin-top: 8px; padding: 9px 14px; }
+.act-main { flex: 1; display: grid; }
+.act-main small { font-weight: 600; color: var(--ink-2); font-size: 0.78rem; }
+.fx { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.fx span { font-size: 0.75rem; font-weight: 800; padding: 2px 7px; border-radius: 5px; background: var(--paper-2); white-space: nowrap; }
+.fx .up { background: #e4f3ea; color: var(--good); }
+.fx .down { background: #fde8e4; color: #a50e26; }
+.locked { display: flex; gap: 12px; align-items: flex-start; margin-top: 8px; padding: 9px 14px; border: 1.5px dashed #e3b8b0; border-radius: 10px; background: #fdf3f1; font-size: 0.85rem; transition: box-shadow 0.2s; }
+.locked.flash { box-shadow: 0 0 0 3px var(--stamp); }
+.locked strong { display: block; color: #a50e26; }
+.locked a { color: var(--air); font-weight: 700; }
+.where { margin: 14px 0 0; font-size: 0.75rem; font-weight: 800; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.08em; }
 
 /* Recap: a passport page */
 .sheet.recap { max-height: 88vh; background-color: var(--paper); background-image: radial-gradient(circle at 20% 20%, rgb(31 78 158 / 0.05) 0 2px, transparent 3px), repeating-radial-gradient(circle at 100% 0, transparent 0 14px, rgb(31 78 158 / 0.05) 14px 15px); background-size: 22px 22px, auto; }

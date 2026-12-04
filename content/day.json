@@ -1,0 +1,144 @@
+[
+  {
+    "id": "class",
+    "place": "campus",
+    "label": "Classes, then the library",
+    "text": "Two lectures and a problem set. Halfway through, the thing the professor kept saying finally clicks.",
+    "when": { "visa": ["F-1"], "degree": ["ba", "ms"], "minSchoolLeft": 1 },
+    "effects": { "career": 1 }
+  },
+  {
+    "id": "lab",
+    "place": "campus",
+    "label": "Research in your lab",
+    "text": "The experiment fails in a new way, which your advisor says is progress.",
+    "when": { "visa": ["F-1"], "degree": ["phd"], "minSchoolLeft": 1 },
+    "effects": { "career": 1 }
+  },
+  {
+    "id": "campus-shift",
+    "place": "campus",
+    "label": "A 4-hour shift at the campus library",
+    "text": "Re-shelving, a few regulars, $60 before tax. One shift a day keeps you under 20 hours a week.",
+    "when": { "visa": ["F-1"], "minSchoolLeft": 1, "season": [0, 1, 2], "degree": ["ba", "ms"] },
+    "perDay": 1,
+    "effects": { "money": 60 },
+    "fact": { "text": "On an F-1 you can work on campus up to 20 hours a week while school is in session, and full time during breaks.", "source": "ecfr-214-2", "kind": "real" }
+  },
+  {
+    "id": "ra-hours",
+    "place": "campus",
+    "label": "A second campus job",
+    "text": "",
+    "when": { "visa": ["F-1"], "minSchoolLeft": 1, "season": [0, 1, 2], "degree": ["phd"] },
+    "locked": "Your RA or TA job already uses your 20 on-campus hours a week during term.",
+    "fact": { "text": "On an F-1 you can work on campus up to 20 hours a week while school is in session, and full time during breaks.", "source": "ecfr-214-2", "kind": "real" }
+  },
+  {
+    "id": "campus-shift-summer",
+    "place": "campus",
+    "label": "A summer shift at the campus library",
+    "text": "School's out, so full-time hours on campus are allowed. The library is cold and empty. $60.",
+    "when": { "visa": ["F-1"], "minSchoolLeft": 1, "season": [3] },
+    "effects": { "money": 60 },
+    "fact": { "text": "On an F-1 you can work on campus up to 20 hours a week while school is in session, and full time during breaks.", "source": "ecfr-214-2", "kind": "real" }
+  },
+  {
+    "id": "f1-off-campus",
+    "place": "work",
+    "label": "Paid work off campus",
+    "text": "",
+    "when": { "visa": ["F-1"] },
+    "locked": "F-1: off-campus work needs CPT or OPT first. Delivery apps and cash jobs count too.",
+    "fact": { "text": "F-1 students may not work off campus without authorization such as CPT or OPT. Unauthorized work is a status violation.", "source": "ecfr-214-2", "kind": "real" }
+  },
+  {
+    "id": "cpt-day",
+    "place": "work",
+    "label": "A day at your CPT job",
+    "text": "Standup, a bug, lunch with the team. Your school's CPT letter sits in a drawer at HR.",
+    "when": { "visa": ["F-1 (CPT)"] },
+    "effects": { "career": 2 },
+    "fact": { "text": "On CPT you can work only for the employer, and the dates, your school authorized.", "source": "ecfr-214-2", "kind": "real" }
+  },
+  {
+    "id": "opt-job",
+    "place": "work",
+    "label": "A day at your job (in your field)",
+    "text": "Real work, real deadlines. Your OPT clock keeps ticking either way.",
+    "when": { "visa": ["OPT", "OPT (cap-gap)"], "flags": ["job"] },
+    "effects": { "career": 2 },
+    "fact": { "text": "OPT work must be directly related to your major area of study.", "source": "uscis-opt", "kind": "real" }
+  },
+  {
+    "id": "opt-hunt",
+    "place": "work",
+    "label": "Applications from a café near the offices",
+    "text": "Eleven applications, one coffee refill. Every day without a job counts toward your 90.",
+    "when": { "visa": ["OPT", "OPT (cap-gap)"], "notFlags": ["job"] },
+    "effects": { "career": 1, "money": -15 },
+    "fact": { "text": "On post-completion OPT you can't be unemployed for more than 90 days in total.", "source": "uscis-opt", "kind": "real" }
+  },
+  {
+    "id": "opt-gig",
+    "place": "work",
+    "label": "Deliver food for an app",
+    "text": "",
+    "when": { "visa": ["OPT", "OPT (cap-gap)"] },
+    "locked": "OPT only covers work related to your degree. A delivery gig isn't.",
+    "fact": { "text": "OPT work must be directly related to your major area of study.", "source": "uscis-opt", "kind": "real" }
+  },
+  {
+    "id": "h1b-job",
+    "place": "work",
+    "label": "A day at your sponsor's office",
+    "text": "Badge in, ship something, badge out. The company that filed your H-1B is the only one you can work for.",
+    "when": { "visa": ["H-1B"] },
+    "effects": { "career": 2 }
+  },
+  {
+    "id": "h1b-freelance",
+    "place": "work",
+    "label": "Freelance for another company",
+    "text": "",
+    "when": { "visa": ["H-1B"] },
+    "locked": "H-1B: you can only work for the employer that sponsored you.",
+    "fact": { "text": "An H-1B worker may work only for the employer that petitioned for them. A second job needs its own H-1B petition.", "source": "uscis-h1b", "kind": "real" }
+  },
+  {
+    "id": "old-professor",
+    "place": "campus",
+    "label": "Coffee with your old professor",
+    "text": "Your professor asks what you're working on and actually listens, then writes down a name: someone you should meet.",
+    "when": { "maxSchoolLeft": 0 },
+    "effects": { "career": 1 }
+  },
+  {
+    "id": "cook",
+    "place": "market",
+    "label": "Groceries, then cook a taste of home",
+    "text": "You find the right chili crisp and the right noodles. You send your mom a photo. She says it needs more salt.",
+    "effects": { "money": -40, "family": 1 }
+  },
+  {
+    "id": "call-home",
+    "place": "home",
+    "label": "Go home and video-call your family",
+    "text": "It's already tomorrow there. Your dad holds the phone too close to his face the whole time.",
+    "effects": { "family": 2 }
+  },
+  {
+    "id": "friends",
+    "place": "downtown",
+    "label": "Hot pot with friends",
+    "text": "Someone orders too much tripe. You laugh until the table next to you joins in.",
+    "effects": { "money": -60, "belonging": 2 }
+  },
+  {
+    "id": "airport-pickup",
+    "place": "airport",
+    "label": "Pick up a new student at the airport",
+    "text": "Arrivals hall. You hold a sign with their name, spelled right. You remember your first day.",
+    "effects": { "money": -20, "belonging": 1 }
+  }
+]
