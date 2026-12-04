@@ -28,7 +28,7 @@ function text(x: number, y: number, s: string, cls: string): SVGTextElement {
 }
 
 /** A postage stamp: perforated white edge, inked frame, emoji, and a name label under it. */
-function tile(x: number, y: number, emoji: string, name: string, size: number, cls: string, k = 1): SVGGElement {
+function tile(x: number, y: number, emoji: string, name: string, size: number, cls: string, k = 1, labelAbove = false): SVGGElement {
   const g = svg('g', { class: cls, transform: `translate(${x} ${y}) scale(${k})` });
   const h = size / 2;
   g.append(
@@ -40,7 +40,7 @@ function tile(x: number, y: number, emoji: string, name: string, size: number, c
     text(0, size * 0.17, emoji, 'tile-emoji'),
   );
   const w = name.length * (size > 50 ? 8.4 : 7.2) + 20;
-  const py = h + 8;
+  const py = labelAbove ? -h - 8 - (size > 50 ? 26 : 22) : h + 8;
   g.append(svg('rect', { x: -w / 2, y: py, width: w, height: size > 50 ? 26 : 22, rx: 4, class: 'tag' }), text(0, py + (size > 50 ? 18 : 15.5), name, size > 50 ? 'pill-text big' : 'pill-text'));
   return g;
 }
@@ -184,7 +184,12 @@ export function usWorld(pins: Pin[], selected: string | null, onPick: (id: strin
   }
   for (const pin of pins) {
     const [x, y] = project(pin.city.lon, pin.city.lat);
-    const g = tile(x, y, pin.dim ? '🔒' : pin.city.emoji, pin.label, 60, `pin${pin.dim ? ' dim' : ''}${pin.id === selected ? ' on' : ''}`, 1.9);
+    // If another pin sits just below, put this label on top so they don't collide.
+    const crowded = pins.some((o) => {
+      const [ox, oy] = project(o.city.lon, o.city.lat);
+      return o !== pin && Math.abs(ox - x) < 160 && oy > y && oy - y < 220;
+    });
+    const g = tile(x, y, pin.dim ? '🔒' : pin.city.emoji, pin.label, 60, `pin${pin.dim ? ' dim' : ''}${pin.id === selected ? ' on' : ''}`, 1.9, crowded);
     if (pin.id === selected) g.prepend(svg('circle', { cx: 0, cy: 0, r: 56, class: 'ring' }));
     g.setAttribute('aria-hidden', 'true');
     g.addEventListener('click', () => onPick(pin.id));
@@ -206,6 +211,7 @@ export function aim(world: HTMLElement, x: number, y: number, zoom: number, focu
   const vw = window.innerWidth, vh = window.innerHeight;
   const s = Math.max(vw / W, vh / H) * zoom;
   const tx = Math.min(0, Math.max(vw - W * s, vw / 2 - x * s));
-  const ty = Math.min(0, Math.max(vh - H * s, vh * focusY - y * s));
+  // The bottom of the map may rise to just above the sheet, so places near the bottom edge stay reachable.
+  const ty = Math.min(0, Math.max(Math.min(vh - H * s, vh * 0.45 - H * s), vh * focusY - y * s));
   world.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
 }

@@ -125,21 +125,29 @@ function show(sec: HTMLElement, focus?: HTMLElement | null): void {
   (focus ?? sec.querySelector('h1'))?.focus({ preventScroll: true });
 }
 
+/** The player's own zoom on top of each scene's framing; kept between seasons. */
+let userZoom = 1;
+
 function setWorld(map: SVGSVGElement, x: number, y: number, zoom: number, focusY: number): void {
   world.replaceChildren(map);
   camera = [x, y, zoom, focusY];
-  aim(world, x, y, zoom, focusY);
+  document.body.classList.add('can-zoom');
+  reframe();
 }
 
 /** Show the whole map in the space between the HUD and the sheet. Call after show(). */
 function fitWorld(map?: SVGSVGElement): void {
   if (map) world.replaceChildren(map);
   camera = 'fit';
+  document.body.classList.remove('can-zoom');
   reframe();
 }
 
 function reframe(): void {
-  if (camera !== 'fit') return aim(world, ...camera);
+  if (camera !== 'fit') {
+    const [x, y, zoom, focusY] = camera;
+    return aim(world, x, y, Math.max(1, zoom * userZoom), focusY);
+  }
   const top = hud.getBoundingClientRect().bottom + 8;
   const bottom = (app.firstElementChild?.getBoundingClientRect().top ?? window.innerHeight) - 8;
   fit(world, top, bottom);
@@ -444,5 +452,56 @@ document.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('resize', reframe);
+
+// ---------- Look around: drag to pan, pinch / scroll / buttons to zoom ----------
+
+const stage = document.getElementById('stage')!;
+const pointers = new Map<number, { x: number; y: number }>();
+let pinchFrom = 0;
+
+function zoomBy(f: number): void {
+  if (camera === 'fit') return;
+  userZoom = Math.min(3, Math.max(1 / camera[2], userZoom * f));
+  reframe();
+}
+
+function panBy(dx: number, dy: number): void {
+  if (camera === 'fit') return;
+  const s = Math.max(window.innerWidth / W, window.innerHeight / H) * Math.max(1, camera[2] * userZoom);
+  camera[0] = Math.min(W, Math.max(0, camera[0] - dx / s));
+  camera[1] = Math.min(H, Math.max(0, camera[1] - dy / s));
+  reframe();
+}
+
+stage.addEventListener('pointerdown', (e) => {
+  if (camera === 'fit') return; // the US map: let taps reach the offer pins
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  stage.setPointerCapture(e.pointerId);
+  world.classList.add('dragging');
+});
+stage.addEventListener('pointermove', (e) => {
+  const prev = pointers.get(e.pointerId);
+  if (!prev) return;
+  const now = { x: e.clientX, y: e.clientY };
+  pointers.set(e.pointerId, now);
+  if (pointers.size === 1) return panBy(now.x - prev.x, now.y - prev.y);
+  const [a, b] = [...pointers.values()];
+  const d = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+  if (pinchFrom) zoomBy(d / pinchFrom);
+  pinchFrom = d;
+});
+const release = (e: PointerEvent) => {
+  pointers.delete(e.pointerId);
+  pinchFrom = 0;
+  if (pointers.size === 0) world.classList.remove('dragging');
+};
+stage.addEventListener('pointerup', release);
+stage.addEventListener('pointercancel', release);
+stage.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  zoomBy(Math.exp(-e.deltaY * 0.0015));
+}, { passive: false });
+document.getElementById('zoom-in')!.onclick = () => zoomBy(1.4);
+document.getElementById('zoom-out')!.onclick = () => zoomBy(1 / 1.4);
 
 render();

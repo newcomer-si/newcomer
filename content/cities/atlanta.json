@@ -1,0 +1,117 @@
+{
+  "id": "atlanta",
+  "name": "Atlanta",
+  "state": "GA",
+  "lon": -84.39,
+  "lat": 33.75,
+  "living": 20000,
+  "savings": 28000,
+  "water": "M0,6 Q14,14 12,30 Q10,46 20,70 L25,70 Q15,46 17,30 Q19,12 4,2 Z M60,24 q5,-4 10,0 q-5,5 -10,0 Z",
+  "places": {
+    "campus": {
+      "name": "Campus · Midtown",
+      "x": 48,
+      "y": 28
+    },
+    "home": {
+      "name": "Apartment · Decatur",
+      "x": 82,
+      "y": 48
+    },
+    "work": {
+      "name": "Office · Buckhead",
+      "x": 50,
+      "y": 8
+    },
+    "market": {
+      "name": "Asian supermarket · Buford Highway",
+      "x": 78,
+      "y": 18
+    },
+    "airport": {
+      "name": "Airport · Hartsfield-Jackson",
+      "x": 44,
+      "y": 64
+    },
+    "downtown": {
+      "name": "Downtown · Five Points",
+      "x": 46,
+      "y": 46
+    }
+  },
+  "emoji": "🍑",
+  "landmarks": [
+    {
+      "emoji": "🐠",
+      "name": "Georgia Aquarium",
+      "x": 34,
+      "y": 36
+    },
+    {
+      "emoji": "🌳",
+      "name": "Piedmont Park",
+      "x": 64,
+      "y": 32
+    },
+    {
+      "emoji": "🏅",
+      "name": "Olympic Park",
+      "x": 32,
+      "y": 46
+    },
+    {
+      "emoji": "🚲",
+      "name": "BeltLine",
+      "x": 64,
+      "y": 42
+    },
+    {
+      "emoji": "🌸",
+      "name": "Botanical Garden",
+      "x": 66,
+      "y": 20
+    },
+    {
+      "emoji": "🏛️",
+      "name": "State Capitol",
+      "x": 54,
+      "y": 54
+    },
+    {
+      "emoji": "🦁",
+      "name": "Zoo Atlanta",
+      "x": 62,
+      "y": 62
+    },
+    {
+      "emoji": "⛰️",
+      "name": "Stone Mountain",
+      "x": 92,
+      "y": 30
+    },
+    {
+      "emoji": "🎸",
+      "name": "Little Five Points",
+      "x": 72,
+      "y": 52
+    },
+    {
+      "emoji": "🚇",
+      "name": "MARTA",
+      "x": 32,
+      "y": 24
+    },
+    {
+      "emoji": "🏟️",
+      "name": "Stadium",
+      "x": 30,
+      "y": 56
+    },
+    {
+      "emoji": "🍜",
+      "name": "Duluth Koreatown",
+      "x": 92,
+      "y": 6
+    }
+  ]
+}

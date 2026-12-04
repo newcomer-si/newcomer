@@ -26,7 +26,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #9cc7de; }
 button { font: inherit; color: inherit; }
 
 /* ---------- The world (map) ---------- */
-#stage { position: fixed; inset: 0; overflow: hidden; }
+#stage { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
+#world.dragging { transition: none; }
+#zoom { position: fixed; right: 12px; top: 38%; z-index: 2; display: none; flex-direction: column; gap: 6px; }
+.can-zoom #zoom { display: flex; }
+#zoom button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: 800 1.4rem/1 var(--serif); box-shadow: 0 2px 8px rgb(29 43 68 / 0.18); cursor: pointer; }
 #world { position: absolute; left: 0; top: 0; width: 1000px; height: 700px; transform-origin: 0 0; transition: transform 0.9s cubic-bezier(0.22, 0.8, 0.25, 1); }
 .world-svg { display: block; width: 1000px; height: 700px; }
 

@@ -1,16 +1,172 @@
 [
-  { "id": "ba-boston", "degree": "ba", "city": "boston", "school": "Tremont University", "program": "BS Computer Science", "tuition": 62000, "funding": 0, "stem": true, "vibe": "Old brick, new money. Everyone has a startup idea." },
-  { "id": "ba-bay", "degree": "ba", "city": "bay", "school": "Coyote Valley University", "program": "BA Economics", "tuition": 58000, "funding": 0, "stem": false, "vibe": "Down the road from the companies everyone wants to work for." },
-  { "id": "ba-columbus", "degree": "ba", "city": "columbus", "school": "Scioto State University", "program": "BS Industrial Engineering", "tuition": 38000, "funding": 10000, "stem": true, "vibe": "Huge campus, cheap rent, football every Saturday. Merit scholarship included." },
-  { "id": "ba-austin", "degree": "ba", "city": "austin", "school": "Pecan Street University", "program": "BS Data Science", "tuition": 44000, "funding": 0, "stem": true, "vibe": "Breakfast tacos, a growing tech scene, and summers that start in April." },
-
-  { "id": "ms-boston", "degree": "ms", "city": "boston", "school": "Tremont University", "program": "MS Data Science", "tuition": 68000, "funding": 0, "stem": true, "vibe": "Two intense years. Kendall Square is one train stop away." },
-  { "id": "ms-bay", "degree": "ms", "city": "bay", "school": "Coyote Valley University", "program": "MS Computer Science", "tuition": 64000, "funding": 0, "stem": true, "vibe": "Your classmates already have internships. The rent is shocking." },
-  { "id": "ms-columbus", "degree": "ms", "city": "columbus", "school": "Scioto State University", "program": "MS Statistics", "tuition": 34000, "funding": 17000, "stem": true, "vibe": "A half TA position cuts tuition. Insurance companies hire statisticians here." },
-  { "id": "ms-austin", "degree": "ms", "city": "austin", "school": "Pecan Street University", "program": "MA Communication Studies", "tuition": 30000, "funding": 0, "stem": false, "vibe": "The program you actually wanted. It isn't STEM-designated." },
-
-  { "id": "phd-boston", "degree": "phd", "city": "boston", "school": "Tremont University", "program": "PhD Biology", "tuition": 0, "funding": 42000, "stem": true, "fundedBy": "ra", "vibe": "Funded by your advisor's grant. Famous labs, long hours." },
-  { "id": "phd-bay", "degree": "phd", "city": "bay", "school": "Coyote Valley University", "program": "PhD Electrical Engineering", "tuition": 0, "funding": 48000, "stem": true, "fundedBy": "ra", "vibe": "Funded by your advisor's grant. Industry is right next door." },
-  { "id": "phd-columbus", "degree": "phd", "city": "columbus", "school": "Scioto State University", "program": "PhD Chemistry", "tuition": 0, "funding": 30000, "stem": true, "fundedBy": "ta", "vibe": "Funded by teaching. Cheap city, so the stipend stretches." },
-  { "id": "phd-austin", "degree": "phd", "city": "austin", "school": "Pecan Street University", "program": "PhD Computer Science", "tuition": 0, "funding": 32000, "stem": true, "fundedBy": "ta", "vibe": "Funded by teaching. A growing department in a growing city." }
+  {
+    "id": "ba-atlanta",
+    "degree": "ba",
+    "city": "atlanta",
+    "school": "Peachtree Polytechnic",
+    "program": "BS Computer Engineering",
+    "tuition": 40000,
+    "funding": 0,
+    "stem": true,
+    "vibe": "A Midtown campus, MARTA to everywhere, and the best Chinese food is on Buford Highway."
+  },
+  {
+    "id": "ba-boston",
+    "degree": "ba",
+    "city": "boston",
+    "school": "Tremont University",
+    "program": "BS Computer Science",
+    "tuition": 62000,
+    "funding": 0,
+    "stem": true,
+    "vibe": "Old brick, new money. Everyone has a startup idea."
+  },
+  {
+    "id": "ba-bay",
+    "degree": "ba",
+    "city": "bay",
+    "school": "Coyote Valley University",
+    "program": "BA Economics",
+    "tuition": 58000,
+    "funding": 0,
+    "stem": false,
+    "vibe": "Down the road from the companies everyone wants to work for."
+  },
+  {
+    "id": "ba-columbus",
+    "degree": "ba",
+    "city": "columbus",
+    "school": "Scioto State University",
+    "program": "BS Industrial Engineering",
+    "tuition": 38000,
+    "funding": 10000,
+    "stem": true,
+    "vibe": "Huge campus, cheap rent, football every Saturday. Merit scholarship included."
+  },
+  {
+    "id": "ba-austin",
+    "degree": "ba",
+    "city": "austin",
+    "school": "Pecan Street University",
+    "program": "BS Data Science",
+    "tuition": 44000,
+    "funding": 0,
+    "stem": true,
+    "vibe": "Breakfast tacos, a growing tech scene, and summers that start in April."
+  },
+  {
+    "id": "ms-atlanta",
+    "degree": "ms",
+    "city": "atlanta",
+    "school": "Peachtree Polytechnic",
+    "program": "MS Analytics",
+    "tuition": 36000,
+    "funding": 8000,
+    "stem": true,
+    "vibe": "A practical program with a partial scholarship. Buckhead companies hire from it."
+  },
+  {
+    "id": "ms-boston",
+    "degree": "ms",
+    "city": "boston",
+    "school": "Tremont University",
+    "program": "MS Data Science",
+    "tuition": 68000,
+    "funding": 0,
+    "stem": true,
+    "vibe": "Two intense years. Kendall Square is one train stop away."
+  },
+  {
+    "id": "ms-bay",
+    "degree": "ms",
+    "city": "bay",
+    "school": "Coyote Valley University",
+    "program": "MS Computer Science",
+    "tuition": 64000,
+    "funding": 0,
+    "stem": true,
+    "vibe": "Your classmates already have internships. The rent is shocking."
+  },
+  {
+    "id": "ms-columbus",
+    "degree": "ms",
+    "city": "columbus",
+    "school": "Scioto State University",
+    "program": "MS Statistics",
+    "tuition": 34000,
+    "funding": 17000,
+    "stem": true,
+    "vibe": "A half TA position cuts tuition. Insurance companies hire statisticians here."
+  },
+  {
+    "id": "ms-austin",
+    "degree": "ms",
+    "city": "austin",
+    "school": "Pecan Street University",
+    "program": "MA Communication Studies",
+    "tuition": 30000,
+    "funding": 0,
+    "stem": false,
+    "vibe": "The program you actually wanted. It isn't STEM-designated."
+  },
+  {
+    "id": "phd-atlanta",
+    "degree": "phd",
+    "city": "atlanta",
+    "school": "Peachtree Polytechnic",
+    "program": "PhD Mechanical Engineering",
+    "tuition": 0,
+    "funding": 36000,
+    "stem": true,
+    "fundedBy": "ra",
+    "vibe": "Funded by your advisor's grant. Warm winters and a city that's still growing."
+  },
+  {
+    "id": "phd-boston",
+    "degree": "phd",
+    "city": "boston",
+    "school": "Tremont University",
+    "program": "PhD Biology",
+    "tuition": 0,
+    "funding": 42000,
+    "stem": true,
+    "fundedBy": "ra",
+    "vibe": "Funded by your advisor's grant. Famous labs, long hours."
+  },
+  {
+    "id": "phd-bay",
+    "degree": "phd",
+    "city": "bay",
+    "school": "Coyote Valley University",
+    "program": "PhD Electrical Engineering",
+    "tuition": 0,
+    "funding": 48000,
+    "stem": true,
+    "fundedBy": "ra",
+    "vibe": "Funded by your advisor's grant. Industry is right next door."
+  },
+  {
+    "id": "phd-columbus",
+    "degree": "phd",
+    "city": "columbus",
+    "school": "Scioto State University",
+    "program": "PhD Chemistry",
+    "tuition": 0,
+    "funding": 30000,
+    "stem": true,
+    "fundedBy": "ta",
+    "vibe": "Funded by teaching. Cheap city, so the stipend stretches."
+  },
+  {
+    "id": "phd-austin",
+    "degree": "phd",
+    "city": "austin",
+    "school": "Pecan Street University",
+    "program": "PhD Computer Science",
+    "tuition": 0,
+    "funding": 32000,
+    "stem": true,
+    "fundedBy": "ta",
+    "vibe": "Funded by teaching. A growing department in a growing city."
+  }
 ]
