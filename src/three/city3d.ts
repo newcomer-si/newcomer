@@ -557,7 +557,7 @@ export class City3D {
     this.mats.b.forEach((m, i) => m.color.set(p.b[i]!));
     this.dressTrees(season);
     this.scene.background = new THREE.Color(p.sky);
-    this.scene.fog = this.style === 'gouache' ? new THREE.Fog(p.sky, 2800, 5600) : new THREE.Fog(p.sky, 1800, 4200);
+    this.scene.fog = new THREE.Fog(p.sky, 1800, 4200);
   }
 
   /** Papercraft (crisp folds) or gouache picture book (painted). */

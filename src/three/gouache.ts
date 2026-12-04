@@ -49,14 +49,14 @@ const fragmentShader = /* glsl */ `
     // Transparent watercolour: thin the pigment toward the paper, keep some saturation.
     float l = lum(c);
     vec3 wash = mix(vec3(l), c, 1.25);
-    wash = mix(paper, wash, 0.88);
+    wash = mix(paper, wash, 0.72);
     // Blooms (uneven pigment), granulation, and paper left unpainted here and there.
     float bloom = fbm(frag * 0.008 / scale + 4.0);
     wash = mix(wash, wash * wash / max(paper, vec3(0.01)), (bloom - 0.45) * 0.5);
     float gran = noise(frag * 0.9);
     wash *= mix(0.95, 1.02, gran);
-    float gap = smoothstep(0.68, 0.82, fbm(frag * 0.012 / scale + 21.0));
-    wash = mix(wash, paper, gap * 0.25);
+    float gap = smoothstep(0.62, 0.78, fbm(frag * 0.012 / scale + 21.0));
+    wash = mix(wash, paper, gap * 0.55);
 
     // Ink: edges in depth (silhouettes) and in shading (folds, roof lines), pen-wobbled and broken.
     vec2 wob = (vec2(noise(frag * 0.07 / scale), noise(frag * 0.07 / scale + 5.0)) - 0.5) * px * 2.5 * scale;
@@ -79,10 +79,10 @@ const fragmentShader = /* glsl */ `
 
     // The picture fades into blank paper with a soft, ragged edge around the focus.
     vec2 p = (vUv - focus) * vec2(resolution.x / resolution.y, 1.0);
-    float r = length(p) + (fbm(vUv * 5.0) - 0.5) * 0.18;
-    float fade = smoothstep(0.78, 1.05, r);
+    float r = length(p) + (fbm(vUv * 5.0) - 0.5) * 0.22;
+    float fade = smoothstep(0.42, 0.72, r);
     // Sky and anything very far is paper too.
-    fade = max(fade, smoothstep(3600.0, 5200.0, d));
+    fade = max(fade, smoothstep(2600.0, 4200.0, d));
     col = mix(col, paper, fade);
 
     // Paper grain over everything.
@@ -147,10 +147,10 @@ export const PAPER_COLOR = 0xf1e9dc;
 
 /** Watercolour palettes per season: pale washes, mostly paper, a few warm accents. */
 export const GOUACHE = [
-  { ground: 0xe9dfc8, campus: 0xe2d2ad, park: 0xe3b25c, road: 0xd9cfc1, water: 0x9cc0d8, b: [0xf6eee0, 0xe9c3a6, 0xcbd8bf, 0xc5d3df], sky: PAPER_COLOR }, // fall
-  { ground: 0xeceae2, campus: 0xe2ded2, park: 0xe2e2d8, road: 0xd7d3cc, water: 0xaac2d6, b: [0xfaf7f1, 0xe3cfc6, 0xd3ddd6, 0xcfd9e3], sky: PAPER_COLOR }, // winter
-  { ground: 0xe3e9c6, campus: 0xd9e1b6, park: 0xbcd99a, road: 0xd8d2c7, water: 0xa3cbe3, b: [0xfbf3ec, 0xf1cdd3, 0xd5e6c4, 0xcbdbe9], sky: PAPER_COLOR }, // spring
-  { ground: 0xdbe6b8, campus: 0xd0dfa8, park: 0x9fcb82, road: 0xd6d0c4, water: 0x96c4e0, b: [0xf8f0e2, 0xefcda9, 0xc9e0b8, 0xc2d6e6], sky: PAPER_COLOR }, // summer
+  { ground: 0xf0e7d6, campus: 0xeadcbf, park: 0xe3b25c, road: 0xd9cfc1, water: 0x9cc0d8, b: [0xf6eee0, 0xe9c3a6, 0xcbd8bf, 0xc5d3df], sky: PAPER_COLOR }, // fall
+  { ground: 0xf4f1ea, campus: 0xece8df, park: 0xe2e2d8, road: 0xd7d3cc, water: 0xaac2d6, b: [0xfaf7f1, 0xe3cfc6, 0xd3ddd6, 0xcfd9e3], sky: PAPER_COLOR }, // winter
+  { ground: 0xeeefdb, campus: 0xe6e8cc, park: 0xbcd99a, road: 0xd8d2c7, water: 0xa3cbe3, b: [0xfbf3ec, 0xf1cdd3, 0xd5e6c4, 0xcbdbe9], sky: PAPER_COLOR }, // spring
+  { ground: 0xe9eed2, campus: 0xe0e6c2, park: 0x9fcb82, road: 0xd6d0c4, water: 0x96c4e0, b: [0xf8f0e2, 0xefcda9, 0xc9e0b8, 0xc2d6e6], sky: PAPER_COLOR }, // summer
 ];
 
 /** Tree crowns by season: ochre and orange in fall, bare in winter, blossom in spring, green in summer. */
