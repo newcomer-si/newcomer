@@ -398,13 +398,9 @@ function renderHud(): void {
   you.append(dot, el('span', me.name || 'You'), el('span', '✎', 'edit'));
   you.title = 'Change how you look';
   you.onclick = openLook;
-  const art = el('button', artStyle === 'gouache' ? '🖌️ Gouache' : '✂️ Paper', 'pill you-btn');
-  art.title = 'Switch art style: gouache picture book or papercraft';
-  art.onclick = () => setArtStyle(artStyle === 'gouache' ? 'paper' : 'gouache');
   hud.replaceChildren(
     pill('Newcomer', 'brand'),
     you,
-    ...(city3d ? [art] : []),
     pill(`🛂 ${state.visa.type}${left === Infinity ? ' · no deadline' : ` · ${left * 3} mo`}`, left <= 2 ? 'urgent' : ''),
     pill(`📅 Year ${Math.floor(state.turn / 4) + 1} · ${SEASONS[state.turn % 4]}`),
     pill(`💵 ${money(state.money)}`, state.money < 0 ? 'urgent' : ''),
@@ -478,16 +474,6 @@ function openLook(): void {
 // ---------- The 3D paper city (Atlanta, from real map data) ----------
 
 let city3d: City3D | null = null;
-/** Art style: gouache picture book (default) or papercraft. ?style=paper overrides. */
-let artStyle: 'paper' | 'gouache' = (new URLSearchParams(location.search).get('style') ?? localStorage.getItem('newcomer:style')) === 'paper' ? 'paper' : 'gouache';
-document.body.classList.toggle('style-gouache', artStyle === 'gouache');
-function setArtStyle(next: 'paper' | 'gouache'): void {
-  artStyle = next;
-  localStorage.setItem('newcomer:style', next);
-  document.body.classList.toggle('style-gouache', next === 'gouache');
-  city3d?.setStyle(next);
-  renderHud();
-}
 let world3d: World | null = null;
 let loading3d = false;
 /** Where the current speech bubble points, in world meters (y = height above ground). */
@@ -513,7 +499,6 @@ function load3d(): void {
     city3d.onSign = (id) => chooseTarget(id as Place);
     city3d.onFrame = placeBubble;
     city3d.setMeLook(toLook(loadMe()));
-    city3d.setStyle(artStyle);
     net.joinCity(city().world!, city3d);
     render();
   });

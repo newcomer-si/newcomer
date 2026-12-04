@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { LOOKS } from '../ui/looks';
-import { GOUACHE, Gouache } from './gouache';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -204,9 +203,6 @@ function shortStreet(n: string): string {
     .replace(/\bDrive\b/, 'Dr').replace(/\bRoad\b/, 'Rd').replace(/\bJunior\b/, 'Jr');
 }
 
-/** Layer for text (tags, signs): in gouache mode it's drawn after the paint, so it stays sharp. */
-const TEXT = 1;
-
 /** A paper name tag (buildings, parks) or inked street name, as a sprite that always faces you. */
 function nameTag(text: string, street: boolean, tier: number): THREE.Sprite {
   const c = document.createElement('canvas');
@@ -241,7 +237,6 @@ function nameTag(text: string, street: boolean, tier: number): THREE.Sprite {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
   s.userData.aspect = w / 72;
   s.center.set(0.5, 0);
-  s.layers.set(TEXT);
   return s;
 }
 
@@ -287,7 +282,6 @@ function signpost(s: Sign): THREE.Group {
   const card = new THREE.Mesh(new THREE.PlaneGeometry(110, 43), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
   card.position.y = 90;
   card.name = 'card';
-  card.layers.set(TEXT);
   group.add(pole, card);
   if (s.event) {
     // A big paper ❗ that bobs over today's event, so you can spot it from across the city.
@@ -313,7 +307,6 @@ function signpost(s: Sign): THREE.Group {
     bang.position.y = 150;
     bang.renderOrder = 8;
     bang.name = 'bang';
-    bang.layers.set(TEXT);
     group.add(bang);
   }
   group.position.set(s.x, 0, s.z);
@@ -351,9 +344,6 @@ export class City3D {
   private flyRun: { from: THREE.Vector3; fromTarget: THREE.Vector3; to: THREE.Vector3; t: number; resolve: () => void } | null = null;
   private pin: THREE.Mesh | null = null;
   private introRun: { plane: THREE.Mesh; to: THREE.Vector3; t: number; resolve: () => void } | null = null;
-  private style: 'paper' | 'gouache' = 'paper';
-  private gouache: Gouache | null = null;
-  private season = 0;
   onSign: (id: string) => void = () => {};
   onFrame: () => void = () => {};
 
@@ -389,8 +379,6 @@ export class City3D {
     this.scene.add(this.meRing, this.meTag);
     this.populate();
     this.npc.visible = false;
-    this.camera.layers.enableAll();
-    this.raycaster.layers.enableAll();
     this.camera.position.set(0, 700, 700);
     this.controls = new MapControls(this.camera, this.renderer.domElement);
     Object.assign(this.controls, { enableDamping: true, maxPolarAngle: 1.25, minDistance: 60, maxDistance: 2600, screenSpacePanning: false });
@@ -477,8 +465,7 @@ export class City3D {
   }
 
   setSeason(season: number): void {
-    this.season = season;
-    const p = (this.style === 'gouache' ? GOUACHE : PAPER)[season % 4]!;
+    const p = PAPER[season % 4]!;
     this.mats.ground.color.set(p.ground);
     this.mats.campus.color.set(p.campus);
     this.mats.park.color.set(p.park);
@@ -487,35 +474,6 @@ export class City3D {
     this.mats.b.forEach((m, i) => m.color.set(p.b[i]!));
     this.scene.background = new THREE.Color(p.sky);
     this.scene.fog = new THREE.Fog(p.sky, 1800, 4200);
-  }
-
-  /** Papercraft (crisp folds) or gouache picture book (painted). */
-  setStyle(style: 'paper' | 'gouache'): void {
-    this.style = style;
-    if (style === 'gouache' && !this.gouache) this.gouache = new Gouache(this.renderer, this.scene, this.camera);
-    this.setSeason(this.season);
-    this.resize();
-  }
-
-  /** One frame: straight render, or paint the city and then draw the text layer crisp on top. */
-  private draw(): void {
-    if (this.style !== 'gouache' || !this.gouache) {
-      this.renderer.render(this.scene, this.camera);
-      return;
-    }
-    this.camera.layers.set(0);
-    this.gouache.render();
-    this.camera.layers.set(TEXT);
-    const auto = this.renderer.autoClear;
-    this.renderer.autoClear = false;
-    this.renderer.clearDepth();
-    // A colour background makes three.js clear the screen, which would wipe the paint.
-    const bg = this.scene.background;
-    this.scene.background = null;
-    this.renderer.render(this.scene, this.camera);
-    this.scene.background = bg;
-    this.renderer.autoClear = auto;
-    this.camera.layers.enableAll();
   }
 
   /** Time of day: 0 morning, 1 afternoon, 2 evening. */
@@ -870,13 +828,13 @@ export class City3D {
     if (this.flyRun) {
       this.flyFrame(dt);
       this.updateTags();
-      this.draw();
+      this.renderer.render(this.scene, this.camera);
       this.onFrame();
       return;
     }
     if (this.introRun) {
       this.introFrame(dt);
-      this.draw();
+      this.renderer.render(this.scene, this.camera);
       return;
     }
     if (this.path.length > 1 && this.done) {
@@ -928,7 +886,7 @@ export class City3D {
     this.npc.position.y = Math.abs(Math.sin(t * 3)) * 0.8;
     this.controls.update();
     this.updateTags();
-    this.draw();
+    this.renderer.render(this.scene, this.camera);
     this.onFrame();
   }
 
@@ -969,11 +927,7 @@ export class City3D {
 
   private resize(): void {
     const w = this.host.clientWidth || window.innerWidth, h = this.host.clientHeight || window.innerHeight;
-    // The paint filter is per pixel, so it runs at a slightly lower resolution on big screens.
-    const ratio = Math.min(window.devicePixelRatio, this.style === 'gouache' ? 1.5 : 2);
-    this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h);
-    this.gouache?.setSize(w, h, ratio);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
