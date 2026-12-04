@@ -243,6 +243,8 @@ export function hiddenFlags(content: Content): Set<string> {
 export interface RecapItem {
   label: string;
   fromTurn: number;
+  /** The choice was made in the offer letters (degree, program, funding), not during a season. */
+  fromOffer: boolean;
   atTurn: number | null;
   text: string;
 }
@@ -256,13 +258,13 @@ export function recap(content: Content, s: GameState): { items: RecapItem[]; fac
   for (const r of [...s.reveals].sort((a, b) => b.atTurn - b.fromTurn - (a.atTurn - a.fromTurn))) {
     if (done.has(r.flag) || same(r.fromTurn, r.label)) continue;
     done.add(r.flag);
-    items.push({ label: r.label, fromTurn: r.fromTurn, atTurn: r.atTurn, text: r.text });
+    items.push({ label: r.label, fromTurn: r.fromTurn, fromOffer: r.fromPlace === null, atTurn: r.atTurn, text: r.text });
   }
   const hidden = hiddenFlags(content);
   for (const [flag, o] of Object.entries(s.flags)) {
     if (items.length >= 3) break;
     if (!hidden.has(flag) || done.has(flag) || same(o.turn, o.label)) continue;
-    items.push({ label: o.label, fromTurn: o.turn, atTurn: null, text: 'It never came up this time. In another run, it would have.' });
+    items.push({ label: o.label, fromTurn: o.turn, fromOffer: (o.place ?? null) === null, atTurn: null, text: 'It never came up this time. In another run, it would have.' });
   }
   const ending = content.endings.find((e) => e.id === s.endingId);
   const facts: Fact[] = [];

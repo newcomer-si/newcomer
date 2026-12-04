@@ -116,6 +116,17 @@ function cutout(body: string, accent: string): THREE.Mesh {
   return m;
 }
 
+/** A folded paper airplane: two wings and a keel. */
+function paperPlane(): THREE.Mesh {
+  const v = [0, 0, -30, -26, 0, 22, 0, 0, 22, 0, 0, -30, 0, 0, 22, 26, 0, 22, 0, 0, -30, 0, -9, 22, 0, 0, 22];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide, flatShading: true }));
+  m.castShadow = true;
+  return m;
+}
+
 /** A signpost card with an emoji and a name, so places read from far away. */
 function signpost(s: Sign): THREE.Group {
   const c = document.createElement('canvas');
@@ -170,6 +181,7 @@ export class City3D {
   private done: (() => void) | null = null;
   private follow = new THREE.Vector3();
   private raycaster = new THREE.Raycaster();
+  private introRun: { plane: THREE.Mesh; to: THREE.Vector3; t: number; resolve: () => void } | null = null;
   onSign: (id: string) => void = () => {};
   onFrame: () => void = () => {};
 
@@ -369,6 +381,60 @@ export class City3D {
     return { x: ((v.x + 1) / 2) * r.width + r.left, y: ((1 - v.y) / 2) * r.height + r.top, visible: v.z < 1 };
   }
 
+  /**
+   * Arrival: a paper airplane flies in from the east over the whole city, lands at (x, z), and the
+   * camera comes down with it; then you pop up out of the paper like a pop-up book. Tap to skip.
+   */
+  intro(x: number, z: number): Promise<void> {
+    const plane = paperPlane();
+    this.scene.add(plane);
+    this.controls.enabled = false;
+    this.me.scale.set(1, 0.01, 1);
+    this.me.position.set(x, 0, z);
+    return new Promise((resolve) => {
+      this.introRun = { plane, to: new THREE.Vector3(x, 0, z), t: 0, resolve };
+      const skip = () => this.introRun && (this.introRun.t = Math.max(this.introRun.t, 0.98));
+      this.renderer.domElement.addEventListener('pointerdown', skip, { once: true });
+    });
+  }
+
+  private introFrame(dt: number): void {
+    const r = this.introRun!;
+    r.t = Math.min(1, r.t + dt / 6.5);
+    const t = r.t;
+    const to = r.to;
+    // The flight: a gentle curve from high in the east, down to the landing spot.
+    const fly = Math.min(1, t / 0.72);
+    const e = 1 - (1 - fly) ** 2;
+    const a = new THREE.Vector3(to.x + 3200, 1500, to.z - 2200);
+    const c = new THREE.Vector3(to.x + 600, 700, to.z + 900);
+    const p = a.clone().multiplyScalar((1 - e) ** 2).add(c.clone().multiplyScalar(2 * e * (1 - e))).add(to.clone().setY(30).multiplyScalar(e * e));
+    const ahead = Math.min(1, e + 0.02);
+    const q = a.clone().multiplyScalar((1 - ahead) ** 2).add(c.clone().multiplyScalar(2 * ahead * (1 - ahead))).add(to.clone().setY(30).multiplyScalar(ahead * ahead));
+    r.plane.position.copy(p);
+    r.plane.lookAt(q);
+    r.plane.rotateZ(Math.sin(t * 9) * 0.25 * (1 - fly));
+    r.plane.visible = fly < 1;
+    // The camera: start over the whole city, then come down behind the plane, then settle on you.
+    const overview = new THREE.Vector3(to.x + 900, 3600, to.z + 3000);
+    const chase = p.clone().add(new THREE.Vector3(260, 260, 420));
+    const rest = to.clone().add(new THREE.Vector3(0, 520, 560));
+    const cam = t < 0.25 ? overview.clone().lerp(chase, t / 0.25) : t < 0.72 ? chase : chase.clone().lerp(rest, Math.min(1, (t - 0.72) / 0.2));
+    this.camera.position.copy(cam);
+    this.controls.target.copy(t < 0.72 ? p.clone().lerp(to, 0.3) : to);
+    this.camera.lookAt(this.controls.target);
+    // Pop-up: you rise out of the page after the landing, with a little overshoot.
+    const pop = Math.max(0, Math.min(1, (t - 0.8) / 0.2));
+    this.me.scale.set(1, Math.max(0.01, pop < 1 ? Math.sin(pop * Math.PI * 0.75) / Math.sin(Math.PI * 0.75) : 1), 1);
+    if (t >= 1) {
+      this.scene.remove(r.plane);
+      this.me.scale.set(1, 1, 1);
+      this.controls.enabled = true;
+      this.introRun = null;
+      r.resolve();
+    }
+  }
+
   get meAt(): { x: number; z: number } {
     return { x: this.me.position.x, z: this.me.position.z };
   }
@@ -391,6 +457,11 @@ export class City3D {
     // Time-based, so a trip takes the same seconds on a slow phone as on a fast laptop.
     const dt = Math.min(0.25, (now - this.last) / 1000);
     this.last = now;
+    if (this.introRun) {
+      this.introFrame(dt);
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
     if (this.path.length > 1 && this.done) {
       this.pathT = Math.min(this.pathLen, this.pathT + this.speed * dt);
       let d = this.pathT;

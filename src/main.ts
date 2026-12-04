@@ -20,7 +20,7 @@ import {
 import { BARS, SEASONS, type Background, type Bar, type Card, type Degree, type Fact, type GameState, type Offer, type Place, type Reveal } from './engine/types';
 import { H, PLACE_EMOJI, W, aim, cityWorld, fit, toWorld, usWorld, type Thread } from './ui/maps';
 import { activitiesAt, doActivity, lockAt, tripsTo, type Mode } from './engine/day';
-import { clear, load, save } from './ui/save';
+import { clear, clearSnaps, load, loadSnaps, save, saveSnaps } from './ui/save';
 import type { City3D, World } from './three/city3d';
 
 const app = document.getElementById('app')!;
@@ -32,7 +32,11 @@ let state: GameState = load() ?? fresh();
 // Dev shortcut: #atl3d drops you into a master's in Atlanta (used to screenshot the 3D city).
 if (location.hash === '#atl3d') state = acceptOffer(content, chooseDegree({ ...fresh(), background: 'middle' }, 'ms'), 'ms-atlanta');
 /** UI-only state: offer-phase sub-screen, highlighted offer, result showing, the state before the last choice. */
-let offerStep: 'background' | 'degree' | 'offers' = state.degree ? 'offers' : 'background';
+let offerStep: 'start' | 'pick-family' | 'background' | 'degree' | 'offers' = state.degree ? 'offers' : 'start';
+/** Snapshots for rewind ("go back and choose differently"), saved before every season's choice. */
+let snaps = loadSnaps();
+/** A note shown once after you rewind. */
+let rewound = '';
 let selectedOffer: string | null = null;
 let showingResult = false;
 let before: GameState | null = null;
@@ -180,6 +184,8 @@ function render(): void {
   save(state);
   if (state.phase === 'offer') {
     renderOfferHud();
+    if (offerStep === 'start') return renderStart();
+    if (offerStep === 'pick-family') return renderPickFamily();
     return offerStep === 'background' ? renderBackground() : offerStep === 'degree' ? renderDegree() : renderOffers();
   }
   if (state.phase === 'ended') return renderEnding();
@@ -189,8 +195,10 @@ function render(): void {
 
 function newRun(): void {
   clear();
+  clearSnaps();
+  snaps = {};
   state = fresh();
-  offerStep = 'background';
+  offerStep = 'start';
   selectedOffer = null;
   showingResult = false;
   before = null;
@@ -208,6 +216,51 @@ function renderOfferHud(): void {
 
 function usOnly(): SVGSVGElement {
   return usWorld([], null, () => {});
+}
+
+/** Two ways in: a life you didn't live, or the one you did. */
+function renderStart(): void {
+  setWeather(null);
+  world.replaceChildren(usOnly());
+  const sec = sheet();
+  sec.append(el('p', 'Ten years, one offer letter at a time', 'kicker'), heading('Whose life?'));
+  const grid = el('div', '', 'degrees');
+  const opt = (emoji: string, name: string, blurb: string, go: () => void, key: number) => {
+    const b = el('button', '', 'degree');
+    b.append(el('kbd', String(key)), el('span', emoji, 'big-emoji'), el('strong', name), el('small', blurb));
+    b.onclick = go;
+    keys[key - 1] = go;
+    grid.append(b);
+  };
+  opt('🎲', 'Live a life I didn’t', 'Your family is drawn at random: maybe richer than yours, maybe tighter.', () => ((offerStep = 'background'), render()), 1);
+  opt('🪞', 'Relive mine', 'Pick your own family, degree, and city. Then see what one different choice would have changed.', () => ((offerStep = 'pick-family'), render()), 2);
+  sec.append(grid);
+  show(sec);
+  fitWorld();
+}
+
+function renderPickFamily(): void {
+  setWeather(null);
+  world.replaceChildren(usOnly());
+  const sec = sheet();
+  sec.append(el('p', 'Relive mine', 'kicker'), heading('Your family, as it was'));
+  const grid = el('div', '', 'degrees');
+  (['rich', 'middle', 'poor'] as Background[]).forEach((id, i) => {
+    const pick = () => {
+      state = { ...state, background: id, money: bg(id).startMoney };
+      drawn = true;
+      offerStep = 'degree';
+      render();
+    };
+    const b = el('button', '', 'degree');
+    b.append(el('kbd', String(i + 1)), el('span', BG_EMOJI[id], 'big-emoji'), el('strong', bg(id).label), el('small', bg(id).text));
+    b.onclick = pick;
+    keys[i] = pick;
+    grid.append(b);
+  });
+  sec.append(grid);
+  show(sec);
+  fitWorld();
 }
 
 function renderBackground(): void {
@@ -251,6 +304,8 @@ function renderBackground(): void {
 function renderDegree(): void {
   world.replaceChildren(usOnly());
   const sec = sheet();
+  if (rewound) sec.append(el('p', `↺ ${rewound}`, 'toast'));
+  rewound = '';
   sec.append(el('p', 'Your offers depend on it', 'kicker'), heading('Which degree?'));
   const grid = el('div', '', 'degrees');
   (['ba', 'ms', 'phd'] as Degree[]).forEach((d, i) => {
@@ -311,6 +366,8 @@ function renderOffers(): void {
 }
 
 function accept(id: string): void {
+  snaps = { offer: { ...state, degree: null } };
+  saveSnaps(snaps);
   state = acceptOffer(content, state, id);
   render();
   announce.textContent = `You accepted. Off to ${city().name}.`;
@@ -474,8 +531,25 @@ function startDay(): void {
   stage2 = 'free';
 }
 
+/** The arrival animation plays once per life, on the first day in a 3D city. */
+let introFor = -1;
+
 function renderLife(): void {
   startDay();
+  if (use3d() && state.turn === 0 && stage2 === 'free' && introFor !== state.seed && !localStorage.getItem(`newcomer.intro.${state.seed}`)) {
+    introFor = state.seed;
+    document.body.classList.add('mode-3d');
+    app.replaceChildren();
+    hud.style.visibility = 'hidden';
+    city3d!.setSeason(0);
+    city3d!.setSigns([]);
+    city3d!.intro(xz('airport').x, xz('airport').z).then(() => {
+      localStorage.setItem(`newcomer.intro.${state.seed}`, '1');
+      hud.style.visibility = '';
+      render();
+    });
+    return;
+  }
   const card = currentCard(content, state);
   document.body.dataset.tod = String(Math.min(trips, 2));
   if (showingResult && state.last) return renderResult();
@@ -593,12 +667,16 @@ function renderEvent(card: Card): void {
   focusPlace(card.place, rv ? [{ from: rv.fromPlace, to: rv.atPlace }] : []);
   if (use3d()) anchor = { x: xz(card.place).x + 22, y: 46, z: xz(card.place).z + 12 };
   const sec = sheet('bubble speech');
+  if (rewound) sec.append(el('p', `↺ ${rewound}`, 'toast'));
+  rewound = '';
   sec.append(el('p', `${PLACE_EMOJI[card.place]} ${city().places[card.place].name}`, 'kicker'), heading(fill(card.title)));
   if (rv) sec.append(revealBox(rv));
   sec.append(el('p', fill(card.text), 'body'));
   choicesFor(content, state, card).forEach(({ choice, index }, i) => {
     sec.append(button(fill(choice.label), () => {
       before = state;
+      snaps[String(state.turn)] = state;
+      saveSnaps(snaps);
       state = step(content, state, card, index);
       showingResult = true;
       render();
@@ -640,6 +718,29 @@ function renderResult(): void {
   show(sec);
 }
 
+/** Go back to a saved moment. Everything before it stays; everything after is unwritten again. */
+function rewind(snap: GameState, toOffer: boolean, turn: number): void {
+  for (const k of Object.keys(snaps)) if (k !== 'offer' && (toOffer || Number(k) > turn)) delete snaps[k];
+  saveSnaps(snaps);
+  state = snap;
+  showingResult = false;
+  before = null;
+  dayTurn = -1;
+  if (toOffer) {
+    drawn = true;
+    offerStep = 'degree';
+    selectedOffer = null;
+    rewound = 'Back to your offer letters. Same family. Everything after this is unwritten.';
+  } else {
+    // Stand where the choice happened, ready to choose again.
+    startDay();
+    at = currentCard(content, state).place;
+    stage2 = 'arrived';
+    rewound = `Back to ${when(turn)}. Everything before this is the same; everything after is unwritten.`;
+  }
+  render();
+}
+
 // ---------- Ending + recap ----------
 
 function renderEnding(): void {
@@ -668,6 +769,13 @@ function renderEnding(): void {
   for (const it of rc.items) {
     const li = el('li');
     li.append(el('span', when(it.fromTurn), 'when'), el('strong', `“${it.label}”`), el('span', it.atTurn === null ? it.text : `→ ${when(it.atTurn)}: ${it.text}`, 'then'));
+    // The chance to make a difference: go back to that exact moment and choose again.
+    const snap = it.fromOffer ? snaps.offer : snaps[String(it.fromTurn)];
+    if (snap) {
+      const back = el('button', it.fromOffer ? '↺ Go back to your offer letters and choose differently' : `↺ Go back to ${when(it.fromTurn)} and choose differently`, 'rewind');
+      back.onclick = () => rewind(snap, it.fromOffer, it.fromTurn);
+      li.append(back);
+    }
     list.append(li);
   }
   if (rc.items.length === 0) list.append(el('li', 'None of your hidden choices came up this time. Different choices, different life.'));
