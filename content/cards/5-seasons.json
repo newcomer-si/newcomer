@@ -1,30 +1,342 @@
 [
   {
-    "id": "season-school",
+    "id": "season-school-fall",
     "place": "campus",
     "title": "Midterms",
-    "text": "An ordinary season: classes, deadlines, laundry.",
-    "when": { "visa": ["F-1"] },
+    "text": "Three exams in one week, and the library is full by 9 a.m.",
+    "when": {
+      "visa": [
+        "F-1"
+      ],
+      "season": [
+        0
+      ]
+    },
     "repeatable": true,
     "weight": 0.6,
     "choices": [
-      { "label": "Library until it closes", "effects": { "career": 5, "belonging": -2 }, "result": "Good grades. You know every librarian by name." },
-      { "label": "Hotpot with friends", "effects": { "belonging": 5, "career": -1 }, "result": "Six people, one pot, and a group chat that lasts for years." },
-      { "label": "A long call with home", "effects": { "family": 6 }, "result": "Your grandma wants to know if you're eating enough. You are." }
+      {
+        "label": "Library until it closes",
+        "effects": {
+          "career": 5,
+          "belonging": -2
+        },
+        "result": "Good grades. You know every librarian by name."
+      },
+      {
+        "label": "Study group, then hotpot",
+        "effects": {
+          "belonging": 5,
+          "career": 2
+        },
+        "result": "Six people, one pot, and a group chat that lasts for years."
+      },
+      {
+        "label": "A long call with home",
+        "effects": {
+          "family": 6
+        },
+        "result": "Your grandma wants to know if you're eating enough. You are."
+      }
     ]
   },
   {
-    "id": "season-work",
-    "place": "work",
-    "title": "A regular quarter",
-    "text": "Standups, a launch, a long weekend.",
-    "when": { "visa": ["OPT", "OPT (cap-gap)", "H-1B", "F-1 (CPT)"] },
+    "id": "season-school-winter",
+    "place": "home",
+    "title": "Winter break",
+    "text": "Campus empties out. The dorm hallway is quiet, and a few friends are staying too.",
+    "when": {
+      "visa": [
+        "F-1"
+      ],
+      "season": [
+        1
+      ]
+    },
     "repeatable": true,
     "weight": 0.6,
     "choices": [
-      { "label": "Take the hard project", "effects": { "career": 5, "belonging": -2 }, "result": "It ships. Your manager mentions it in your review." },
-      { "label": "Join the weekend badminton league", "effects": { "belonging": 6 }, "result": "Your doubles partner becomes your closest friend here." },
-      { "label": "Fly your parents out for a visit", "effects": { "family": 7, "money": -2500 }, "result": "Your dad photographs every squirrel in {city}." }
+      {
+        "label": "Cook a big dinner for whoever stayed",
+        "effects": {
+          "belonging": 6,
+          "money": -80
+        },
+        "result": "Eight people from five countries and one rice cooker working overtime."
+      },
+      {
+        "label": "Get ahead on next term's reading",
+        "effects": {
+          "career": 5
+        },
+        "result": "You start January already a week ahead."
+      },
+      {
+        "label": "Video-call into the family New Year dinner",
+        "effects": {
+          "family": 7
+        },
+        "result": "Your phone gets passed around the table for an hour."
+      }
+    ]
+  },
+  {
+    "id": "season-school-spring",
+    "place": "downtown",
+    "title": "Spring break",
+    "text": "A week off. Everyone's group chat is full of plans.",
+    "when": {
+      "visa": [
+        "F-1"
+      ],
+      "season": [
+        2
+      ]
+    },
+    "repeatable": true,
+    "weight": 0.6,
+    "choices": [
+      {
+        "label": "Road trip with classmates",
+        "effects": {
+          "belonging": 7,
+          "money": -400
+        },
+        "result": "Gas-station snacks, a national park, and a lot of photos."
+      },
+      {
+        "label": "Stay and work on your project",
+        "effects": {
+          "career": 5,
+          "belonging": -1
+        },
+        "result": "The quiet lab is surprisingly productive."
+      },
+      {
+        "label": "Explore the city alone",
+        "effects": {
+          "belonging": 3,
+          "money": -60
+        },
+        "result": "You find a bakery you'll go back to for years."
+      }
+    ]
+  },
+  {
+    "id": "season-school-summer",
+    "place": "campus",
+    "title": "Summer on campus",
+    "text": "Long days, empty classrooms, and free outdoor movies on the quad.",
+    "when": {
+      "visa": [
+        "F-1"
+      ],
+      "season": [
+        3
+      ]
+    },
+    "repeatable": true,
+    "weight": 0.6,
+    "choices": [
+      {
+        "label": "Take a summer class",
+        "effects": {
+          "career": 4,
+          "money": -500
+        },
+        "result": "One less requirement in the fall."
+      },
+      {
+        "label": "Join the summer soccer pickup games",
+        "effects": {
+          "belonging": 6
+        },
+        "result": "Tuesday and Thursday evenings, every week, no matter what."
+      },
+      {
+        "label": "Send your parents a care package",
+        "effects": {
+          "family": 5,
+          "money": -120
+        },
+        "result": "Vitamins for your dad and a scarf your mom will pretend not to love."
+      }
+    ]
+  },
+  {
+    "id": "season-work-fall",
+    "place": "work",
+    "title": "Q4 crunch",
+    "text": "Every project wants to ship before the holidays.",
+    "when": {
+      "visa": [
+        "OPT",
+        "OPT (cap-gap)",
+        "H-1B",
+        "F-1 (CPT)"
+      ],
+      "season": [
+        0
+      ]
+    },
+    "repeatable": true,
+    "weight": 0.6,
+    "choices": [
+      {
+        "label": "Take the hard launch",
+        "effects": {
+          "career": 6,
+          "belonging": -2
+        },
+        "result": "It ships. Your manager mentions it in your review."
+      },
+      {
+        "label": "Do your part, log off at six",
+        "effects": {
+          "belonging": 3,
+          "career": 1
+        },
+        "result": "Your evenings stay yours."
+      },
+      {
+        "label": "Mentor the new hire",
+        "effects": {
+          "career": 3,
+          "belonging": 3
+        },
+        "result": "They remind you of yourself two years ago."
+      }
+    ]
+  },
+  {
+    "id": "season-work-winter",
+    "place": "downtown",
+    "title": "The holiday party",
+    "text": "Ugly sweaters, a white-elephant gift exchange, and an open bar.",
+    "when": {
+      "visa": [
+        "OPT",
+        "OPT (cap-gap)",
+        "H-1B",
+        "F-1 (CPT)"
+      ],
+      "season": [
+        1
+      ]
+    },
+    "repeatable": true,
+    "weight": 0.6,
+    "choices": [
+      {
+        "label": "Go and stay late",
+        "effects": {
+          "belonging": 6,
+          "career": 1
+        },
+        "result": "You win a slightly haunted lamp in the gift exchange."
+      },
+      {
+        "label": "Skip it for a quiet night in",
+        "effects": {
+          "family": 3
+        },
+        "result": "Dumplings, a movie, and a call home."
+      },
+      {
+        "label": "Use the slow week to learn something new",
+        "effects": {
+          "career": 5
+        },
+        "result": "You finish an online course over the break."
+      }
+    ]
+  },
+  {
+    "id": "season-work-spring",
+    "place": "work",
+    "title": "Review season",
+    "text": "Self-review forms are due. What did you even do this year?",
+    "when": {
+      "visa": [
+        "OPT",
+        "OPT (cap-gap)",
+        "H-1B",
+        "F-1 (CPT)"
+      ],
+      "season": [
+        2
+      ]
+    },
+    "repeatable": true,
+    "weight": 0.6,
+    "choices": [
+      {
+        "label": "Write it up properly, with numbers",
+        "effects": {
+          "career": 5
+        },
+        "result": "Your manager copies two of your sentences into the promo doc."
+      },
+      {
+        "label": "Ask teammates for feedback first",
+        "effects": {
+          "career": 3,
+          "belonging": 3
+        },
+        "result": "You learn more from the feedback than from the review."
+      },
+      {
+        "label": "Keep it short and get back to work",
+        "effects": {
+          "career": 1,
+          "belonging": 1
+        },
+        "result": "\"Meets expectations.\" Fine."
+      }
+    ]
+  },
+  {
+    "id": "season-work-summer",
+    "place": "market",
+    "title": "A long weekend",
+    "text": "Three days off and perfect weather.",
+    "when": {
+      "visa": [
+        "OPT",
+        "OPT (cap-gap)",
+        "H-1B",
+        "F-1 (CPT)"
+      ],
+      "season": [
+        3
+      ]
+    },
+    "repeatable": true,
+    "weight": 0.6,
+    "choices": [
+      {
+        "label": "Barbecue with friends",
+        "effects": {
+          "belonging": 6,
+          "money": -100
+        },
+        "result": "Someone brings a speaker. Someone else brings far too much lamb."
+      },
+      {
+        "label": "Fly your parents out for a visit",
+        "effects": {
+          "family": 8,
+          "money": -2500
+        },
+        "result": "Your dad photographs every squirrel in {city}."
+      },
+      {
+        "label": "Catch up on a side project",
+        "effects": {
+          "career": 4
+        },
+        "result": "Your GitHub graph turns green for a week."
+      }
     ]
   },
   {
@@ -36,9 +348,206 @@
     "repeatable": true,
     "weight": 0.4,
     "choices": [
-      { "label": "Swap numbers", "effects": { "belonging": 4 }, "result": "You talk in your dialect for twenty minutes. It's been a while." },
-      { "label": "Buy the good tea for your next call home", "effects": { "family": 4, "money": -40 }, "result": "Your mom approves of the brand." },
-      { "label": "In and out, back to work", "effects": { "career": 2 }, "result": "Efficient. You eat the dumplings at your desk." }
+      {
+        "label": "Swap numbers",
+        "effects": {
+          "belonging": 4
+        },
+        "result": "You talk in your dialect for twenty minutes. It's been a while."
+      },
+      {
+        "label": "Buy the good tea for your next call home",
+        "effects": {
+          "family": 4,
+          "money": -40
+        },
+        "result": "Your mom approves of the brand."
+      },
+      {
+        "label": "In and out, back to work",
+        "effects": {
+          "career": 2
+        },
+        "result": "Efficient. You eat the dumplings at your desk."
+      }
+    ]
+  },
+  {
+    "id": "season-letter",
+    "place": "home",
+    "title": "A package from home",
+    "text": "It took three weeks to arrive. It smells like your parents' kitchen.",
+    "when": {
+      "minTurn": 2
+    },
+    "repeatable": true,
+    "weight": 0.4,
+    "choices": [
+      {
+        "label": "Call to say thank you",
+        "effects": {
+          "family": 6
+        },
+        "result": "Your mom says she sent too little. She sent a lot."
+      },
+      {
+        "label": "Share the snacks with friends",
+        "effects": {
+          "belonging": 5
+        },
+        "result": "Your roommate is now obsessed with spicy sunflower seeds."
+      },
+      {
+        "label": "Save them for a hard week",
+        "effects": {
+          "career": 2,
+          "family": 2
+        },
+        "result": "Finals week arrives. You're ready."
+      }
+    ]
+  },
+  {
+    "id": "season-weekend",
+    "place": "downtown",
+    "title": "A free Saturday",
+    "text": "No plans, no deadlines, and the weather's good.",
+    "when": {
+      "minTurn": 1
+    },
+    "repeatable": true,
+    "weight": 0.4,
+    "choices": [
+      {
+        "label": "Try the new noodle place downtown",
+        "effects": {
+          "belonging": 3,
+          "money": -40
+        },
+        "result": "Hand-pulled, and almost as good as home. Almost."
+      },
+      {
+        "label": "Volunteer at the community garden",
+        "effects": {
+          "belonging": 5
+        },
+        "result": "Your neighbors learn your name, and you learn theirs."
+      },
+      {
+        "label": "Sleep in, then call your parents",
+        "effects": {
+          "family": 5
+        },
+        "result": "It's their Saturday night. They're watching the same show they always watch."
+      }
+    ]
+  },
+  {
+    "id": "season-sick",
+    "place": "home",
+    "title": "A bad cold",
+    "text": "Three days on the couch with tissues and a fever.",
+    "when": {
+      "minTurn": 2
+    },
+    "repeatable": true,
+    "weight": 0.3,
+    "choices": [
+      {
+        "label": "Let a friend drop off soup",
+        "effects": {
+          "belonging": 5
+        },
+        "result": "They leave it at the door with a note. You keep the note."
+      },
+      {
+        "label": "Make your mom's ginger tea",
+        "effects": {
+          "family": 3
+        },
+        "result": "It tastes like being nine years old."
+      },
+      {
+        "label": "Work through it",
+        "effects": {
+          "career": 2,
+          "belonging": -2
+        },
+        "result": "You get things done and feel worse for a week."
+      }
+    ]
+  },
+  {
+    "id": "season-friend",
+    "place": "downtown",
+    "title": "A friend's birthday",
+    "text": "Karaoke, ten people, one tiny private room.",
+    "when": {
+      "minTurn": 3
+    },
+    "repeatable": true,
+    "weight": 0.4,
+    "choices": [
+      {
+        "label": "Sing the ballad everyone knows",
+        "effects": {
+          "belonging": 6
+        },
+        "result": "The whole room joins in for the chorus."
+      },
+      {
+        "label": "Bring a thoughtful gift, leave early",
+        "effects": {
+          "belonging": 3,
+          "career": 2
+        },
+        "result": "They text you a photo of the gift the next morning."
+      },
+      {
+        "label": "Send a message and stay in",
+        "effects": {
+          "belonging": -2,
+          "career": 2
+        },
+        "result": "A quiet night. You catch up on email."
+      }
+    ]
+  },
+  {
+    "id": "season-move",
+    "place": "home",
+    "title": "Lease renewal",
+    "text": "Your landlord sends the renewal. Rent's going up a little.",
+    "when": {
+      "minTurn": 4
+    },
+    "repeatable": true,
+    "weight": 0.3,
+    "choices": [
+      {
+        "label": "Renew and stay",
+        "effects": {
+          "money": -600,
+          "belonging": 2
+        },
+        "result": "Your neighbor waves from the balcony. Staying has its perks."
+      },
+      {
+        "label": "Move somewhere cheaper",
+        "effects": {
+          "money": 800,
+          "belonging": -3
+        },
+        "result": "New street, new bus route, cheaper rent."
+      },
+      {
+        "label": "Find a roommate",
+        "effects": {
+          "money": 1500,
+          "belonging": 3
+        },
+        "result": "They cook better than you do. You don't mind."
+      }
     ]
   }
 ]

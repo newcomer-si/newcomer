@@ -35,6 +35,7 @@ export function newGame(content: Content, seed: number): GameState {
     visaSince: 0,
     flags: {},
     seen: [],
+    recent: [],
     pd: null,
     gc: false,
     reveals: [],
@@ -123,8 +124,11 @@ export function currentCard(content: Content, s: GameState): Card {
   const forced = pool.filter((c) => c.forced).sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
   if (forced[0]) return forced[0];
   if (pool.length === 0) throw new Error(`No eligible card at turn ${s.turn}`);
-  let r = roll(s, 1) * pool.reduce((n, c) => n + (c.weight ?? 1), 0);
-  return pool.find((c) => (r -= c.weight ?? 1) < 0) ?? pool[pool.length - 1]!;
+  // Repeatable cards cool down for 12 seasons (3 years), unless nothing else is left.
+  const fresh = pool.filter((c) => !c.repeatable || !(s.recent ?? []).includes(c.id));
+  const draw = fresh.length > 0 ? fresh : pool;
+  let r = roll(s, 1) * draw.reduce((n, c) => n + (c.weight ?? 1), 0);
+  return draw.find((c) => (r -= c.weight ?? 1) < 0) ?? draw[draw.length - 1]!;
 }
 
 export function revealFor(s: GameState, card: Card): Reveal | null {
@@ -209,6 +213,7 @@ export function step(content: Content, s: GameState, card: Card, choiceIndex: nu
     // Ties on both sides fade a little every season unless you tend them.
     bars: { ...next.bars, family: clamp(next.bars.family - 1), belonging: clamp(next.bars.belonging - (s.turn % 2)) },
     seen: card.repeatable || s.seen.includes(card.id) ? s.seen : [...s.seen, card.id],
+    recent: [...(s.recent ?? []), card.id].slice(-12),
     reveals: [...s.reveals, ...reveals],
     facts: choice.fact ? [...s.facts, choice.fact] : s.facts,
     last: { cardId: card.id, choice: choice.label, text, fact: choice.fact, reveals, money: fx.money ?? 0, income },

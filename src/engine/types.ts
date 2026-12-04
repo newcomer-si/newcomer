@@ -225,6 +225,8 @@ export interface GameState {
   visaSince: number;
   flags: Record<string, FlagOrigin>;
   seen: string[];
+  /** Last 12 cards drawn, so a repeatable card isn't shown again too soon. Optional for older saves. */
+  recent?: string[];
   pd: { turn: number; cat: string; shift: number } | null;
   gc: boolean;
   reveals: Reveal[];
