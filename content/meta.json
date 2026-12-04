@@ -1,8 +1,8 @@
 {
   "rulesAsOf": "2026-12-01",
   "maxTurns": 40,
-  "start": {
-    "stats": { "money": 50, "career": 20, "belonging": 30, "family": 70 },
-    "status": { "type": "F-1", "deadlineTurn": 16 }
-  }
+  "schoolSeasons": { "ba": 16, "ms": 8, "phd": 20 },
+  "gcWait": { "EB-1": 10, "EB-2": 18, "EB-3": 18 },
+  "loanCap": 45000,
+  "startBars": { "career": 20, "belonging": 30, "family": 70 }
 }

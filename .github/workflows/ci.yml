@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Manual run on a PR branch publishes it as the live preview (founder review before merge).
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,14 +24,14 @@ jobs:
       - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         with:
           path: dist
 
   # Turns on once the repo is public and Pages is enabled (set repo variable PAGES_ENABLED=true).
   deploy:
     needs: check
-    if: github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
+    if: (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && vars.PAGES_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write

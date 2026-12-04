@@ -1,0 +1,117 @@
+{
+  "id": "austin",
+  "name": "Austin",
+  "state": "TX",
+  "lon": -97.74,
+  "lat": 30.27,
+  "living": 19000,
+  "savings": 28000,
+  "water": "M0,44 Q30,40 50,46 T100,44 L100,48 Q70,52 50,50 T0,48 Z",
+  "places": {
+    "campus": {
+      "name": "Campus · West Campus",
+      "x": 42,
+      "y": 32
+    },
+    "home": {
+      "name": "Apartment · Riverside",
+      "x": 64,
+      "y": 58
+    },
+    "work": {
+      "name": "Office · The Domain",
+      "x": 56,
+      "y": 8
+    },
+    "market": {
+      "name": "Asian supermarket · North Lamar",
+      "x": 36,
+      "y": 16
+    },
+    "airport": {
+      "name": "Airport · AUS",
+      "x": 88,
+      "y": 64
+    },
+    "downtown": {
+      "name": "Downtown · South Congress",
+      "x": 46,
+      "y": 60
+    }
+  },
+  "emoji": "🎸",
+  "landmarks": [
+    {
+      "emoji": "🏛️",
+      "name": "Capitol",
+      "x": 50,
+      "y": 30
+    },
+    {
+      "emoji": "🎸",
+      "name": "6th Street",
+      "x": 58,
+      "y": 38
+    },
+    {
+      "emoji": "🦇",
+      "name": "Congress Bridge bats",
+      "x": 52,
+      "y": 46
+    },
+    {
+      "emoji": "🏊",
+      "name": "Barton Springs",
+      "x": 20,
+      "y": 60
+    },
+    {
+      "emoji": "🌳",
+      "name": "Zilker Park",
+      "x": 32,
+      "y": 50
+    },
+    {
+      "emoji": "🌮",
+      "name": "Food trucks",
+      "x": 80,
+      "y": 52
+    },
+    {
+      "emoji": "🔥",
+      "name": "BBQ line",
+      "x": 74,
+      "y": 30
+    },
+    {
+      "emoji": "🛶",
+      "name": "Mount Bonnell",
+      "x": 18,
+      "y": 24
+    },
+    {
+      "emoji": "🏟️",
+      "name": "Stadium",
+      "x": 46,
+      "y": 22
+    },
+    {
+      "emoji": "🤠",
+      "name": "Broken Spoke",
+      "x": 36,
+      "y": 64
+    },
+    {
+      "emoji": "🌺",
+      "name": "Rainey Street",
+      "x": 66,
+      "y": 42
+    },
+    {
+      "emoji": "🛍️",
+      "name": "Domain shops",
+      "x": 66,
+      "y": 8
+    }
+  ]
+}

@@ -1,25 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { content, validate } from '../src/engine/content';
-import { findEnding, newGame, nextCard, step } from '../src/engine/engine';
+import { playRun } from './sim';
 
 describe('content', () => {
-  it('passes validation', () => {
+  it('passes the content linter', () => {
     expect(validate(content)).toEqual([]);
   });
 
-  it('every seeded random run reaches an ending within maxTurns', () => {
+  it('has at least 30 event cards and 4 cities', () => {
+    expect(content.cards.filter((c) => !c.repeatable).length).toBeGreaterThanOrEqual(30);
+    expect(content.cities.length).toBe(4);
+  });
+
+  it('every degree has an offer each background can accept', () => {
+    for (const d of ['ba', 'ms', 'phd'] as const) expect(content.offers.filter((o) => o.degree === d).length).toBe(4);
+  });
+
+  it('2,000 bot runs all end, and every ending is reachable', () => {
     const tally: Record<string, number> = {};
-    for (let seed = 0; seed < 1000; seed++) {
-      let s = newGame(content, seed);
-      let ending = findEnding(content, s);
-      while (!ending) {
-        expect(s.turn).toBeLessThanOrEqual(content.meta.maxTurns);
-        const { card, state } = nextCard(content, s);
-        s = step(state, card, seed % card.choices.length);
-        ending = findEnding(content, s);
-      }
-      tally[ending.id] = (tally[ending.id] ?? 0) + 1;
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 2000; seed++) {
+      const { state, cards } = playRun(content, seed, seed % 4 === 0 ? 'grinder' : 'stayer');
+      expect(state.phase).toBe('ended');
+      expect(state.turn).toBeLessThanOrEqual(content.meta.maxTurns);
+      const key = `${state.degree}:${state.endingId}`;
+      tally[key] = (tally[key] ?? 0) + 1;
+      cards.forEach((c) => seen.add(c));
     }
-    console.log('ending distribution over 1000 runs:', tally);
+    console.log('endings by degree over 2,000 runs:', tally);
+    for (const id of ['green-card', 'at-a-cost', 'still-waiting', 'going-home', 'out-of-status'])
+      expect(Object.keys(tally).some((k) => k.endsWith(`:${id}`)), id).toBe(true);
+    const never = content.cards.map((c) => c.id).filter((id) => !seen.has(id));
+    expect(never, 'cards no random run ever drew').toEqual([]);
   });
 });

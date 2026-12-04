@@ -1,0 +1,32 @@
+[
+  {
+    "id": "rich",
+    "label": "Comfortable",
+    "weight": 2,
+    "text": "Your parents run a business in Hangzhou. The bank statement for your I-20 is the easy part. Every offer is on the table.",
+    "canShow": 150000,
+    "startMoney": 20000,
+    "studentFlow": 8000,
+    "workingFlow": 0
+  },
+  {
+    "id": "middle",
+    "label": "Middle",
+    "weight": 5,
+    "text": "Both your parents work. They've been saving for this since you were twelve. It covers a lot, but not everything.",
+    "canShow": 50000,
+    "startMoney": 6000,
+    "studentFlow": 0,
+    "workingFlow": 0
+  },
+  {
+    "id": "poor",
+    "label": "Tight",
+    "weight": 3,
+    "text": "Your family is proud of you and has no savings to show. Every offer letter comes with a math problem. Once you work, some of your paycheck goes home.",
+    "canShow": 12000,
+    "startMoney": 1500,
+    "studentFlow": 0,
+    "workingFlow": -8000
+  }
+]

@@ -1,0 +1,902 @@
+[
+  {
+    "id": "job-hunt",
+    "place": "work",
+    "title": "Finding a job on OPT",
+    "text": "Your OPT clock is running, and you can't be unemployed for more than 90 days. Where do you aim?",
+    "when": {
+      "visa": [
+        "OPT"
+      ],
+      "notFlags": [
+        "job"
+      ]
+    },
+    "forced": true,
+    "priority": 40,
+    "choices": [
+      {
+        "label": "Apply to the big companies",
+        "roll": {
+          "chance": 0.3,
+          "bonus": [
+            {
+              "when": {
+                "flags": [
+                  "cpt_intern"
+                ]
+              },
+              "add": 0.25,
+              "reveal": {
+                "flag": "cpt_intern",
+                "text": "The CPT internship from school is the first thing every interviewer asks about."
+              }
+            },
+            {
+              "when": {
+                "flags": [
+                  "helped_team"
+                ]
+              },
+              "add": 0.2,
+              "reveal": {
+                "flag": "helped_team",
+                "text": "Maya from your old group project works here now. She refers you."
+              }
+            },
+            {
+              "when": {
+                "flags": [
+                  "industry_capstone"
+                ]
+              },
+              "add": 0.25,
+              "reveal": {
+                "flag": "industry_capstone",
+                "text": "The company from your capstone project remembered you."
+              }
+            },
+            {
+              "when": {
+                "city": [
+                  "bay",
+                  "boston"
+                ]
+              },
+              "add": 0.1
+            },
+            {
+              "when": {
+                "minBar": {
+                  "career": 50
+                }
+              },
+              "add": 0.1
+            }
+          ],
+          "win": {
+            "effects": {
+              "career": 10,
+              "setFlags": [
+                "job"
+              ]
+            },
+            "result": "An offer from a big company. They sponsor visas, and HR knows the paperwork."
+          },
+          "lose": {
+            "effects": {
+              "career": -2
+            },
+            "result": "A lot of \"we've decided to move forward with other candidates.\" The clock keeps running."
+          }
+        }
+      },
+      {
+        "label": "Join the startup that said yes",
+        "effects": {
+          "career": 6,
+          "belonging": 3,
+          "setFlags": [
+            "job",
+            "startup"
+          ]
+        },
+        "result": "Small team, big title, free snacks. You sign the next day."
+      },
+      {
+        "label": "Take a so-so job to stay in status",
+        "effects": {
+          "career": -4,
+          "setFlags": [
+            "job",
+            "weak_job"
+          ]
+        },
+        "result": "A contract role loosely related to your degree. You're in status, and you keep looking.",
+        "fact": {
+          "text": "On OPT, your job has to be directly related to your field of study.",
+          "source": "uscis-opt",
+          "kind": "real"
+        }
+      }
+    ]
+  },
+  {
+    "id": "unemployed",
+    "place": "home",
+    "title": "Day 60 without a job",
+    "text": "OPT allows 90 days of unemployment. You're at 60.",
+    "when": {
+      "visa": [
+        "OPT"
+      ],
+      "notFlags": [
+        "job"
+      ],
+      "minOnVisa": 1
+    },
+    "forced": true,
+    "priority": 35,
+    "choices": [
+      {
+        "label": "Take any job related to your degree",
+        "effects": {
+          "career": -3,
+          "setFlags": [
+            "job",
+            "weak_job"
+          ]
+        },
+        "result": "A contract role. Not the dream, but you're in status.",
+        "fact": {
+          "text": "Post-completion OPT allows up to 90 days of unemployment, or 150 days total with the STEM extension.",
+          "source": "uscis-opt",
+          "kind": "real"
+        }
+      },
+      {
+        "label": "Hold out for the right job (the clock is running)",
+        "roll": {
+          "chance": 0.45,
+          "bonus": [
+            {
+              "when": {
+                "minBar": {
+                  "career": 50
+                }
+              },
+              "add": 0.2
+            }
+          ],
+          "win": {
+            "effects": {
+              "career": 8,
+              "setFlags": [
+                "job"
+              ]
+            },
+            "result": "Day 84: the offer comes. You breathe out for the first time in a month."
+          },
+          "lose": {
+            "effects": {
+              "visa": {
+                "type": "OPT",
+                "seasons": 0
+              }
+            },
+            "result": "Day 91. The clock ran out before an offer came."
+          }
+        }
+      },
+      {
+        "label": "Go home and job-hunt from there",
+        "effects": {
+          "setFlags": [
+            "going_home"
+          ],
+          "family": 8
+        },
+        "result": "Your parents pick you up at the airport. Your old room is exactly how you left it."
+      }
+    ]
+  },
+  {
+    "id": "negotiate",
+    "place": "work",
+    "title": "Salary review",
+    "text": "Review season. Your manager asks what you think you're worth.",
+    "when": {
+      "visa": [
+        "OPT"
+      ],
+      "flags": [
+        "job"
+      ],
+      "notFlags": [
+        "weak_job"
+      ]
+    },
+    "weight": 4,
+    "choices": [
+      {
+        "label": "Ask for 15% more, with numbers",
+        "roll": {
+          "chance": 0.55,
+          "bonus": [
+            {
+              "when": {
+                "minBar": {
+                  "career": 40
+                }
+              },
+              "add": 0.15
+            }
+          ],
+          "win": {
+            "effects": {
+              "career": 3,
+              "setFlags": [
+                "high_wage"
+              ]
+            },
+            "result": "They meet you at 12%. It feels like more."
+          },
+          "lose": {
+            "effects": {
+              "career": 1
+            },
+            "result": "\"Not this cycle.\" At least now they know you'll ask."
+          }
+        }
+      },
+      {
+        "label": "Say you're happy with it",
+        "effects": {
+          "belonging": 2
+        },
+        "result": "An easy conversation. Same number."
+      }
+    ]
+  },
+  {
+    "id": "stem-extension",
+    "place": "work",
+    "title": "STEM OPT extension",
+    "text": "Your degree is STEM-designated and your employer uses E-Verify. You can apply for 24 more months of OPT.",
+    "when": {
+      "visa": [
+        "OPT"
+      ],
+      "flags": [
+        "stem",
+        "job"
+      ],
+      "notFlags": [
+        "startup",
+        "stem_ext",
+        "h1b_selected"
+      ],
+      "maxVisaLeft": 3
+    },
+    "forced": true,
+    "priority": 46,
+    "choices": [
+      {
+        "label": "File it",
+        "effects": {
+          "extendVisa": 8,
+          "setFlags": [
+            "stem_ext"
+          ]
+        },
+        "result": "Approved. Two more years, and two more lottery tries.",
+        "fact": {
+          "text": "The STEM OPT extension adds 24 months for STEM degrees, and your employer must be enrolled in E-Verify.",
+          "source": "uscis-stem-opt",
+          "kind": "real"
+        }
+      },
+      {
+        "label": "File it and start a side project",
+        "effects": {
+          "extendVisa": 8,
+          "career": 4,
+          "belonging": -3,
+          "setFlags": [
+            "stem_ext"
+          ]
+        },
+        "result": "Approved. Your weekends are now a GitHub repo.",
+        "fact": {
+          "text": "The STEM OPT extension adds 24 months for STEM degrees, and your employer must be enrolled in E-Verify.",
+          "source": "uscis-stem-opt",
+          "kind": "real"
+        }
+      }
+    ]
+  },
+  {
+    "id": "stem-denied",
+    "place": "work",
+    "title": "No STEM extension",
+    "text": "Your degree qualifies. Your employer doesn't: the startup never enrolled in E-Verify. Your OPT ends soon.",
+    "when": {
+      "visa": [
+        "OPT"
+      ],
+      "flags": [
+        "stem",
+        "startup"
+      ],
+      "notFlags": [
+        "stem_ext",
+        "h1b_selected"
+      ],
+      "maxVisaLeft": 3
+    },
+    "forced": true,
+    "priority": 46,
+    "reveal": {
+      "flag": "startup",
+      "text": "When you picked the startup, nobody mentioned E-Verify. That decided whether you got 24 more months of OPT."
+    },
+    "choices": [
+      {
+        "label": "Job-hunt hard for an E-Verify employer",
+        "roll": {
+          "chance": 0.4,
+          "bonus": [
+            {
+              "when": {
+                "minBar": {
+                  "career": 50
+                }
+              },
+              "add": 0.2
+            }
+          ],
+          "win": {
+            "effects": {
+              "extendVisa": 8,
+              "clearFlags": [
+                "startup"
+              ],
+              "setFlags": [
+                "stem_ext"
+              ]
+            },
+            "result": "A mid-size company that uses E-Verify. You file the extension with weeks to spare."
+          },
+          "lose": {
+            "effects": {
+              "career": -2
+            },
+            "result": "Nothing lands in time."
+          }
+        },
+        "fact": {
+          "text": "The STEM OPT extension adds 24 months for STEM degrees, and your employer must be enrolled in E-Verify.",
+          "source": "uscis-stem-opt",
+          "kind": "real"
+        }
+      },
+      {
+        "label": "Enroll in a Day-1 CPT program",
+        "effects": {
+          "money": -18000,
+          "visa": {
+            "type": "F-1 (CPT)",
+            "seasons": 8
+          },
+          "setFlags": [
+            "day1_cpt"
+          ]
+        },
+        "result": "You're a student again, on paper, and you keep working through CPT. The tuition is steep.",
+        "fact": {
+          "text": "CPT has to be an integral part of your curriculum. Programs that offer it from your first day draw extra scrutiny.",
+          "source": "ecfr-214-2",
+          "kind": "simplified"
+        }
+      },
+      {
+        "label": "Go home",
+        "effects": {
+          "setFlags": [
+            "going_home"
+          ],
+          "family": 8
+        },
+        "result": "You hand over your projects and book a one-way ticket."
+      }
+    ]
+  },
+  {
+    "id": "lottery",
+    "place": "work",
+    "title": "The H-1B lottery",
+    "text": "In March your employer registers you. Then you wait for an email. Nothing you choose here changes the odds.",
+    "when": {
+      "visa": [
+        "OPT",
+        "F-1 (CPT)"
+      ],
+      "season": [
+        2
+      ],
+      "flags": [
+        "job"
+      ],
+      "notFlags": [
+        "h1b_selected"
+      ]
+    },
+    "forced": true,
+    "priority": 45,
+    "repeatable": true,
+    "choices": [
+      {
+        "label": "Register and get on with life",
+        "roll": {
+          "chance": 0.25,
+          "bonus": [
+            {
+              "when": {
+                "flags": [
+                  "degree_adv"
+                ]
+              },
+              "add": 0.1,
+              "reveal": {
+                "flag": "degree_adv",
+                "text": "Your US advanced degree gave you a second shot in the master's-cap lottery."
+              }
+            },
+            {
+              "when": {
+                "flags": [
+                  "high_wage"
+                ]
+              },
+              "add": 0.1,
+              "reveal": {
+                "flag": "high_wage",
+                "text": "The raise you asked for raised your wage level, and the lottery now weighs wage level."
+              }
+            }
+          ],
+          "win": {
+            "effects": {
+              "setFlags": [
+                "h1b_selected"
+              ],
+              "visa": {
+                "type": "OPT (cap-gap)",
+                "seasons": 2
+              }
+            },
+            "result": "Selected. Your H-1B starts October 1, and cap-gap covers you until then."
+          },
+          "lose": {
+            "effects": {
+              "setFlags": [
+                "lottery_lost"
+              ]
+            },
+            "result": "Not selected this year."
+          }
+        },
+        "fact": {
+          "text": "Each year has 65,000 regular H-1B slots plus 20,000 for people with a US master's degree or higher.",
+          "source": "uscis-h1b",
+          "kind": "real"
+        }
+      },
+      {
+        "label": "Register and refresh your email all week",
+        "effects": {
+          "belonging": -3
+        },
+        "roll": {
+          "chance": 0.25,
+          "bonus": [
+            {
+              "when": {
+                "flags": [
+                  "degree_adv"
+                ]
+              },
+              "add": 0.1,
+              "reveal": {
+                "flag": "degree_adv",
+                "text": "Your US advanced degree gave you a second shot in the master's-cap lottery."
+              }
+            },
+            {
+              "when": {
+                "flags": [
+                  "high_wage"
+                ]
+              },
+              "add": 0.1,
+              "reveal": {
+                "flag": "high_wage",
+                "text": "The raise you asked for raised your wage level, and the lottery now weighs wage level."
+              }
+            }
+          ],
+          "win": {
+            "effects": {
+              "setFlags": [
+                "h1b_selected"
+              ],
+              "visa": {
+                "type": "OPT (cap-gap)",
+                "seasons": 2
+              }
+            },
+            "result": "Selected. Your H-1B starts October 1, and cap-gap covers you until then."
+          },
+          "lose": {
+            "effects": {
+              "setFlags": [
+                "lottery_lost"
+              ]
+            },
+            "result": "Not selected this year."
+          }
+        },
+        "fact": {
+          "text": "Since the FY2027 season, USCIS weights H-1B selection by the wage level of the job offer. The game's odds are simplified.",
+          "source": "uscis-h1b-reg",
+          "kind": "simplified"
+        }
+      }
+    ]
+  },
+  {
+    "id": "lottery-lost",
+    "place": "home",
+    "title": "Not selected",
+    "text": "The email says \"not selected.\" Your work permission keeps running, for now.",
+    "when": {
+      "flags": [
+        "lottery_lost"
+      ]
+    },
+    "forced": true,
+    "priority": 44,
+    "repeatable": true,
+    "choices": [
+      {
+        "label": "Try again next spring",
+        "when": {
+          "minVisaLeft": 4
+        },
+        "effects": {
+          "career": 2,
+          "clearFlags": [
+            "lottery_lost"
+          ]
+        },
+        "result": "Another year of work, another ticket."
+      },
+      {
+        "label": "Apply for university jobs (no lottery, few openings)",
+        "roll": {
+          "chance": 0.45,
+          "bonus": [
+            {
+              "when": {
+                "flags": [
+                  "degree_adv"
+                ]
+              },
+              "add": 0.15
+            }
+          ],
+          "win": {
+            "effects": {
+              "visa": {
+                "type": "H-1B",
+                "seasons": 24
+              },
+              "setFlags": [
+                "uni_job"
+              ],
+              "clearFlags": [
+                "lottery_lost"
+              ]
+            },
+            "result": "A research staff job at the university. Lower pay, no lottery."
+          },
+          "lose": {
+            "effects": {
+              "clearFlags": [
+                "lottery_lost"
+              ],
+              "career": -2
+            },
+            "result": "No openings that fit. Your work permission keeps ticking."
+          }
+        },
+        "fact": {
+          "text": "Universities and their related nonprofits are exempt from the H-1B cap, so they can hire you without the lottery.",
+          "source": "uscis-h1b",
+          "kind": "real"
+        }
+      },
+      {
+        "label": "Enroll in a Day-1 CPT program",
+        "when": {
+          "maxVisaLeft": 3
+        },
+        "effects": {
+          "money": -18000,
+          "visa": {
+            "type": "F-1 (CPT)",
+            "seasons": 8
+          },
+          "setFlags": [
+            "day1_cpt"
+          ],
+          "clearFlags": [
+            "lottery_lost"
+          ]
+        },
+        "result": "You're a student again, on paper, and you keep working through CPT. The tuition is steep.",
+        "fact": {
+          "text": "CPT has to be an integral part of your curriculum. Programs that offer it from your first day draw extra scrutiny.",
+          "source": "ecfr-214-2",
+          "kind": "simplified"
+        }
+      },
+      {
+        "label": "Go home",
+        "effects": {
+          "setFlags": [
+            "going_home"
+          ],
+          "family": 8
+        },
+        "result": "You hand over your projects and book a one-way ticket."
+      }
+    ]
+  },
+  {
+    "id": "work-ending",
+    "place": "home",
+    "title": "Your work permission ends next season",
+    "text": "No H-1B yet, and the clock is almost out.",
+    "when": {
+      "visa": [
+        "OPT",
+        "F-1 (CPT)"
+      ],
+      "notFlags": [
+        "h1b_selected"
+      ],
+      "maxVisaLeft": 1
+    },
+    "forced": true,
+    "priority": 47,
+    "choices": [
+      {
+        "label": "Apply for university jobs (no lottery, few openings)",
+        "roll": {
+          "chance": 0.45,
+          "bonus": [
+            {
+              "when": {
+                "flags": [
+                  "degree_adv"
+                ]
+              },
+              "add": 0.15
+            }
+          ],
+          "win": {
+            "effects": {
+              "visa": {
+                "type": "H-1B",
+                "seasons": 24
+              },
+              "setFlags": [
+                "job",
+                "uni_job"
+              ],
+              "clearFlags": [
+                "lottery_lost"
+              ]
+            },
+            "result": "A research staff job at the university. Lower pay, no lottery."
+          },
+          "lose": {
+            "effects": {
+              "setFlags": [
+                "going_home"
+              ],
+              "family": 8
+            },
+            "result": "The university roles went to people already inside. With weeks left, you book a flight home on your own terms."
+          }
+        }
+      },
+      {
+        "label": "Go home",
+        "effects": {
+          "setFlags": [
+            "going_home"
+          ],
+          "family": 8,
+          "clearFlags": [
+            "lottery_lost"
+          ]
+        },
+        "result": "You hand over your projects and book a one-way ticket."
+      },
+      {
+        "label": "Wait and see",
+        "result": "You keep working and hope something changes.",
+        "effects": {
+          "clearFlags": [
+            "lottery_lost"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "work-ending-nonstem",
+    "place": "home",
+    "title": "Your OPT ends next season",
+    "text": "Twelve months went fast. No H-1B, and no extension to apply for.",
+    "when": {
+      "visa": [
+        "OPT"
+      ],
+      "flags": [
+        "non_stem"
+      ],
+      "notFlags": [
+        "h1b_selected",
+        "day1_cpt"
+      ],
+      "maxVisaLeft": 1
+    },
+    "forced": true,
+    "priority": 48,
+    "reveal": {
+      "flag": "non_stem",
+      "text": "Your program wasn't STEM-designated. That meant 12 months of OPT instead of 36, and one lottery try instead of three."
+    },
+    "choices": [
+      {
+        "label": "Apply for university jobs (no lottery, few openings)",
+        "roll": {
+          "chance": 0.4,
+          "bonus": [
+            {
+              "when": {
+                "flags": [
+                  "degree_adv"
+                ]
+              },
+              "add": 0.15
+            }
+          ],
+          "win": {
+            "effects": {
+              "visa": {
+                "type": "H-1B",
+                "seasons": 24
+              },
+              "setFlags": [
+                "job",
+                "uni_job"
+              ],
+              "clearFlags": [
+                "lottery_lost"
+              ]
+            },
+            "result": "A staff job at the university. Lower pay, no lottery."
+          },
+          "lose": {
+            "effects": {
+              "setFlags": [
+                "going_home"
+              ],
+              "family": 8
+            },
+            "result": "The university roles went to people already inside. With weeks left, you book a flight home on your own terms."
+          }
+        }
+      },
+      {
+        "label": "Enroll in a Day-1 CPT program",
+        "effects": {
+          "money": -18000,
+          "visa": {
+            "type": "F-1 (CPT)",
+            "seasons": 8
+          },
+          "setFlags": [
+            "day1_cpt"
+          ],
+          "clearFlags": [
+            "lottery_lost"
+          ]
+        },
+        "result": "You're a student again, on paper, and you keep working through CPT. The tuition is steep.",
+        "fact": {
+          "text": "CPT has to be an integral part of your curriculum. Programs that offer it from your first day draw extra scrutiny.",
+          "source": "ecfr-214-2",
+          "kind": "simplified"
+        }
+      },
+      {
+        "label": "Go home",
+        "effects": {
+          "setFlags": [
+            "going_home"
+          ],
+          "family": 8,
+          "clearFlags": [
+            "lottery_lost"
+          ]
+        },
+        "result": "You hand over your projects and book a one-way ticket."
+      }
+    ]
+  },
+  {
+    "id": "h1b-start",
+    "place": "work",
+    "title": "October 1: H-1B",
+    "text": "Your status changes today. H-1B comes three years at a time, six years in total.",
+    "when": {
+      "visa": [
+        "OPT (cap-gap)"
+      ],
+      "season": [
+        0
+      ]
+    },
+    "forced": true,
+    "priority": 60,
+    "choices": [
+      {
+        "label": "Celebrate with the team",
+        "effects": {
+          "visa": {
+            "type": "H-1B",
+            "seasons": 24
+          },
+          "belonging": 5
+        },
+        "result": "Cake in the break room. Someone wrote \"H-1B\" on it in icing.",
+        "fact": {
+          "text": "Cap-gap: if you're selected and your F-1 OPT would end before October 1, your status and work permission are extended until the H-1B starts.",
+          "source": "uscis-h1b",
+          "kind": "real"
+        }
+      },
+      {
+        "label": "Call home first",
+        "effects": {
+          "visa": {
+            "type": "H-1B",
+            "seasons": 24
+          },
+          "family": 6
+        },
+        "result": "Your dad asks you to explain the lottery again. Then he says he's proud.",
+        "fact": {
+          "text": "H-1B status is granted up to three years at a time, six years total, with extensions past six years in some green card cases.",
+          "source": "uscis-h1b",
+          "kind": "real"
+        }
+      }
+    ]
+  }
+]
