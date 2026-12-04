@@ -3,7 +3,6 @@ import '@fontsource/plus-jakarta-sans/700.css';
 import '@fontsource/plus-jakarta-sans/800.css';
 import '@fontsource/fraunces/600.css';
 import '@fontsource/fraunces/800.css';
-import '@fontsource/la-belle-aurore/400.css';
 import { content } from './engine/content';
 import {
   acceptOffer,
@@ -399,8 +398,8 @@ function renderHud(): void {
   you.append(dot, el('span', me.name || 'You'), el('span', '✎', 'edit'));
   you.title = 'Change how you look';
   you.onclick = openLook;
-  const art = el('button', artStyle === 'gouache' ? '🖌️ Storybook' : '✂️ Paper', 'pill you-btn');
-  art.title = 'Switch art style: storybook watercolour or papercraft';
+  const art = el('button', artStyle === 'gouache' ? '🖌️ Gouache' : '✂️ Paper', 'pill you-btn');
+  art.title = 'Switch art style: gouache picture book or papercraft';
   art.onclick = () => setArtStyle(artStyle === 'gouache' ? 'paper' : 'gouache');
   hud.replaceChildren(
     pill('Newcomer', 'brand'),
@@ -543,7 +542,6 @@ function scene3d(p: Place, event: Place | null): void {
   document.body.classList.add('mode-3d');
   c.setSeason(state.turn % 4);
   c.setTimeOfDay(Math.min(trips, 2));
-  caption(`${['Autumn', 'Winter', 'Spring', 'Summer'][state.turn % 4]} ${['morning', 'afternoon', 'evening'][Math.min(trips, 2)]}`);
   c.setSigns((Object.keys(city().places) as Place[]).map((id, i) => ({ id, label: place(id), emoji: PLACE_EMOJI[id], ...xz(id), event: id === event, key: i + 1 })));
   if (event) c.showNpc(xz(event).x, xz(event).z);
   else c.showNpc(0, 0, false);
@@ -551,18 +549,6 @@ function scene3d(p: Place, event: Place | null): void {
   if (holdCamera) holdCamera = false;
   else c.focus(xz(p).x, xz(p).z);
   anchor = { ...xz(p), y: 115 };
-}
-
-/** A handwritten caption on the page, like the title of a picture-book spread. */
-function caption(text: string): void {
-  let c = document.getElementById('caption');
-  if (!c) {
-    c = el('div', '', 'caption');
-    c.id = 'caption';
-    c.setAttribute('aria-hidden', 'true');
-    document.body.append(c);
-  }
-  c.textContent = text;
 }
 
 /** After a search landing, leave the camera where it landed on the next redraw. */
