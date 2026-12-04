@@ -1,0 +1,14 @@
+[
+  {
+    "id": "status-expired",
+    "title": "Out of time",
+    "text": "The deadline came before the next step did.",
+    "when": { "statusExpired": true }
+  },
+  {
+    "id": "ten-years",
+    "title": "Ten years on",
+    "text": "Placeholder ending: you are still here. Real endings arrive in M2.",
+    "when": { "minTurn": 40 }
+  }
+]

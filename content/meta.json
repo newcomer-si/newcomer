@@ -1,0 +1,8 @@
+{
+  "rulesAsOf": "2026-12-01",
+  "maxTurns": 40,
+  "start": {
+    "stats": { "money": 50, "career": 20, "belonging": 30, "family": 70 },
+    "status": { "type": "F-1", "deadlineTurn": 16 }
+  }
+}

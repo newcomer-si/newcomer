@@ -1,0 +1,10 @@
+{
+  "id": "arrival",
+  "title": "Arrival",
+  "text": "Two suitcases, one phone at 4% battery, and an address written on paper just in case.",
+  "when": { "minTurn": 0, "maxTurn": 0 },
+  "choices": [
+    { "label": "Call home first", "effects": { "family": 5, "money": -2 } },
+    { "label": "Find the dorm, sleep", "effects": { "belonging": 3 } }
+  ]
+}
