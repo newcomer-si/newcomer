@@ -1,6 +1,8 @@
 import '@fontsource/plus-jakarta-sans/500.css';
 import '@fontsource/plus-jakarta-sans/700.css';
 import '@fontsource/plus-jakarta-sans/800.css';
+import '@fontsource/fraunces/600.css';
+import '@fontsource/fraunces/800.css';
 import { content } from './engine/content';
 import {
   acceptOffer,
@@ -16,7 +18,7 @@ import {
   when,
 } from './engine/engine';
 import { BARS, SEASONS, type Background, type Bar, type Card, type Degree, type Fact, type GameState, type Offer, type Place, type Reveal } from './engine/types';
-import { H, PLACE_EMOJI, W, aim, cityWorld, fit, usWorld } from './ui/maps';
+import { H, PLACE_EMOJI, W, aim, cityWorld, fit, usWorld, type Thread } from './ui/maps';
 import { clear, load, save } from './ui/save';
 
 const app = document.getElementById('app')!;
@@ -47,7 +49,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = ''):
 }
 
 const money = (n: number) => `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US')}`;
-const short = (n: number) => `$${Math.round(n / 1000)}k`;
+const short = (n: number) => (n <= 0 ? 'Funded' : `$${Math.round(n / 1000)}k`);
 const offer = () => content.offers.find((o) => o.id === state.offerId);
 const city = (id = state.city) => content.cities.find((c) => c.id === id)!;
 const bg = (id: Background = state.background) => content.backgrounds.find((b) => b.id === id)!;
@@ -182,6 +184,7 @@ function usOnly(): SVGSVGElement {
 }
 
 function renderBackground(): void {
+  setWeather(null);
   world.replaceChildren(usOnly());
   const sec = sheet();
   sec.append(el('p', 'Before the offer letters', 'kicker'), heading('Your family'));
@@ -269,7 +272,7 @@ function renderOffers(): void {
     pill(o.tuition ? `🎟️ Tuition ${short(o.tuition)}/yr` : '🎟️ No tuition', 'soft'),
     pill(o.funding ? `💰 ${o.fundedBy === 'ra' ? 'RA' : o.fundedBy === 'ta' ? 'TA' : 'Funding'} ${short(o.funding)}/yr` : '💰 No funding', 'soft'),
     pill(o.stem ? '🧪 STEM' : '🎭 Not STEM', o.stem ? 'soft' : 'soft warn'),
-    pill(`📄 Year one ${short(c.need)}`, 'soft'),
+    pill(c.need <= 0 ? '📄 Year one covered' : `📄 Year one ${short(c.need)}`, 'soft'),
   );
   sec.append(chips, el('p', o.vibe, 'vibe'));
   if (c.ok) sec.append(el('p', `✅ Your family can show ${money(c.canShow)}. That covers it.`, 'ok'), button(`Accept ${o.school}`, () => accept(o.id), 5, 'cta'));
@@ -312,13 +315,35 @@ function renderHud(): void {
   );
 }
 
-function focusPlace(place: Place): void {
+const WEATHER = ['🍂', '❄️', '🌸', ''];
+
+/** Leaves, snow, or petals drifting over the map, by season. */
+function setWeather(season: number | null): void {
+  const box = document.getElementById('weather')!;
+  const kind = season === null ? '' : WEATHER[season % 4]!;
+  if (box.dataset.kind === kind) return;
+  box.dataset.kind = kind;
+  box.replaceChildren();
+  if (!kind || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < 14; i++) {
+    const f = el('span', kind, 'flake');
+    f.style.left = `${(i * 73) % 100}%`;
+    f.style.animationDelay = `${-((i * 1.7) % 9)}s`;
+    f.style.animationDuration = `${8 + (i % 5) * 1.5}s`;
+    f.style.fontSize = `${14 + (i % 3) * 6}px`;
+    box.append(f);
+  }
+}
+
+function focusPlace(place: Place, threads: Thread[] = [], season = state.turn): void {
   const p = city().places[place];
-  setWorld(cityWorld(city(), place), p.x * 10, p.y * 10, narrow() ? 1 : 1.15, narrow() ? 0.28 : 0.36);
+  setWeather(season);
+  setWorld(cityWorld(city(), place, season, [], threads), p.x * 10, p.y * 10, narrow() ? 1.35 : 1.15, narrow() ? 0.26 : 0.36);
 }
 
 function renderCard(card: Card): void {
-  focusPlace(card.place);
+  const rv = revealFor(state, card);
+  focusPlace(card.place, rv ? [{ from: rv.fromPlace, to: rv.atPlace }] : []);
   const sec = sheet();
   sec.append(el('p', `${PLACE_EMOJI[card.place]} ${city().places[card.place].name}`, 'kicker'), heading(fill(card.title)));
   const r = revealFor(state, card);
@@ -351,7 +376,7 @@ function deltas(): HTMLElement | null {
 function renderResult(): void {
   const last = state.last!;
   const card = content.cards.find((c) => c.id === last.cardId)!;
-  focusPlace(card.place);
+  focusPlace(card.place, last.reveals.map((r) => ({ from: r.fromPlace ?? null, to: r.atPlace ?? card.place })), state.turn - 1);
   const sec = sheet();
   sec.append(el('p', `You chose: ${last.choice}`, 'kicker'), heading(fill(card.title)));
   const d = deltas();
@@ -370,12 +395,17 @@ function renderEnding(): void {
   const o = offer()!;
   const rc = recap(content, state);
   const visited = [...new Set(state.seen.map((id) => content.cards.find((c) => c.id === id)?.place).filter(Boolean))] as Place[];
-  setWorld(cityWorld(city(), null, visited), W / 2, H / 2, 1, 0.5);
+  setWeather(state.turn - 1);
+  const threads = state.reveals.map((r) => ({ from: r.fromPlace ?? null, to: r.atPlace ?? 'home' }));
+  setWorld(cityWorld(city(), null, state.turn - 1, visited, threads), W / 2, H / 2, 1, 0.5);
   hud.replaceChildren(pill('Newcomer', 'brand'), pill(`${ENDING_EMOJI[ending.id]} ${ending.title}`));
 
   const sec = sheet(`recap end-${ending.id}`);
-  const band = el('div', '', 'band');
-  band.append(el('span', ENDING_EMOJI[ending.id] ?? '🏁', 'band-emoji'), el('p', `${(state.turn / 4).toFixed(1)} years in ${city().name}`, 'kicker'), heading(ending.title));
+  const band = el('div', '', 'passport-head');
+  const stamp = heading(ending.title);
+  stamp.className = 'stamp-big';
+  stamp.prepend(el('span', ENDING_EMOJI[ending.id] ?? '🏁', 'stamp-emoji'));
+  band.append(el('p', `Entry record · ${(state.turn / 4).toFixed(1)} years in ${city().name}`, 'kicker'), stamp);
   sec.append(band);
   const who = el('div', '', 'chips');
   who.append(pill(`${BG_EMOJI[state.background]} ${bg().label} family`, 'soft'), pill(`${DEGREE[state.degree!].emoji} ${DEGREE[state.degree!].name}`, 'soft'), pill(`${city().emoji} ${o.school}`, 'soft'));

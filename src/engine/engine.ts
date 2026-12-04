@@ -10,6 +10,7 @@ import {
   type Fact,
   type GameState,
   type Offer,
+  type Place,
   type Reveal,
 } from './types';
 
@@ -61,7 +62,7 @@ export function acceptOffer(content: Content, s: GameState, offerId: string): Ga
   const check = offerCheck(content, s, offer);
   if (!check.ok && !check.loan) throw new Error(`Can't afford ${offerId}`);
   const flags: GameState['flags'] = {};
-  const set = (f: string, label: string) => (flags[f] = { turn: 0, label });
+  const set = (f: string, label: string) => (flags[f] = { turn: 0, label, place: null });
   set(offer.stem ? 'stem' : 'non_stem', `${offer.program}${offer.stem ? ' (STEM)' : ' (not STEM)'}`);
   if (s.degree !== 'ba') set('degree_adv', s.degree === 'phd' ? 'A PhD' : "A master's");
   if (offer.fundedBy) set(offer.fundedBy, offer.fundedBy === 'ra' ? "RA funding from your advisor's grant" : 'TA funding from teaching');
@@ -129,15 +130,15 @@ export function currentCard(content: Content, s: GameState): Card {
 export function revealFor(s: GameState, card: Card): Reveal | null {
   const origin = card.reveal && s.flags[card.reveal.flag];
   if (!card.reveal || !origin) return null;
-  return { flag: card.reveal.flag, fromTurn: origin.turn, label: origin.label, atTurn: s.turn, text: card.reveal.text };
+  return { flag: card.reveal.flag, fromTurn: origin.turn, fromPlace: origin.place ?? null, label: origin.label, atTurn: s.turn, atPlace: card.place, text: card.reveal.text };
 }
 
-function apply(content: Content, s: GameState, fx: Effects, label: string): GameState {
+function apply(content: Content, s: GameState, fx: Effects, label: string, place: Place | null): GameState {
   const bars = { ...s.bars };
   for (const b of BARS) bars[b] = clamp(bars[b] + (fx[b] ?? 0));
   const flags = { ...s.flags };
   for (const f of fx.clearFlags ?? []) delete flags[f];
-  for (const f of fx.setFlags ?? []) flags[f] = { turn: s.turn, label };
+  for (const f of fx.setFlags ?? []) flags[f] = { turn: s.turn, label, place };
   let { visa, visaSince, pd } = s;
   if (fx.visa) {
     visa = { type: fx.visa.type, deadline: fx.visa.seasons === null ? null : s.turn + 1 + fx.visa.seasons };
@@ -192,14 +193,14 @@ export function step(content: Content, s: GameState, card: Card, choiceIndex: nu
       if (!matches(content, b.when, s)) continue;
       chance += b.add;
       const origin = b.reveal && s.flags[b.reveal.flag];
-      if (b.reveal && origin) reveals.push({ flag: b.reveal.flag, fromTurn: origin.turn, label: origin.label, atTurn: s.turn, text: b.reveal.text });
+      if (b.reveal && origin) reveals.push({ flag: b.reveal.flag, fromTurn: origin.turn, fromPlace: origin.place ?? null, label: origin.label, atTurn: s.turn, atPlace: card.place, text: b.reveal.text });
     }
     const out = roll(s, 2) < chance ? choice.roll.win : choice.roll.lose;
     fx = { ...fx, ...out.effects, setFlags: [...(fx.setFlags ?? []), ...(out.effects?.setFlags ?? [])] };
     text = out.result;
   }
 
-  let next = apply(content, s, fx, choice.label);
+  let next = apply(content, s, fx, choice.label, card.place);
   next = {
     ...next,
     turn: s.turn + 1,

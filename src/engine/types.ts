@@ -186,13 +186,17 @@ export interface Content {
 export interface FlagOrigin {
   turn: number;
   label: string;
+  /** Where on the city map the choice was made (null = before you arrived). */
+  place: Place | null;
 }
 
 export interface Reveal {
   flag: string;
   fromTurn: number;
+  fromPlace: Place | null;
   label: string;
   atTurn: number;
+  atPlace: Place;
   text: string;
 }
 

@@ -27,19 +27,40 @@ function text(x: number, y: number, s: string, cls: string): SVGTextElement {
   return t;
 }
 
-/** A white rounded tile with an emoji badge and a name pill under it: the Lagos-Life-style landmark. */
+/** A postage stamp: perforated white edge, inked frame, emoji, and a name label under it. */
 function tile(x: number, y: number, emoji: string, name: string, size: number, cls: string, k = 1): SVGGElement {
   const g = svg('g', { class: cls, transform: `translate(${x} ${y}) scale(${k})` });
   const h = size / 2;
   g.append(
-    svg('rect', { x: -h + 3, y: -h + 5, width: size, height: size, rx: size * 0.28, class: 'tile-shadow' }),
-    svg('rect', { x: -h, y: -h, width: size, height: size, rx: size * 0.28, class: 'tile' }),
+    svg('rect', { x: -h + 3, y: -h + 5, width: size, height: size, class: 'tile-shadow' }),
+    svg('rect', { x: -h, y: -h, width: size, height: size, class: 'tile' }),
+    // Perforations: dots in the map's own colour bite into the stamp's edge.
+    svg('rect', { x: -h, y: -h, width: size, height: size, class: 'perf', 'stroke-dasharray': `0 ${size / 7}` }),
+    svg('rect', { x: -h + size * 0.12, y: -h + size * 0.12, width: size * 0.76, height: size * 0.76, class: 'frame' }),
     text(0, size * 0.17, emoji, 'tile-emoji'),
   );
   const w = name.length * (size > 50 ? 8.4 : 7.2) + 20;
   const py = h + 8;
-  g.append(svg('rect', { x: -w / 2, y: py, width: w, height: size > 50 ? 26 : 22, rx: 11, class: 'tag' }), text(0, py + (size > 50 ? 18 : 15.5), name, size > 50 ? 'pill-text big' : 'pill-text'));
+  g.append(svg('rect', { x: -w / 2, y: py, width: w, height: size > 50 ? 26 : 22, rx: 4, class: 'tag' }), text(0, py + (size > 50 ? 18 : 15.5), name, size > 50 ? 'pill-text big' : 'pill-text'));
   return g;
+}
+
+export const SEASON_CLASS = ['fall', 'winter', 'spring', 'summer'] as const;
+
+/** A hidden consequence made visible: a stitched red line from the choice to where it caught up with you. */
+export interface Thread {
+  from: Place | null;
+  to: Place;
+}
+
+function threadPath(city: City, t: Thread): string {
+  const a = city.places[t.from ?? 'airport'], b = city.places[t.to];
+  const [x1, y1, x2, y2] = [a.x * 10, a.y * 10, b.x * 10, b.y * 10];
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  // Bow the line sideways; a loop if both ends are the same place.
+  const bow = len < 5 ? 0 : Math.min(160, len * 0.35);
+  const mx = (x1 + x2) / 2 - ((y2 - y1) / len) * bow, my = (y1 + y2) / 2 + ((x2 - x1) / len) * bow;
+  return len < 5 ? `M${x1} ${y1} c 90 -120 -90 -120 0 0` : `M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}`;
 }
 
 function hash(s: string): number {
@@ -49,8 +70,8 @@ function hash(s: string): number {
 }
 
 /** Procedural city: road grid, blocks with buildings or parks, water on top, then landmarks and the game's places. */
-export function cityWorld(city: City, active: Place | null, visited: Place[] = []): SVGSVGElement {
-  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'world-svg', role: 'img', 'aria-label': `Map of ${city.name}` });
+export function cityWorld(city: City, active: Place | null, season: number, visited: Place[] = [], threads: Thread[] = []): SVGSVGElement {
+  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: `world-svg city ${SEASON_CLASS[season % 4]}`, role: 'img', 'aria-label': `Map of ${city.name}` });
   let seed = hash(city.id);
   const r = () => {
     const [v, s] = rand(seed);
@@ -70,7 +91,7 @@ export function cityWorld(city: City, active: Place | null, visited: Place[] = [
       const kind = r();
       if (kind < 0.22) {
         blocks.append(svg('rect', { x: x0, y: y0, width: bw, height: bh, rx: 6, class: 'park' }));
-        for (let k = 0; k < 6; k++) blocks.append(svg('circle', { cx: x0 + 10 + r() * (bw - 20), cy: y0 + 10 + r() * (bh - 20), r: 7 + r() * 6, class: 'tree' }));
+        for (let k = 0; k < 6; k++) blocks.append(svg('circle', { cx: x0 + 10 + r() * (bw - 20), cy: y0 + 10 + r() * (bh - 20), r: 7 + r() * 6, class: `tree t${k % 3}` }));
       } else {
         blocks.append(svg('rect', { x: x0, y: y0, width: bw, height: bh, rx: 6, class: 'lot' }));
         const n = 2 + Math.floor(r() * 4);
@@ -79,7 +100,7 @@ export function cityWorld(city: City, active: Place | null, visited: Place[] = [
           const x = x0 + 4 + r() * Math.max(1, bw - w - 8), y = y0 + 4 + r() * Math.max(1, bh - h - 8);
           blocks.append(svg('rect', { x: x + 3, y: y + 4, width: w, height: h, rx: 3, class: 'bldg-shadow' }), svg('rect', { x, y, width: w, height: h, rx: 3, class: `bldg b${Math.floor(r() * 4)}` }));
         }
-        if (r() < 0.5) blocks.append(svg('circle', { cx: x0 + r() * bw, cy: y0 + bh, r: 6 + r() * 4, class: 'tree' }));
+        if (r() < 0.5) blocks.append(svg('circle', { cx: x0 + r() * bw, cy: y0 + bh, r: 6 + r() * 4, class: `tree t${j % 3}` }));
       }
     }
   }
@@ -98,7 +119,14 @@ export function cityWorld(city: City, active: Place | null, visited: Place[] = [
   const water = svg('path', { d: city.water, transform: 'scale(10)', class: 'water', 'fill-rule': 'evenodd' });
   root.append(svg('path', { d: city.water, transform: 'scale(10)', class: 'shore', 'fill-rule': 'evenodd' }), water);
 
+  const stitches = svg('g', { class: 'threads' });
+  for (const t of threads) {
+    const d = threadPath(city, t);
+    stitches.append(svg('path', { d, class: 'thread-under' }), svg('path', { d, class: 'thread' }));
+  }
+
   for (const l of city.landmarks) root.append(tile(l.x * 10, l.y * 10, l.emoji, l.name, 40, 'landmark'));
+  root.append(stitches);
   for (const [id, p] of Object.entries(city.places) as [Place, City['places'][Place]][]) {
     const on = id === active;
     const g = tile(p.x * 10, p.y * 10, PLACE_EMOJI[id], p.name.split(' · ')[1] ?? p.name, 56, `place${on ? ' on' : ''}${visited.includes(id) ? ' visited' : ''}`);

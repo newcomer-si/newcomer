@@ -43,17 +43,17 @@ describe('life phase', () => {
   it('records where a hidden flag came from and reveals it later', () => {
     let s = start('middle', 'ms', 'ms-columbus');
     s = step(content, { ...s, turn: 2 }, card('credit-card'), 1);
-    expect(s.flags.no_credit).toEqual({ turn: 2, label: 'Skip it. Your debit card works fine' });
+    expect(s.flags.no_credit).toEqual({ turn: 2, label: 'Skip it. Your debit card works fine', place: 'downtown' });
     s = step(content, { ...s, turn: 12, visa: { type: 'H-1B', deadline: 30 } }, card('no-credit'), 0);
     expect(s.reveals).toEqual([
-      { flag: 'no_credit', fromTurn: 2, label: 'Skip it. Your debit card works fine', atTurn: 12, text: card('no-credit').reveal!.text },
+      { flag: 'no_credit', fromTurn: 2, fromPlace: 'downtown', label: 'Skip it. Your debit card works fine', atTurn: 12, atPlace: 'home', text: card('no-credit').reveal!.text },
     ]);
     expect(recap(content, s).items[0]).toMatchObject({ fromTurn: 2, atTurn: 12 });
   });
 
   it('roll bonuses reveal the flag that helped', () => {
     let s = start('middle', 'ms', 'ms-columbus');
-    s = { ...s, turn: 8, visa: { type: 'OPT', deadline: 13 }, flags: { ...s.flags, cpt_intern: { turn: 3, label: 'Take it (CPT)' } } };
+    s = { ...s, turn: 8, visa: { type: 'OPT', deadline: 13 }, flags: { ...s.flags, cpt_intern: { turn: 3, label: 'Take it (CPT)', place: 'work' } } };
     const next = step(content, s, card('job-hunt'), 0);
     expect(next.last!.reveals.map((r) => r.flag)).toEqual(['cpt_intern']);
   });
@@ -67,7 +67,7 @@ describe('life phase', () => {
     const s = start('middle', 'ms', 'ms-columbus');
     expect(findEnding(content, { ...s, gc: true })).toBe('green-card');
     expect(findEnding(content, { ...s, gc: true, bars: { ...s.bars, family: 10 } })).toBe('at-a-cost');
-    expect(findEnding(content, { ...s, turn: 9, flags: { going_home: { turn: 8, label: '' } } })).toBe('going-home');
+    expect(findEnding(content, { ...s, turn: 9, flags: { going_home: { turn: 8, label: '', place: null } } })).toBe('going-home');
     expect(findEnding(content, { ...s, turn: 40, visa: { type: 'H-1B', deadline: null } })).toBe('still-waiting');
   });
 
