@@ -254,7 +254,10 @@ export function live(content: Content, s: GameState, id: string): GameState {
   const fx = a.activity.effects ?? {};
   const bars = { ...s.bars };
   for (const b of BARS) bars[b] = clamp(bars[b] + (fx[b] ?? 0));
-  return { ...s, bars, money: s.money + (fx.money ?? 0), day: { turn: s.turn, done: [...today(s).done, id] } };
+  // A rule you run into is learned once: it joins the run's facts (and the recap) the first time.
+  const f = a.activity.fact;
+  const facts = f && !s.facts.some((x) => x.text === f.text) ? [...s.facts, f] : s.facts;
+  return { ...s, bars, facts, money: s.money + (fx.money ?? 0), day: { turn: s.turn, done: [...today(s).done, id] } };
 }
 
 const MONTHS = ['October', 'January', 'April', 'July'];

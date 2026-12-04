@@ -47,6 +47,8 @@ let camera: [number, number, number, number, number?, number?] | 'fit' = 'fit';
 let dayMap: { turn: number; pin: SVGGElement } | null = null;
 /** The evening is done: show the day's last moment before the season's card. */
 let dayOver = false;
+/** The last activity taught a rule for the first time this run: show it once. */
+let newRule = false;
 /** What tapping a place on the map does right now. */
 let dayTap: (p: Place) => void = () => {};
 
@@ -376,7 +378,9 @@ function fxChips(a: Activity): HTMLElement {
 }
 
 function doActivity(id: string): void {
+  const known = state.facts.length;
   state = live(content, state, id);
+  newRule = state.facts.length > known;
   dayOver = !dayLeft(state);
   render();
 }
@@ -441,7 +445,7 @@ function renderDay(): void {
     const head = el('div', '', 'chips');
     head.append(pill(`${PLACE_EMOJI[last.place]} ${DAY_PARTS[part - 1]}: ${last.label}`, 'soft'), fxChips(last));
     box.append(head, el('p', fill(last.text)));
-    if (last.fact) box.append(factBox(last.fact));
+    if (last.fact && newRule) box.append(factBox(last.fact));
     sec.append(box);
   }
 

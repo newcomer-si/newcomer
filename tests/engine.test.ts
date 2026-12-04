@@ -138,3 +138,12 @@ describe('the day: funded PhD', () => {
     expect(dayActivities(content, { ...s, turn: 3 }).some((a) => a.activity.id === 'campus-shift-summer' && a.open)).toBe(true);
   });
 });
+
+describe('the day: rules', () => {
+  it('a work rule joins the run facts once', () => {
+    let s = { ...start('middle', 'ms', 'ms-columbus'), turn: 1 };
+    s = live(content, s, 'campus-shift');
+    s = live(content, { ...s, turn: 2 }, 'campus-shift');
+    expect(s.facts.filter((f) => f.source === 'ecfr-214-2').length).toBe(1);
+  });
+});
