@@ -82,43 +82,127 @@ function ribbon(flat: number[], width: number, y: number): THREE.BufferGeometry 
   return g;
 }
 
-/** A paper cutout drawn on a canvas: you, or someone you meet. */
-function cutout(body: string, accent: string): THREE.Mesh {
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 256;
-  const g = c.getContext('2d')!;
-  g.lineJoin = 'round';
-  const draw = (fill: string, stroke: number) => {
-    g.fillStyle = fill;
-    g.strokeStyle = '#ffffff';
-    g.lineWidth = stroke;
-    g.beginPath();
-    g.arc(64, 52, 30, 0, Math.PI * 2);
-    g.moveTo(30, 248);
-    g.lineTo(38, 120);
-    g.quadraticCurveTo(64, 92, 90, 120);
-    g.lineTo(98, 248);
-    g.closePath();
-    if (stroke) g.stroke();
-    g.fill();
-  };
-  draw(body, 14); // white paper border
-  g.fillStyle = '#f3d6b8';
-  g.beginPath();
-  g.arc(64, 52, 26, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = accent;
-  g.beginPath();
-  g.arc(64, 40, 27, Math.PI, 0); // hair
-  g.fill();
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(20, 40), new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }));
-  m.geometry.translate(0, 20, 0);
-  m.castShadow = true;
-  return m;
+export interface Look {
+  shirt: string;
+  pants: string;
+  skin: string;
+  hair: string;
+  backpack?: string;
 }
+
+/** One face texture per skin tone: two eyes and a small smile, drawn on paper. */
+const faces = new Map<string, THREE.CanvasTexture>();
+function face(skin: string): THREE.CanvasTexture {
+  let t = faces.get(skin);
+  if (t) return t;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  g.fillStyle = skin;
+  g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#1d1a18';
+  g.beginPath();
+  g.arc(21, 30, 4.5, 0, Math.PI * 2);
+  g.arc(43, 30, 4.5, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = '#1d1a18';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.arc(32, 40, 9, 0.2 * Math.PI, 0.8 * Math.PI);
+  g.stroke();
+  g.fillStyle = 'rgba(230,110,110,0.35)';
+  g.fillRect(11, 38, 8, 5);
+  g.fillRect(45, 38, 8, 5);
+  t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  faces.set(skin, t);
+  return t;
+}
+
+/**
+ * A papercraft person: folded-paper blocks for legs, shoes, torso, arms, head and hair, plus a face.
+ * userData.limbs holds the pivots that swing when they walk. About 27 units tall (people are drawn a
+ * little larger than life so you can find them in the city).
+ */
+function paperPerson(look: Look, edges = false): THREE.Group {
+  const mat = (color: string) => new THREE.MeshLambertMaterial({ color, flatShading: true });
+  const box = (w: number, h: number, d: number, m: THREE.Material | THREE.Material[]) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.castShadow = true;
+    if (edges) mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: 0x3a2f25, transparent: true, opacity: 0.5 })));
+    return mesh;
+  };
+  const g = new THREE.Group();
+  const pivot = (x: number, y: number) => {
+    const p = new THREE.Group();
+    p.position.set(x, y, 0);
+    g.add(p);
+    return p;
+  };
+  // Legs and shoes, hanging from the hips.
+  const legs = [-2, 2].map((x) => {
+    const hip = pivot(x, 11);
+    const leg = box(3.2, 10, 3.2, mat(look.pants));
+    leg.position.y = -5;
+    const shoe = box(3.6, 1.8, 5, mat('#2b2622'));
+    shoe.position.set(0, -10.2, 0.8);
+    hip.add(leg, shoe);
+    return hip;
+  });
+  const torso = box(8.4, 9.5, 4.8, mat(look.shirt));
+  torso.position.y = 15.6;
+  g.add(torso);
+  // Arms and hands, hanging from the shoulders.
+  const arms = [-5.6, 5.6].map((x) => {
+    const sh = pivot(x, 19.6);
+    const arm = box(2.6, 8.6, 2.6, mat(look.shirt));
+    arm.position.y = -4.3;
+    const hand = box(2.4, 2.2, 2.4, mat(look.skin));
+    hand.position.y = -9.6;
+    sh.add(arm, hand);
+    return sh;
+  });
+  // Head: the face is drawn on the front side.
+  const skin = mat(look.skin);
+  const front = new THREE.MeshLambertMaterial({ map: face(look.skin) });
+  const head = box(6.8, 6.8, 6.2, [skin, skin, skin, skin, front, skin]);
+  head.position.y = 24.2;
+  const hair = box(7.2, 2.4, 6.8, mat(look.hair));
+  hair.position.y = 28;
+  const back = box(7.2, 4.6, 1.4, mat(look.hair));
+  back.position.set(0, 25.6, -3.4);
+  g.add(head, hair, back);
+  if (look.backpack) {
+    const bag = box(6.4, 7.4, 3, mat(look.backpack));
+    bag.position.set(0, 15.8, -3.9);
+    g.add(bag);
+  }
+  g.userData.limbs = { legs, arms };
+  return g;
+}
+
+/** Swing arms and legs while walking; stand still otherwise. */
+function animateWalk(p: THREE.Object3D, t: number, moving: boolean): void {
+  const limbs = p.userData.limbs as { legs: THREE.Group[]; arms: THREE.Group[] } | undefined;
+  if (!limbs) return;
+  const a = moving ? Math.sin(t * 11) * 0.6 : 0;
+  limbs.legs[0]!.rotation.x = a;
+  limbs.legs[1]!.rotation.x = -a;
+  limbs.arms[0]!.rotation.x = -a * 0.8;
+  limbs.arms[1]!.rotation.x = a * 0.8;
+}
+
+const LOOKS: Look[] = [
+  { shirt: '#2f6f5e', pants: '#2d3a4a', skin: '#f1cfae', hair: '#1c1410' },
+  { shirt: '#d98a3d', pants: '#3b3f46', skin: '#c68e62', hair: '#2b1b10' },
+  { shirt: '#6b5ca5', pants: '#22272e', skin: '#8d5a3b', hair: '#121212' },
+  { shirt: '#c25b7a', pants: '#4a4f6a', skin: '#f3d7c0', hair: '#7a4a24' },
+  { shirt: '#3f7cc0', pants: '#5b4a3a', skin: '#e2b893', hair: '#1a1410' },
+  { shirt: '#e8dfcf', pants: '#2b3d5a', skin: '#a8714c', hair: '#0e0c0b' },
+  { shirt: '#e0b84a', pants: '#3a3a3a', skin: '#f0c9a4', hair: '#d9b46a' },
+  { shirt: '#5a6b7a', pants: '#1f2a36', skin: '#6e4630', hair: '#0f0d0c' },
+];
+
 
 /** "Peachtree Street Northeast" → "Peachtree St NE", the way people say it. */
 function shortStreet(n: string): string {
@@ -219,8 +303,14 @@ export class City3D {
   readonly camera = new THREE.PerspectiveCamera(35, 1, 5, 9000);
   readonly controls: MapControls;
   private mats: { ground: THREE.MeshLambertMaterial; campus: THREE.MeshLambertMaterial; park: THREE.MeshLambertMaterial; road: THREE.MeshLambertMaterial; water: THREE.MeshLambertMaterial; b: THREE.MeshLambertMaterial[] };
-  private me = cutout('#1d2b44', '#2a1d14');
-  private npc = cutout('#c8102e', '#3a2a1a');
+  /** You: navy shirt and a red backpack (you're a student, at least at first). */
+  private me = paperPerson({ shirt: '#1d2b44', pants: '#3b4a5e', skin: '#f2d2b4', hair: '#1a1411', backpack: '#c8102e' }, true);
+  /** A glowing ring and a YOU tag, so you can always find yourself. */
+  private meRing = new THREE.Mesh(new THREE.RingGeometry(8, 10.5, 40), new THREE.MeshBasicMaterial({ color: 0xc8102e, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  private meTag = nameTag('YOU', false, 0);
+  /** Paper people and cars on the real streets, near wherever you're looking. */
+  private crowd: { obj: THREE.Object3D; from: number; to: number; t: number; speed: number; car: boolean }[] = [];
+  private npc = paperPerson({ shirt: '#c8102e', pants: '#2d2f36', skin: '#d9a57c', hair: '#2a1a12' }, true);
   private signs = new THREE.Group();
   private adj: number[][] = [];
   private path: THREE.Vector3[] = [];
@@ -262,6 +352,14 @@ export class City3D {
     Object.assign(sun.shadow.camera, { left: -1400, right: 1400, top: 1400, bottom: -1400, far: 3000 });
     this.scene.add(sun);
     this.scene.add(this.me, this.npc, this.signs);
+    this.meRing.rotation.x = -Math.PI / 2;
+    this.meTag.scale.set(26 * this.meTag.userData.aspect, 26, 1);
+    (this.meTag.material as THREE.SpriteMaterial).depthTest = false;
+    this.meTag.renderOrder = 10;
+    (this.meTag.material as THREE.SpriteMaterial).depthTest = false;
+    this.meTag.renderOrder = 10;
+    this.scene.add(this.meRing, this.meTag);
+    this.populate();
     this.npc.visible = false;
     this.camera.position.set(0, 700, 700);
     this.controls = new MapControls(this.camera, this.renderer.domElement);
@@ -378,7 +476,8 @@ export class City3D {
   }
 
   placeMe(x: number, z: number): void {
-    this.me.position.set(x, 0, z);
+    // Stand beside the sign, not under it, so the YOU tag stays clear.
+    this.me.position.set(x - 26, 0, z + 14);
     this.path = [];
   }
 
@@ -393,6 +492,8 @@ export class City3D {
 
   /** Walk (or ride, or drive) along the real streets. Resolves on arrival. */
   travel(x: number, z: number, seconds: number): Promise<void> {
+    x -= 26;
+    z += 14;
     const route = this.route(this.me.position.x, this.me.position.z, x, z);
     this.path = [this.me.position.clone(), ...route, new THREE.Vector3(x, 0, z)];
     this.pathLen = this.path.slice(1).reduce((n, p, i) => n + p.distanceTo(this.path[i]!), 0);
@@ -502,6 +603,70 @@ export class City3D {
     }
   }
 
+  /** Paper pedestrians and cars that wander the real street graph. They're the city, not other players. */
+  private populate(): void {
+    const carColors = [0xc8102e, 0x1f4e9e, 0xf2c230, 0xfbfbf5, 0x3f8f5a];
+    const nodes = this.world.graph.nodes;
+    if (!nodes.length) return;
+    for (let i = 0; i < 70; i++) {
+      const car = i % 7 === 0;
+      let obj: THREE.Object3D;
+      if (car) {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(10, 5, 20), new THREE.MeshLambertMaterial({ color: carColors[i % carColors.length], flatShading: true }));
+        body.position.y = 3.5;
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(8, 3.5, 10), new THREE.MeshLambertMaterial({ color: 0xfffaf0, flatShading: true }));
+        roof.position.y = 7.5;
+        obj = new THREE.Group().add(body, roof);
+        body.castShadow = true;
+      } else {
+        obj = paperPerson({ ...LOOKS[i % LOOKS.length]!, backpack: i % 3 === 0 ? '#e8dfcf' : undefined });
+        obj.scale.setScalar(0.9);
+      }
+      const from = Math.floor(Math.random() * nodes.length);
+      this.crowd.push({ obj, from, to: this.adj[from]?.[0] ?? from, t: Math.random(), speed: car ? 45 : 9 + Math.random() * 6, car });
+      this.scene.add(obj);
+    }
+  }
+
+  private moveCrowd(dt: number, yaw: number): void {
+    const nodes = this.world.graph.nodes;
+    const c = this.controls.target;
+    for (const p of this.crowd) {
+      const a = nodes[p.from]!, b = nodes[p.to]!;
+      const len = Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!) || 1;
+      p.t += (p.speed * dt) / len;
+      if (p.t >= 1) {
+        // Next street segment: anywhere but straight back, if possible.
+        const next = (this.adj[p.to] ?? []).filter((n) => n !== p.from);
+        p.from = p.to;
+        p.to = next.length ? next[Math.floor(Math.random() * next.length)]! : p.from;
+        p.t = 0;
+      }
+      const x = a[0]! + (b[0]! - a[0]!) * p.t, z = a[1]! + (b[1]! - a[1]!) * p.t;
+      // Far from where you're looking? Reappear nearby, so the streets around you stay busy.
+      if (Math.hypot(x - c.x, z - c.z) > 900) {
+        let best = p.from, d = Infinity;
+        for (let k = 0; k < 12; k++) {
+          const n = Math.floor(Math.random() * nodes.length);
+          const dd = Math.hypot(nodes[n]![0]! - c.x - (Math.random() - 0.5) * 900, nodes[n]![1]! - c.z - (Math.random() - 0.5) * 900);
+          if (dd < d) [best, d] = [n, dd];
+        }
+        p.from = best;
+        p.to = this.adj[best]?.[0] ?? best;
+        p.t = 0;
+        continue;
+      }
+      // Walk on the sidewalk side; cars keep to the right of the road.
+      const side = p.car ? 3 : 7;
+      const nx = -(b[1]! - a[1]!) / len, nz = (b[0]! - a[0]!) / len;
+      p.obj.position.set(x + nx * side, 0, z + nz * side);
+      // Everyone faces the way they're going.
+      p.obj.rotation.y = Math.atan2(b[0]! - a[0]!, b[1]! - a[1]!);
+      if (!p.car) animateWalk(p.obj, performance.now() / 1000 + p.from, true);
+      void yaw;
+    }
+  }
+
   /** Everything with a name, for search: landmarks, campuses, streets, MARTA stations. */
   searchIndex(): { name: string; x: number; z: number; kind: 'landmark' | 'street' | 'station' }[] {
     const w = this.world;
@@ -594,6 +759,7 @@ export class City3D {
         const seg = this.path[i]!.distanceTo(this.path[i - 1]!);
         if (d <= seg || i === this.path.length - 1) {
           this.me.position.lerpVectors(this.path[i - 1]!, this.path[i]!, seg ? Math.min(1, d / seg) : 1);
+          this.me.rotation.y = Math.atan2(this.path[i]!.x - this.path[i - 1]!.x, this.path[i]!.z - this.path[i - 1]!.z);
           break;
         }
         d -= seg;
@@ -613,7 +779,15 @@ export class City3D {
     }
     // Cutouts and sign cards turn to face you, like paper standees.
     const yaw = Math.atan2(this.camera.position.x - this.controls.target.x, this.camera.position.z - this.controls.target.z);
-    this.me.rotation.y = this.npc.rotation.y = yaw;
+    this.moveCrowd(dt, yaw);
+    this.meRing.position.set(this.me.position.x, 0.6, this.me.position.z);
+    const pulse = 1 + Math.sin(t * 4) * 0.12;
+    this.meRing.scale.set(pulse, pulse, 1);
+    this.meTag.position.set(this.me.position.x, 36 + this.me.position.y, this.me.position.z);
+    const walking = this.path.length > 1 && !!this.done;
+    if (!walking) this.me.rotation.y = yaw; // stand facing the camera
+    animateWalk(this.me, t, walking);
+    this.npc.rotation.y = yaw;
     for (const s of this.signs.children) s.rotation.y = yaw;
     this.npc.position.y = Math.abs(Math.sin(t * 3)) * 0.8;
     this.controls.update();
