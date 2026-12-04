@@ -4,6 +4,7 @@ export type { Look } from './person';
 import { LOOKS } from '../ui/looks';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { addWindows, buildLeisure, hipRoof, type Leisure } from './places';
 
 /** The compact world file made by scripts/osm_to_world.py. Map data © OpenStreetMap contributors (ODbL). */
 export interface World {
@@ -20,6 +21,8 @@ export interface World {
   /** Names to show: tier 0 always, 1 at mid zoom, 2 close up. */
   labels?: { name: string; x: number; z: number; y: number; tier: number; street?: boolean }[];
   graph: { nodes: number[][]; edges: number[][] };
+  /** Golf, playgrounds, courts and fields, tracks, pools (scripts/osm_leisure.py). */
+  leisure?: Leisure[];
 }
 
 export interface Sign {
@@ -212,7 +215,7 @@ export class City3D {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(35, 1, 5, 9000);
   readonly controls: MapControls;
-  private mats: { ground: THREE.MeshLambertMaterial; campus: THREE.MeshLambertMaterial; park: THREE.MeshLambertMaterial; road: THREE.MeshLambertMaterial; water: THREE.MeshLambertMaterial; b: THREE.MeshLambertMaterial[] };
+  private mats: { ground: THREE.MeshLambertMaterial; campus: THREE.MeshLambertMaterial; park: THREE.MeshLambertMaterial; road: THREE.MeshLambertMaterial; water: THREE.MeshLambertMaterial; b: THREE.MeshLambertMaterial[]; roof: THREE.MeshLambertMaterial[] };
   /** You: navy shirt and a red backpack (you're a student, at least at first). */
   private me: THREE.Group = paperPerson({ shirt: '#1d2b44', pants: '#3b4a5e', skin: '#f2d2b4', hair: '#1a1411', backpack: '#c8102e' }, true);
   /** A glowing ring and a YOU tag, so you can always find yourself. */
@@ -254,7 +257,12 @@ export class City3D {
       park: new THREE.MeshLambertMaterial({ map: grain }),
       road: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }),
       water: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }),
-      b: [0, 1, 2, 3].map(() => new THREE.MeshLambertMaterial({ flatShading: true })),
+      b: [0, 1, 2, 3].map(() => {
+        const m = new THREE.MeshLambertMaterial({ flatShading: true });
+        addWindows(m);
+        return m;
+      }),
+      roof: [0, 1].map(() => new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide })),
     };
     this.build();
     this.scene.add(new THREE.HemisphereLight(0xfffaf0, 0xb8a888, 1.6));
@@ -311,6 +319,7 @@ export class City3D {
     flatOnGround(w.campus ?? [], 0.01, this.mats.campus);
     flatOnGround(w.parks, 0.02, this.mats.park, 0.6);
     flatOnGround(w.water, 0.05, this.mats.water);
+    if (w.leisure) this.scene.add(buildLeisure(w.leisure));
 
     const roads = w.roads.map((r) => ribbon(r, r[0]!, 0.12)).filter((g): g is THREE.BufferGeometry => !!g);
     if (roads.length) {
@@ -322,12 +331,26 @@ export class City3D {
     // Buildings: real footprints and heights, four paper tints, creased edges.
     const buckets: THREE.BufferGeometry[][] = [[], [], [], []];
     const edges: THREE.BufferGeometry[] = [];
+    const roofs: THREE.BufferGeometry[][] = [[], []];
     w.buildings.forEach((b, i) => {
       if (b.length < 7) return;
       const g = new THREE.ExtrudeGeometry(shapeOf(b, 1), { depth: b[0]!, bevelEnabled: false });
       g.rotateX(-Math.PI / 2);
       buckets[i % 4]!.push(g);
       edges.push(new THREE.EdgesGeometry(g, 30));
+      // Houses and small low buildings get a pitched roof, so a street of homes reads as homes.
+      const xs = b.filter((_, k) => k % 2 === 1), zs = b.filter((_, k) => k > 0 && k % 2 === 0);
+      const footprint = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
+      if (b[0]! <= 14 && footprint < 600) {
+        const roof = hipRoof(b.slice(1), b[0]!);
+        if (roof) roofs[i % 2]!.push(roof);
+      }
+    });
+    roofs.forEach((gs, i) => {
+      if (!gs.length) return;
+      const m = new THREE.Mesh(mergeGeometries(gs), this.mats.roof[i]!);
+      m.castShadow = m.receiveShadow = true;
+      this.scene.add(m);
     });
     buckets.forEach((gs, i) => {
       if (!gs.length) return;
@@ -365,6 +388,8 @@ export class City3D {
     this.mats.road.color.set(p.road);
     this.mats.water.color.set(p.water);
     this.mats.b.forEach((m, i) => m.color.set(p.b[i]!));
+    // Terracotta and slate roofs; snow on them in winter.
+    this.mats.roof.forEach((m, i) => m.color.set(season % 4 === 1 ? [0xf4f3ef, 0xe9ebec][i]! : [0xc0735a, 0x7d8894][i]!));
     this.scene.background = new THREE.Color(p.sky);
     this.scene.fog = new THREE.Fog(p.sky, 1800, 4200);
   }

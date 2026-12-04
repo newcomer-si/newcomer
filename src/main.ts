@@ -711,7 +711,12 @@ function renderWhere(card: Card): void {
   if (toast) sec.append(el('p', toast, 'toast'));
   toast = '';
   sec.append(heading(late ? 'One thing left today' : 'Where to?'));
-  sec.append(el('p', late ? `It's late. Head to the ❗ at ${place(card.place)}.` : `❗ This season's big moment: ${place(card.place)}. 👤 = someone to meet first.`, 'hint'));
+  // The season's event, named, with one tap to it (or to start it, if you're already there).
+  const ev = el('button', '', 'event-call');
+  ev.append(el('b', '❗'), el('span', `${fill(card.title)} · ${place(card.place)}`), el('em', at === card.place ? 'Start ▶' : 'Go ▶'));
+  ev.onclick = () => chooseTarget(card.place);
+  sec.append(ev);
+  sec.append(el('p', late ? `It's late: the ❗ is all that's left today.` : `This ends the season. 👤 = someone to meet first, if you like.`, 'hint'));
   const grid = el('div', '', 'places');
   (Object.keys(city().places) as Place[]).forEach((p, i) => {
     const isEvent = p === card.place;
