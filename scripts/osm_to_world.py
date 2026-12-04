@@ -36,7 +36,7 @@ def main(src, dst):
         return [c for p in ps for c in p]
 
     world = {"attribution": "Map data © OpenStreetMap contributors (ODbL)", "origin": [lat0, lon0],
-             "buildings": [], "roads": [], "parks": [], "water": [], "rail": [], "stations": []}
+             "buildings": [], "roads": [], "parks": [], "water": [], "rail": [], "stations": [], "campus": []}
     nodes, index, edges = [], {}, set()
 
     def node(p):
@@ -72,6 +72,10 @@ def main(src, dst):
             p = pts(e)
             if len(p) >= 3:
                 world["parks"].append(flat(p))
+        elif t.get("amenity") == "university":
+            p = pts(e)
+            if len(p) >= 3:
+                world["campus"].append(flat(p))
         elif t.get("natural") == "water":
             p = pts(e)
             if len(p) >= 3:
@@ -109,6 +113,26 @@ def labels(els, xz):
     def area(ps):
         return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ps, ps[1:] + ps[:1]))) / 2
 
+    # Campuses and stadiums: always shown, by the name people say ("Georgia Tech").
+    for e in els:
+        t = e.get("tags", {})
+        if not t.get("name") or not (t.get("amenity") == "university" or t.get("leisure") == "stadium"):
+            continue
+        geom = e.get("geometry") or [p for m in e.get("members", []) if m.get("role") in ("outer", "") for p in m.get("geometry", [])]
+        if not geom:
+            continue
+        x, z, ps = centroid(geom)
+        uni = t.get("amenity") == "university"
+        if area(ps) < (40000 if uni else 9000):  # skip tiny "campuses" and school gyms
+            continue
+        # "Georgia Tech" yes; "GSU", "CAU" no: a short name must be words people say.
+        short = t.get("short_name", "")
+        name = short if uni and " " in short else t["name"]
+        if name in seen or any(math.hypot(l["x"] - x, l["z"] - z) < 400 and l.get("campus") == uni for l in out):
+            continue
+        seen.add(name)
+        out.append({"name": name, "x": round(x, 1), "z": round(z, 1), "y": 40, "tier": 0, "campus": uni})
+
     places = []
     for e in els:
         t = e.get("tags", {})
@@ -126,7 +150,7 @@ def labels(els, xz):
         if name in seen:
             continue
         seen.add(name)
-        tier = 0 if len([1 for l in out if l["tier"] == 0]) < 18 else 1 if i < 140 else 2
+        tier = 0 if len([1 for l in out if l["tier"] == 0 and "campus" not in l]) < 18 else 1 if i < 140 else 2
         out.append({"name": name, "x": x, "z": z, "y": y, "tier": tier})
         if len(out) >= 360:
             break

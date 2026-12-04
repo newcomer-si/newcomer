@@ -250,3 +250,6 @@ kbd { font: 800 0.75rem/1 'Plus Jakarta Sans', system-ui, sans-serif; min-width:
 
 .rewind { display: block; margin-top: 8px; padding: 6px 10px; border: 1.5px dashed var(--stamp); border-radius: 999px; background: #fff; color: var(--stamp); font-weight: 800; font-size: 0.8rem; cursor: pointer; }
 .rewind:hover, .rewind:focus-visible { background: #fff1f1; outline: none; }
+
+/* Dragging the map shouldn't select text. */
+body.mode-3d { -webkit-user-select: none; user-select: none; }

@@ -9,6 +9,8 @@ export interface World {
   buildings: number[][]; // [height, x1, z1, x2, z2, ...]
   roads: number[][]; // [width, x1, z1, ...]
   parks: number[][];
+  /** University campuses (e.g. Georgia Tech), tinted on the ground. */
+  campus?: number[][];
   water: number[][];
   rail: number[][];
   stations: { name: string; x: number; z: number }[];
@@ -29,10 +31,10 @@ export interface Sign {
 
 /** Paper colours per season: ground, park, roads, buildings (4 tints), creases. */
 const PAPER = [
-  { ground: 0xe9dcbf, park: 0xdc9a4c, road: 0x9c948a, water: 0x6fa3c6, b: [0xf6ecd9, 0xe0a37c, 0xa9bfa0, 0x9db3c8], sky: 0xf1e2c8 }, // fall
-  { ground: 0xf3f5f6, park: 0xe2eaee, road: 0xa3a9b0, water: 0x7fa8c6, b: [0xfbfbf9, 0xd7c7c0, 0xc5d1cc, 0xb9c8d8], sky: 0xe6edf2 }, // winter
-  { ground: 0xe3edd3, park: 0x9ed283, road: 0xa19c92, water: 0x79bde3, b: [0xfbf1f1, 0xf0b9c4, 0xc4dfae, 0xb3cbe6], sky: 0xf2efe0 }, // spring
-  { ground: 0xd9e7c2, park: 0x7fc266, road: 0x9e978c, water: 0x5fb0e3, b: [0xf8f0e1, 0xe8b48c, 0xb6d39f, 0xa9c4df], sky: 0xedf2e2 }, // summer
+  { ground: 0xe9dcbf, campus: 0xe3cfa8, park: 0xdc9a4c, road: 0x9c948a, water: 0x6fa3c6, b: [0xf6ecd9, 0xe0a37c, 0xa9bfa0, 0x9db3c8], sky: 0xf1e2c8 }, // fall
+  { ground: 0xf3f5f6, campus: 0xe8ecef, park: 0xe2eaee, road: 0xa3a9b0, water: 0x7fa8c6, b: [0xfbfbf9, 0xd7c7c0, 0xc5d1cc, 0xb9c8d8], sky: 0xe6edf2 }, // winter
+  { ground: 0xe3edd3, campus: 0xd9e6c4, park: 0x9ed283, road: 0xa19c92, water: 0x79bde3, b: [0xfbf1f1, 0xf0b9c4, 0xc4dfae, 0xb3cbe6], sky: 0xf2efe0 }, // spring
+  { ground: 0xd9e7c2, campus: 0xcfe0b3, park: 0x7fc266, road: 0x9e978c, water: 0x5fb0e3, b: [0xf8f0e1, 0xe8b48c, 0xb6d39f, 0xa9c4df], sky: 0xedf2e2 }, // summer
 ];
 
 /** A soft paper grain, drawn once. */
@@ -216,7 +218,7 @@ export class City3D {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(35, 1, 5, 9000);
   readonly controls: MapControls;
-  private mats: { ground: THREE.MeshLambertMaterial; park: THREE.MeshLambertMaterial; road: THREE.MeshLambertMaterial; water: THREE.MeshLambertMaterial; b: THREE.MeshLambertMaterial[] };
+  private mats: { ground: THREE.MeshLambertMaterial; campus: THREE.MeshLambertMaterial; park: THREE.MeshLambertMaterial; road: THREE.MeshLambertMaterial; water: THREE.MeshLambertMaterial; b: THREE.MeshLambertMaterial[] };
   private me = cutout('#1d2b44', '#2a1d14');
   private npc = cutout('#c8102e', '#3a2a1a');
   private signs = new THREE.Group();
@@ -243,6 +245,7 @@ export class City3D {
     grain.repeat.set(60, 60);
     this.mats = {
       ground: new THREE.MeshLambertMaterial({ map: grain }),
+      campus: new THREE.MeshLambertMaterial({ map: grain }),
       park: new THREE.MeshLambertMaterial({ map: grain }),
       road: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }),
       water: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }),
@@ -294,6 +297,7 @@ export class City3D {
       m.receiveShadow = true;
       this.scene.add(m);
     };
+    flatOnGround(w.campus ?? [], 0.01, this.mats.campus);
     flatOnGround(w.parks, 0.02, this.mats.park, 0.6);
     flatOnGround(w.water, 0.05, this.mats.water);
 
@@ -345,6 +349,7 @@ export class City3D {
   setSeason(season: number): void {
     const p = PAPER[season % 4]!;
     this.mats.ground.color.set(p.ground);
+    this.mats.campus.color.set(p.campus);
     this.mats.park.color.set(p.park);
     this.mats.road.color.set(p.road);
     this.mats.water.color.set(p.water);
@@ -563,7 +568,6 @@ export class City3D {
    */
   private updateTags(): void {
     const dist = this.camera.position.distanceTo(this.controls.target);
-    const grow = Math.min(4, Math.max(0.7, dist / 800));
     const tx = this.controls.target.x, tz = this.controls.target.z;
     const r = this.renderer.domElement.getBoundingClientRect();
     const taken: [number, number, number, number][] = [];
@@ -572,7 +576,9 @@ export class City3D {
       const p = t.sprite.position;
       const near = Math.hypot(p.x - tx, p.z - tz);
       let show = t.tier === 0 ? true : t.tier === 1 ? dist < 1700 && near < 1900 : dist < 900 && near < 750;
-      const h = t.base * (t.tier === 0 ? grow : Math.min(grow, 1.6));
+      // Sized by its own distance, so a tag reads about the same on screen near or far.
+      const own = Math.min(t.tier === 0 ? 2.5 : 1.6, Math.max(0.6, this.camera.position.distanceTo(p) / 800));
+      const h = t.base * own;
       if (show) {
         // Rough screen box: project the anchor and the tag's size.
         v.copy(p).project(this.camera);
