@@ -18,8 +18,11 @@ import {
   when,
 } from './engine/engine';
 import { BARS, SEASONS, type Background, type Bar, type Card, type Degree, type Fact, type GameState, type Offer, type Place, type Reveal } from './engine/types';
-import { H, PLACE_EMOJI, W, aim, cityWorld, fit, usWorld, type Thread } from './ui/maps';
-import { clear, load, save } from './ui/save';
+import { H, PLACE_EMOJI, W, aim, cityWorld, fit, toWorld, usWorld, type Thread } from './ui/maps';
+import { activitiesAt, doActivity, doMoment, lockAt, momentAt, tripsTo, type Activity, type Mode, type Moment } from './engine/day';
+import { clear, clearSnaps, load, loadSnaps, save, saveSnaps } from './ui/save';
+import type { City3D, World } from './three/city3d';
+import { HAIRS, LOOKS, loadMe, PACKS, saveMe, SHIRTS, SKINS, toLook } from './ui/looks';
 
 const app = document.getElementById('app')!;
 const hud = document.getElementById('hud')!;
@@ -27,8 +30,14 @@ const world = document.getElementById('world')!;
 const announce = document.getElementById('announce')!;
 
 let state: GameState = load() ?? fresh();
+// Dev shortcut: #atl3d drops you into a master's in Atlanta (used to screenshot the 3D city).
+if (location.hash === '#atl3d') state = acceptOffer(content, chooseDegree({ ...fresh(), background: 'middle' }, 'ms'), 'ms-atlanta');
 /** UI-only state: offer-phase sub-screen, highlighted offer, result showing, the state before the last choice. */
-let offerStep: 'background' | 'degree' | 'offers' = state.degree ? 'offers' : 'background';
+let offerStep: 'start' | 'pick-family' | 'background' | 'degree' | 'offers' = state.degree ? 'offers' : 'start';
+/** Snapshots for rewind ("go back and choose differently"), saved before every season's choice. */
+let snaps = loadSnaps();
+/** A note shown once after you rewind. */
+let rewound = '';
 let selectedOffer: string | null = null;
 let showingResult = false;
 let before: GameState | null = null;
@@ -120,26 +129,50 @@ function show(sec: HTMLElement, focus?: HTMLElement | null): void {
     if (state.phase === 'ended' || confirm('Start over with a new family and new offers?')) newRun();
   };
   foot.append(restart);
+  const credits = document.getElementById('credits')!;
+  if (use3d()) {
+    // In the city, text floats as speech; the fine print lives in a corner, with the map credit.
+    if (!sec.classList.contains('where')) sec.classList.add('float');
+    const osm = el('a', 'Map © OpenStreetMap contributors');
+    osm.href = 'https://www.openstreetmap.org/copyright';
+    osm.target = '_blank';
+    credits.replaceChildren(...foot.childNodes, ' · ', osm);
+    credits.hidden = false;
+    app.replaceChildren(sec);
+    placeBubble();
+    (focus ?? sec.querySelector('h1'))?.focus({ preventScroll: true });
+    return;
+  }
+  credits.hidden = true;
   sec.append(foot);
   app.replaceChildren(sec);
+  placeBubble();
   (focus ?? sec.querySelector('h1'))?.focus({ preventScroll: true });
 }
+
+/** The player's own zoom on top of each scene's framing; kept between seasons. */
+let userZoom = 1;
 
 function setWorld(map: SVGSVGElement, x: number, y: number, zoom: number, focusY: number): void {
   world.replaceChildren(map);
   camera = [x, y, zoom, focusY];
-  aim(world, x, y, zoom, focusY);
+  document.body.classList.add('can-zoom');
+  reframe();
 }
 
 /** Show the whole map in the space between the HUD and the sheet. Call after show(). */
 function fitWorld(map?: SVGSVGElement): void {
   if (map) world.replaceChildren(map);
   camera = 'fit';
+  document.body.classList.remove('can-zoom');
   reframe();
 }
 
 function reframe(): void {
-  if (camera !== 'fit') return aim(world, ...camera);
+  if (camera !== 'fit') {
+    const [x, y, zoom, focusY] = camera;
+    return aim(world, x, y, Math.max(1, zoom * userZoom), focusY);
+  }
   const top = hud.getBoundingClientRect().bottom + 8;
   const bottom = (app.firstElementChild?.getBoundingClientRect().top ?? window.innerHeight) - 8;
   fit(world, top, bottom);
@@ -152,18 +185,21 @@ function render(): void {
   save(state);
   if (state.phase === 'offer') {
     renderOfferHud();
+    if (offerStep === 'start') return renderStart();
+    if (offerStep === 'pick-family') return renderPickFamily();
     return offerStep === 'background' ? renderBackground() : offerStep === 'degree' ? renderDegree() : renderOffers();
   }
   if (state.phase === 'ended') return renderEnding();
   renderHud();
-  if (showingResult && state.last) return renderResult();
-  renderCard(currentCard(content, state));
+  renderLife();
 }
 
 function newRun(): void {
   clear();
+  clearSnaps();
+  snaps = {};
   state = fresh();
-  offerStep = 'background';
+  offerStep = 'start';
   selectedOffer = null;
   showingResult = false;
   before = null;
@@ -181,6 +217,51 @@ function renderOfferHud(): void {
 
 function usOnly(): SVGSVGElement {
   return usWorld([], null, () => {});
+}
+
+/** Two ways in: a life you didn't live, or the one you did. */
+function renderStart(): void {
+  setWeather(null);
+  world.replaceChildren(usOnly());
+  const sec = sheet();
+  sec.append(el('p', 'Ten years, one offer letter at a time', 'kicker'), heading('Whose life?'));
+  const grid = el('div', '', 'degrees');
+  const opt = (emoji: string, name: string, blurb: string, go: () => void, key: number) => {
+    const b = el('button', '', 'degree');
+    b.append(el('kbd', String(key)), el('span', emoji, 'big-emoji'), el('strong', name), el('small', blurb));
+    b.onclick = go;
+    keys[key - 1] = go;
+    grid.append(b);
+  };
+  opt('🎲', 'Live a life I didn’t', 'Your family is drawn at random: maybe richer than yours, maybe tighter.', () => ((offerStep = 'background'), render()), 1);
+  opt('🪞', 'Relive mine', 'Pick your own family, degree, and city. Then see what one different choice would have changed.', () => ((offerStep = 'pick-family'), render()), 2);
+  sec.append(grid);
+  show(sec);
+  fitWorld();
+}
+
+function renderPickFamily(): void {
+  setWeather(null);
+  world.replaceChildren(usOnly());
+  const sec = sheet();
+  sec.append(el('p', 'Relive mine', 'kicker'), heading('Your family, as it was'));
+  const grid = el('div', '', 'degrees');
+  (['rich', 'middle', 'poor'] as Background[]).forEach((id, i) => {
+    const pick = () => {
+      state = { ...state, background: id, money: bg(id).startMoney };
+      drawn = true;
+      offerStep = 'degree';
+      render();
+    };
+    const b = el('button', '', 'degree');
+    b.append(el('kbd', String(i + 1)), el('span', BG_EMOJI[id], 'big-emoji'), el('strong', bg(id).label), el('small', bg(id).text));
+    b.onclick = pick;
+    keys[i] = pick;
+    grid.append(b);
+  });
+  sec.append(grid);
+  show(sec);
+  fitWorld();
 }
 
 function renderBackground(): void {
@@ -224,6 +305,8 @@ function renderBackground(): void {
 function renderDegree(): void {
   world.replaceChildren(usOnly());
   const sec = sheet();
+  if (rewound) sec.append(el('p', `↺ ${rewound}`, 'toast'));
+  rewound = '';
   sec.append(el('p', 'Your offers depend on it', 'kicker'), heading('Which degree?'));
   const grid = el('div', '', 'degrees');
   (['ba', 'ms', 'phd'] as Degree[]).forEach((d, i) => {
@@ -284,6 +367,8 @@ function renderOffers(): void {
 }
 
 function accept(id: string): void {
+  snaps = { offer: { ...state, degree: null } };
+  saveSnaps(snaps);
   state = acceptOffer(content, state, id);
   render();
   announce.textContent = `You accepted. Off to ${city().name}.`;
@@ -306,8 +391,16 @@ function renderHud(): void {
     m.append(el('span', BAR_EMOJI[b]), el('span', b, 'meter-label'), track);
     bars.append(m);
   }
+  const me = loadMe();
+  const you = el('button', '', 'pill you-btn');
+  const dot = el('i');
+  dot.style.background = SHIRTS[me.shirt]!;
+  you.append(dot, el('span', me.name || 'You'), el('span', '✎', 'edit'));
+  you.title = 'Change how you look';
+  you.onclick = openLook;
   hud.replaceChildren(
     pill('Newcomer', 'brand'),
+    you,
     pill(`🛂 ${state.visa.type}${left === Infinity ? ' · no deadline' : ` · ${left * 3} mo`}`, left <= 2 ? 'urgent' : ''),
     pill(`📅 Year ${Math.floor(state.turn / 4) + 1} · ${SEASONS[state.turn % 4]}`),
     pill(`💵 ${money(state.money)}`, state.money < 0 ? 'urgent' : ''),
@@ -335,23 +428,427 @@ function setWeather(season: number | null): void {
   }
 }
 
-function focusPlace(place: Place, threads: Thread[] = [], season = state.turn): void {
-  const p = city().places[place];
-  setWeather(season);
-  setWorld(cityWorld(city(), place, season, [], threads), p.x * 10, p.y * 10, narrow() ? 1.35 : 1.15, narrow() ? 0.26 : 0.36);
+/** Dress up: shirt, skin, hair, backpack and the name others see. Changes show on you right away. */
+function openLook(): void {
+  document.getElementById('looks')?.remove();
+  const me = loadMe();
+  const box = el('div', '', 'looks-panel');
+  box.id = 'looks';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', 'Change how you look');
+  const apply = () => {
+    saveMe(me);
+    city3d?.setMeLook(toLook(me));
+    renderHud();
+  };
+  const name = el('input');
+  name.value = me.name;
+  name.maxLength = 16;
+  name.placeholder = 'Your name';
+  name.setAttribute('aria-label', 'Your name, shown to other players');
+  name.oninput = () => {
+    me.name = name.value.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 16);
+    apply();
+  };
+  const row = (label: string, list: string[], key: 'shirt' | 'skin' | 'hair' | 'pack') => {
+    const r = el('div', '', 'swatches');
+    r.append(el('span', label));
+    list.forEach((c, i) => {
+      const b = el('button', c ? '' : '✕', `swatch${me[key] === i ? ' on' : ''}`);
+      if (c) b.style.background = c;
+      b.setAttribute('aria-label', c ? `${label} ${i + 1}` : `No ${label.toLowerCase()}`);
+      b.onclick = () => {
+        me[key] = i;
+        r.querySelectorAll('.swatch').forEach((x, j) => x.classList.toggle('on', j === i));
+        apply();
+      };
+      r.append(b);
+    });
+    return r;
+  };
+  box.append(heading('How you look'), name, row('Shirt', SHIRTS, 'shirt'), row('Skin', SKINS, 'skin'), row('Hair', HAIRS, 'hair'), row('Backpack', PACKS, 'pack'));
+  box.append(button('Done', () => box.remove(), undefined, 'cta'));
+  document.body.append(box);
 }
 
-function renderCard(card: Card): void {
+// ---------- The 3D paper city (Atlanta, from real map data) ----------
+
+let city3d: City3D | null = null;
+let world3d: World | null = null;
+let loading3d = false;
+/** Where the current speech bubble points, in world meters (y = height above ground). */
+let anchor: { x: number; y: number; z: number } | null = null;
+
+const webgl = (() => {
+  try {
+    return !!document.createElement('canvas').getContext('webgl2');
+  } catch {
+    return false;
+  }
+})();
+const use3d = () => state.phase === 'life' && !!city().world && webgl && !!world3d;
+
+/** Load the real-map city in the background; the 2D map shows until it's ready. */
+function load3d(): void {
+  if (loading3d || world3d || !city().world || !webgl) return;
+  loading3d = true;
+  Promise.all([import('../content/world/atlanta.json'), import('./three/city3d'), import('./net/presence')]).then(([w, mod, net]) => {
+    world3d = w.default as unknown as World;
+    const host = document.getElementById('stage3d')!;
+    city3d = new mod.City3D(host, world3d);
+    city3d.onSign = (id) => chooseTarget(id as Place);
+    city3d.onFrame = placeBubble;
+    city3d.setMeLook(toLook(loadMe()));
+    net.joinCity(city().world!, city3d);
+    render();
+  });
+}
+
+/** A place's real position in the 3D city. */
+function xz(p: Place): { x: number; z: number } {
+  const [lat0, lon0] = world3d!.origin;
+  const [lat, lon] = city().places[p].geo!;
+  return { x: (lon - lon0) * Math.cos((lat0 * Math.PI) / 180) * 111320, z: (lat0 - lat) * 110540 };
+}
+
+function placeBubble(): void {
+  const b = app.firstElementChild as HTMLElement | null;
+  if (!b || !city3d || !anchor || !b.classList.contains('float')) return;
+  const p = city3d.project(anchor.x, anchor.y, anchor.z);
+  const w = b.offsetWidth, h = b.offsetHeight;
+  const x = Math.min(window.innerWidth - w - 8, Math.max(8, p.x - w / 2));
+  const top = (document.getElementById('hud')?.getBoundingClientRect().bottom ?? 90) + 8;
+  const y = Math.min(window.innerHeight - h - 28, Math.max(top, p.y - h - 14));
+  b.style.transform = `translate(${x}px, ${y}px)`;
+}
+
+function scene3d(p: Place, event: Place | null): void {
+  const c = city3d!;
+  document.body.classList.add('mode-3d');
+  c.setSeason(state.turn % 4);
+  c.setTimeOfDay(Math.min(trips, 2));
+  c.setSigns((Object.keys(city().places) as Place[]).map((id, i) => ({ id, label: place(id), emoji: PLACE_EMOJI[id], ...xz(id), event: id === event, key: i + 1 })));
+  if (event) c.showNpc(xz(event).x, xz(event).z);
+  else c.showNpc(0, 0, false);
+  if (stage2 !== 'moving') c.placeMe(xz(at).x, xz(at).z);
+  if (holdCamera) holdCamera = false;
+  else c.focus(xz(p).x, xz(p).z);
+  anchor = { ...xz(p), y: 115 };
+}
+
+/** After a search landing, leave the camera where it landed on the next redraw. */
+let holdCamera = false;
+
+// ---------- Search: type a real name, fly there, land ----------
+
+type Hit = { name: string; x: number; z: number; kind: string; place?: Place };
+
+function searchHits(q: string): Hit[] {
+  if (!city3d || !q.trim()) return [];
+  const needle = q.trim().toLowerCase();
+  const mine: Hit[] = (Object.keys(city().places) as Place[]).map((p) => ({ name: city().places[p].name.replace(' · ', ': '), ...xz(p), kind: 'yours', place: p }));
+  const all = [...mine, ...city3d.searchIndex()];
+  const rank = (h: Hit) => (h.name.toLowerCase().startsWith(needle) ? 0 : 1) + (h.kind === 'yours' ? -2 : h.kind === 'landmark' ? 0 : h.kind === 'station' ? 0.5 : 1) + h.name.length / 200;
+  const seen = new Set<string>();
+  return all
+    .filter((h) => h.name.toLowerCase().includes(needle) && !seen.has(h.name) && seen.add(h.name))
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, 7);
+}
+
+function landOn(h: Hit): void {
+  const input = document.getElementById('search-input') as HTMLInputElement;
+  input.value = '';
+  input.blur();
+  document.getElementById('search-results')!.replaceChildren();
+  const note = document.getElementById('search-note')!;
+  city3d!.flyTo(h.x, h.z).then(() => {
+    if (h.place && stage2 === 'free' && !showingResult) {
+      holdCamera = true;
+      chooseTarget(h.place);
+      return;
+    }
+    note.textContent = h.place ? `📍 ${h.name}` : `📍 ${h.name}. Your places are the signposts; tap one to go there.`;
+    note.hidden = false;
+    setTimeout(() => (note.hidden = true), 5000);
+  });
+}
+
+function setupSearch(): void {
+  const input = document.getElementById('search-input') as HTMLInputElement;
+  const list = document.getElementById('search-results')!;
+  let hits: Hit[] = [];
+  input.addEventListener('input', () => {
+    hits = searchHits(input.value);
+    list.replaceChildren(
+      ...hits.map((h) => {
+        const li = el('li');
+        const b = el('button', '', 'hit');
+        b.append(el('span', h.kind === 'yours' ? PLACE_EMOJI[h.place!] : h.kind === 'station' ? '🚇' : h.kind === 'street' ? '🛣️' : '📍'), el('span', h.name), el('small', h.kind === 'yours' ? 'your place' : h.kind));
+        b.onclick = () => landOn(h);
+        li.append(b);
+        return li;
+      }),
+    );
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && hits[0]) landOn(hits[0]);
+    if (e.key === 'Escape') {
+      input.value = '';
+      list.replaceChildren();
+      input.blur();
+    }
+  });
+}
+setupSearch();
+
+/** UI-only day state: where you stand, how many trips you've made, what the sheet is showing. */
+let at: Place = 'home';
+let trips = 0;
+let dayTurn = -1;
+let target: Place | null = null;
+let stage2: 'free' | 'pick' | 'moving' | 'arrived' = 'free';
+let toast = '';
+/** Places where you've already met someone today (one moment per place per day). */
+let metToday = new Set<Place>();
+let momentDone: { text: string; fx: string } | null = null;
+const TIME = ['🌅 Morning', '☀️ Afternoon', '🌙 Evening'];
+
+function place(p: Place): string {
+  return city().places[p].name.split(' · ')[1] ?? city().places[p].name;
+}
+
+function focusPlace(p: Place, threads: Thread[] = [], season = state.turn, event: Place | null = null, wide = false): void {
+  load3d();
+  if (use3d()) return scene3d(p, event ?? (showingResult ? null : currentCard(content, state).place));
+  document.body.classList.remove('mode-3d');
+  const c = city().places[p];
+  setWeather(season);
+  // Wider while you're choosing where to go, closer for a scene.
+  setWorld(cityWorld(city(), p, season, [], threads, event), c.x * 10, c.y * 10, narrow() ? (wide ? 1.05 : 1.35) : wide ? 1 : 1.15, narrow() ? 0.26 : 0.36);
+  placeMe(p, 0);
+}
+
+/** You, on the map. Moves along the streets: across first, then up or down. */
+function placeMe(p: Place, seconds: number, emoji = '🧑'): void {
+  let me = document.getElementById('me');
+  if (!me) {
+    me = el('div', '', 'me');
+    me.id = 'me';
+  }
+  if (me.parentElement !== world) world.append(me);
+  me.textContent = emoji;
+  const c = city().places[p];
+  const half = seconds / 2;
+  me.style.transition = seconds ? `left ${half}s ease-in-out, top ${half}s ease-in-out ${half}s` : 'none';
+  me.style.left = `${c.x * 10}px`;
+  me.style.top = `${c.y * 10}px`;
+}
+
+function startDay(): void {
+  if (dayTurn === state.turn) return;
+  dayTurn = state.turn;
+  // You've just landed in year 1; every other season starts at home.
+  at = state.turn === 0 ? 'airport' : 'home';
+  trips = 0;
+  target = null;
+  stage2 = 'free';
+  metToday = new Set();
+  // Year 1: step off the plane straight into the landing.
+  if (state.turn === 0 && currentCard(content, state).place === at) stage2 = 'arrived';
+}
+
+/** The arrival animation plays once per life, on the first day in a 3D city. */
+let introFor = -1;
+
+function renderLife(): void {
+  startDay();
+  if (use3d() && state.turn === 0 && stage2 === 'free' && introFor !== state.seed && !localStorage.getItem(`newcomer.intro.${state.seed}`)) {
+    introFor = state.seed;
+    document.body.classList.add('mode-3d');
+    app.replaceChildren();
+    hud.style.visibility = 'hidden';
+    document.body.classList.add('intro');
+    city3d!.setSeason(0);
+    city3d!.setSigns([]);
+    city3d!.intro(xz('airport').x, xz('airport').z).then(() => {
+      localStorage.setItem(`newcomer.intro.${state.seed}`, '1');
+      hud.style.visibility = '';
+      document.body.classList.remove('intro');
+      render();
+    });
+    return;
+  }
+  const card = currentCard(content, state);
+  document.body.dataset.tod = String(Math.min(trips, 2));
+  if (showingResult && state.last) return renderResult();
+  if (stage2 === 'arrived' && at === card.place) return renderEvent(card);
+  focusPlace(stage2 === 'pick' && target ? target : at, [], state.turn, card.place, stage2 === 'free');
+  if (stage2 === 'pick' && target) return renderTrip(target, card);
+  if (stage2 === 'arrived') return renderPlace(card);
+  renderWhere(card);
+}
+
+/** "Where to?" The map is the menu; the buttons are the same places for keyboard and screen readers. */
+function renderWhere(card: Card): void {
+  const sec = sheet('bubble where');
+  const late = trips >= 3;
+  sec.append(el('p', `${TIME[Math.min(trips, 2)]} · ${SEASONS[state.turn % 4]}, year ${Math.floor(state.turn / 4) + 1}`, 'kicker'));
+  if (toast) sec.append(el('p', toast, 'toast'));
+  toast = '';
+  sec.append(heading(late ? 'One thing left today' : 'Where to?'));
+  sec.append(el('p', late ? `It's late. Head to the ❗ at ${place(card.place)}.` : `❗ This season's big moment: ${place(card.place)}. 👤 = someone to meet first.`, 'hint'));
+  const grid = el('div', '', 'places');
+  (Object.keys(city().places) as Place[]).forEach((p, i) => {
+    const isEvent = p === card.place;
+    const b = el('button', '', `place-btn${isEvent ? ' event' : ''}${p === at ? ' here' : ''}`);
+    const meet = !isEvent && !metToday.has(p) && !!momentAt(content, state, p);
+    b.append(el('span', PLACE_EMOJI[p]), el('span', place(p)), ...(isEvent ? [el('b', '!')] : meet ? [el('b', '👤', 'meet')] : []));
+    const go = () => chooseTarget(p);
+    b.disabled = late && !isEvent;
+    b.onclick = go;
+    if (!b.disabled) keys[i] = go;
+    grid.append(b);
+  });
+  sec.append(grid);
+  show(sec);
+}
+
+function chooseTarget(p: Place): void {
+  if (stage2 !== 'free') return;
+  const card = currentCard(content, state);
+  if (trips >= 3 && p !== card.place) return;
+  if (p === at) {
+    stage2 = 'arrived';
+    return render();
+  }
+  target = p;
+  stage2 = 'pick';
+  render();
+}
+
+function renderTrip(to: Place, card: Card): void {
+  const sec = sheet('bubble');
+  sec.append(el('p', `${PLACE_EMOJI[to]} ${city().places[to].name}${to === card.place ? ' · ❗' : ''}`, 'kicker'), heading(`Go to ${place(to)}`));
+  const row = el('div', '', 'trips');
+  tripsTo(content, state).forEach((t, i) => {
+    const b = button(t.ok ? `${t.label}${t.cost ? ` · $${t.cost}` : ' · free'}` : `${t.label} · ${t.why}`, () => travel(to, t.mode, t.cost, t.seconds), t.ok ? i + 1 : undefined, 'choice trip');
+    b.disabled = !t.ok;
+    row.append(b);
+  });
+  sec.append(row, button('Back', () => ((stage2 = 'free'), (target = null), render()), 4, 'choice ghost'));
+  show(sec);
+}
+
+function travel(to: Place, mode: Mode, cost: number, seconds: number): void {
+  stage2 = 'moving';
+  app.replaceChildren();
+  state = { ...state, money: state.money - cost };
+  renderHud();
+  const quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const s = quick ? 0 : seconds;
+  if (use3d()) {
+    city3d!.travel(xz(to).x, xz(to).z, quick ? 0.3 : seconds * 1.6).then(() => {
+      at = to;
+      target = null;
+      stage2 = 'arrived';
+      render();
+    });
+    return;
+  }
+  setWorld(cityWorld(city(), to, state.turn, [], [], currentCard(content, state).place), city().places[to].x * 10, city().places[to].y * 10, narrow() ? 1.35 : 1.15, narrow() ? 0.26 : 0.36);
+  placeMe(at, 0, { walk: '🚶', transit: '🚇', car: '🚗' }[mode]);
+  requestAnimationFrame(() => requestAnimationFrame(() => placeMe(to, s, { walk: '🚶', transit: '🚇', car: '🚗' }[mode])));
+  setTimeout(() => {
+    at = to;
+    target = null;
+    stage2 = 'arrived';
+    render();
+  }, s * 1000 + 150);
+}
+
+const fxText = (fx: Activity['effects']) =>
+  Object.entries(fx).filter(([, v]) => v).map(([k, v]) => (k === 'money' ? `${v! > 0 ? '+' : '−'}$${Math.abs(v!)}` : `${BAR_EMOJI[k as Bar]}${v! > 0 ? '▲' : '▼'}`)).join(' ');
+
+/** Someone is here and asks you something. Answering uses up one of the day's trips. */
+function renderMoment(m: Moment): void {
+  if (use3d()) {
+    city3d!.showGuest(xz(at).x, xz(at).z, m.who ? LOOKS[m.who.look % LOOKS.length]! : null);
+    anchor = { x: xz(at).x + 22, y: 46, z: xz(at).z + 12 };
+  }
+  const sec = sheet('bubble speech moment');
+  sec.append(el('p', m.who ? `👤 ${m.who.name} · ${fill(m.who.role)}` : `${PLACE_EMOJI[at]} ${place(at)}`, 'kicker'));
+  const why = m.because ? state.flags[m.because] : undefined;
+  if (why) sec.append(el('p', `↺ ${when(why.turn)}: you chose “${why.label}”. It mattered.`, 'because'));
+  sec.append(el('p', fill(m.text), 'body'));
+  m.choices.forEach((ch, i) => {
+    sec.append(button(fill(ch.label), () => {
+      state = doMoment(state, m, i);
+      trips++;
+      metToday.add(at);
+      momentDone = { text: fill(ch.result), fx: fxText(ch.effects) };
+      save(state);
+      render();
+    }, i + 1));
+  });
+  show(sec);
+}
+
+function renderMomentDone(): void {
+  const sec = sheet('bubble speech moment');
+  sec.append(el('p', momentDone!.text, 'result'));
+  if (momentDone!.fx) sec.append(el('p', momentDone!.fx, 'fx'));
+  sec.append(button('Continue ▶', () => {
+    momentDone = null;
+    city3d?.showGuest(0, 0, null);
+    stage2 = 'free';
+    render();
+  }, 1, 'cta'));
+  show(sec);
+}
+
+/** You're somewhere that isn't today's event: maybe someone to meet, else a lock (visa rules) and a couple of things to do. */
+function renderPlace(card: Card): void {
+  if (momentDone) return renderMomentDone();
+  const m = metToday.has(at) ? null : momentAt(content, state, at);
+  if (m) return renderMoment(m);
+  const sec = sheet('bubble');
+  sec.append(el('p', `${PLACE_EMOJI[at]} ${city().places[at].name}`, 'kicker'), heading(place(at)));
+  const lock = lockAt(content, state, at);
+  if (lock) {
+    sec.append(el('p', lock.text, 'lock'));
+    if (lock.fact) sec.append(factBox(lock.fact));
+  }
+  const acts = activitiesAt(content, state, at);
+  acts.forEach((a, i) => {
+    sec.append(button(`${a.emoji} ${a.label}`, () => {
+      state = doActivity(state, a, 0);
+      trips++;
+      toast = `${a.emoji} ${a.result} ${fxText(a.effects)}`;
+      stage2 = 'free';
+      render();
+    }, i + 1));
+  });
+  sec.append(button(`Leave${card.place !== at ? '' : ''}`, () => ((stage2 = 'free'), render()), acts.length + 1, 'choice ghost'));
+  show(sec);
+}
+
+/** The season's event, as a speech bubble where it happens. Answering it ends the season. */
+function renderEvent(card: Card): void {
   const rv = revealFor(state, card);
   focusPlace(card.place, rv ? [{ from: rv.fromPlace, to: rv.atPlace }] : []);
-  const sec = sheet();
+  if (use3d()) anchor = { x: xz(card.place).x + 22, y: 46, z: xz(card.place).z + 12 };
+  const sec = sheet('bubble speech');
+  if (rewound) sec.append(el('p', `↺ ${rewound}`, 'toast'));
+  rewound = '';
   sec.append(el('p', `${PLACE_EMOJI[card.place]} ${city().places[card.place].name}`, 'kicker'), heading(fill(card.title)));
-  const r = revealFor(state, card);
-  if (r) sec.append(revealBox(r));
+  if (rv) sec.append(revealBox(rv));
   sec.append(el('p', fill(card.text), 'body'));
   choicesFor(content, state, card).forEach(({ choice, index }, i) => {
     sec.append(button(fill(choice.label), () => {
       before = state;
+      snaps[String(state.turn)] = state;
+      saveSnaps(snaps);
       state = step(content, state, card, index);
       showingResult = true;
       render();
@@ -381,15 +878,39 @@ function renderResult(): void {
   const last = state.last!;
   const card = content.cards.find((c) => c.id === last.cardId)!;
   focusPlace(card.place, last.reveals.map((r) => ({ from: r.fromPlace ?? null, to: r.atPlace ?? card.place })), state.turn - 1);
-  const sec = sheet();
-  sec.append(el('p', `You chose: ${last.choice}`, 'kicker'), heading(fill(card.title)));
-  const d = deltas();
-  if (d) sec.append(d);
+  if (use3d()) anchor = { x: xz(card.place).x + 22, y: 46, z: xz(card.place).z + 12 };
+  const sec = sheet('bubble speech');
+  sec.append(el('p', `You chose: ${last.choice}`, 'kicker'));
   for (const r of last.reveals.filter((x) => x.flag !== card.reveal?.flag)) sec.append(revealBox(r));
   sec.append(el('p', fill(last.text), 'result'));
+  const d = deltas();
+  if (d) sec.append(d);
   if (last.fact) sec.append(factBox(last.fact));
-  sec.append(button('Continue', () => ((showingResult = false), render()), 1, 'cta'));
+  sec.append(button(`Next: ${SEASONS[state.turn % 4]} ▶`, () => ((showingResult = false), render()), 1, 'cta'));
   show(sec);
+}
+
+/** Go back to a saved moment. Everything before it stays; everything after is unwritten again. */
+function rewind(snap: GameState, toOffer: boolean, turn: number): void {
+  for (const k of Object.keys(snaps)) if (k !== 'offer' && (toOffer || Number(k) > turn)) delete snaps[k];
+  saveSnaps(snaps);
+  state = snap;
+  showingResult = false;
+  before = null;
+  dayTurn = -1;
+  if (toOffer) {
+    drawn = true;
+    offerStep = 'degree';
+    selectedOffer = null;
+    rewound = 'Back to your offer letters. Same family. Everything after this is unwritten.';
+  } else {
+    // Stand where the choice happened, ready to choose again.
+    startDay();
+    at = currentCard(content, state).place;
+    stage2 = 'arrived';
+    rewound = `Back to ${when(turn)}. Everything before this is the same; everything after is unwritten.`;
+  }
+  render();
 }
 
 // ---------- Ending + recap ----------
@@ -420,6 +941,13 @@ function renderEnding(): void {
   for (const it of rc.items) {
     const li = el('li');
     li.append(el('span', when(it.fromTurn), 'when'), el('strong', `“${it.label}”`), el('span', it.atTurn === null ? it.text : `→ ${when(it.atTurn)}: ${it.text}`, 'then'));
+    // The chance to make a difference: go back to that exact moment and choose again.
+    const snap = it.fromOffer ? snaps.offer : snaps[String(it.fromTurn)];
+    if (snap) {
+      const back = el('button', it.fromOffer ? '↺ Go back to your offer letters and choose differently' : `↺ Go back to ${when(it.fromTurn)} and choose differently`, 'rewind');
+      back.onclick = () => rewind(snap, it.fromOffer, it.fromTurn);
+      li.append(back);
+    }
     list.append(li);
   }
   if (rc.items.length === 0) list.append(el('li', 'None of your hidden choices came up this time. Different choices, different life.'));
@@ -437,6 +965,7 @@ function renderEnding(): void {
 
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return; // typing in search
   const n = e.key === 'Enter' && keys.filter(Boolean).length === 1 && document.activeElement?.tagName !== 'BUTTON' ? keys.findIndex(Boolean) + 1 : Number(e.key);
   if (n >= 1 && n <= keys.length && keys[n - 1]) {
     e.preventDefault();
@@ -444,5 +973,70 @@ document.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('resize', reframe);
+
+// ---------- Look around: drag to pan, pinch / scroll / buttons to zoom ----------
+
+const stage = document.getElementById('stage')!;
+const pointers = new Map<number, { x: number; y: number }>();
+let pinchFrom = 0;
+
+function zoomBy(f: number): void {
+  if (camera === 'fit') return;
+  userZoom = Math.min(3, Math.max(1 / camera[2], userZoom * f));
+  reframe();
+}
+
+function panBy(dx: number, dy: number): void {
+  if (camera === 'fit') return;
+  const s = Math.max(window.innerWidth / W, window.innerHeight / H) * Math.max(1, camera[2] * userZoom);
+  camera[0] = Math.min(W, Math.max(0, camera[0] - dx / s));
+  camera[1] = Math.min(H, Math.max(0, camera[1] - dy / s));
+  reframe();
+}
+
+stage.addEventListener('pointerdown', (e) => {
+  if (camera === 'fit') return; // the US map: let taps reach the offer pins
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  stage.setPointerCapture(e.pointerId);
+  world.classList.add('dragging');
+});
+stage.addEventListener('pointermove', (e) => {
+  const prev = pointers.get(e.pointerId);
+  if (!prev) return;
+  const now = { x: e.clientX, y: e.clientY };
+  pointers.set(e.pointerId, now);
+  if (pointers.size === 1) return panBy(now.x - prev.x, now.y - prev.y);
+  const [a, b] = [...pointers.values()];
+  const d = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+  if (pinchFrom) zoomBy(d / pinchFrom);
+  pinchFrom = d;
+});
+let downAt: { x: number; y: number } | null = null;
+stage.addEventListener('pointerdown', (e) => (downAt = { x: e.clientX, y: e.clientY }), true);
+const release = (e: PointerEvent) => {
+  // A tap (not a drag) on a place on the city map picks it as where to go.
+  if (e.type === 'pointerup' && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8 && state.phase === 'life' && camera !== 'fit') {
+    const [wx, wy] = toWorld(e.clientX, e.clientY);
+    let best: Place | null = null;
+    let dist = 70;
+    for (const [id, p] of Object.entries(city().places) as [Place, { x: number; y: number }][]) {
+      const d = Math.hypot(p.x * 10 - wx, p.y * 10 - wy);
+      if (d < dist) [best, dist] = [id, d];
+    }
+    if (best && !showingResult) chooseTarget(best);
+  }
+  downAt = null;
+  pointers.delete(e.pointerId);
+  pinchFrom = 0;
+  if (pointers.size === 0) world.classList.remove('dragging');
+};
+stage.addEventListener('pointerup', release);
+stage.addEventListener('pointercancel', release);
+stage.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  zoomBy(Math.exp(-e.deltaY * 0.0015));
+}, { passive: false });
+document.getElementById('zoom-in')!.onclick = () => zoomBy(1.4);
+document.getElementById('zoom-out')!.onclick = () => zoomBy(1 / 1.4);
 
 render();

@@ -1,0 +1,194 @@
+{
+  "activities": [
+    {
+      "id": "study",
+      "place": "campus",
+      "emoji": "📚",
+      "label": "Study at the library",
+      "when": {
+        "visa": [
+          "F-1"
+        ]
+      },
+      "effects": {
+        "career": 3
+      },
+      "result": "Two chapters done at a quiet desk by the window."
+    },
+    {
+      "id": "campus-shift",
+      "place": "campus",
+      "emoji": "🧾",
+      "label": "Work your on-campus shift",
+      "when": {
+        "visa": [
+          "F-1"
+        ],
+        "flags": [
+          "campus_job"
+        ]
+      },
+      "effects": {
+        "money": 200,
+        "career": 1
+      },
+      "result": "Allowed on F-1, because the job is on campus. +$200."
+    },
+    {
+      "id": "class",
+      "place": "campus",
+      "emoji": "🎓",
+      "label": "Take an evening class",
+      "when": {
+        "visa": [
+          "OPT",
+          "OPT (cap-gap)",
+          "H-1B",
+          "F-1 (CPT)"
+        ]
+      },
+      "effects": {
+        "career": 3,
+        "money": -150
+      },
+      "result": "New skills, and a classmate who works two floors up from you."
+    },
+    {
+      "id": "info-session",
+      "place": "work",
+      "emoji": "🤝",
+      "label": "Go to a company info session",
+      "when": {
+        "visa": [
+          "F-1"
+        ]
+      },
+      "effects": {
+        "career": 2
+      },
+      "result": "Free pizza and a recruiter's card. Looking is fine; working here isn't, yet."
+    },
+    {
+      "id": "work-shift",
+      "place": "work",
+      "emoji": "💼",
+      "label": "Work a full day",
+      "when": {
+        "visa": [
+          "OPT",
+          "OPT (cap-gap)",
+          "H-1B",
+          "F-1 (CPT)"
+        ],
+        "flags": [
+          "job"
+        ]
+      },
+      "effects": {
+        "money": 300,
+        "career": 2
+      },
+      "result": "A solid day. Your manager notices."
+    },
+    {
+      "id": "job-hunt",
+      "place": "work",
+      "emoji": "📨",
+      "label": "Drop off résumés",
+      "when": {
+        "visa": [
+          "OPT",
+          "OPT (cap-gap)",
+          "H-1B",
+          "F-1 (CPT)"
+        ],
+        "notFlags": [
+          "job"
+        ]
+      },
+      "effects": {
+        "career": 2
+      },
+      "result": "Three handshakes, one maybe."
+    },
+    {
+      "id": "cook",
+      "place": "market",
+      "emoji": "🥟",
+      "label": "Shop and cook with friends",
+      "effects": {
+        "belonging": 3,
+        "money": -40
+      },
+      "result": "Dumplings for eight. Someone already wants to do it again next week."
+    },
+    {
+      "id": "groceries",
+      "place": "market",
+      "emoji": "🛒",
+      "label": "Quick grocery run",
+      "effects": {
+        "family": 1,
+        "money": -25
+      },
+      "result": "The good soy sauce, the snacks your mom sends pictures of."
+    },
+    {
+      "id": "call",
+      "place": "home",
+      "emoji": "📱",
+      "label": "Call home",
+      "effects": {
+        "family": 4
+      },
+      "result": "Evening here, morning there. Your mom is already at the market."
+    },
+    {
+      "id": "rest",
+      "place": "home",
+      "emoji": "😴",
+      "label": "Rest",
+      "effects": {
+        "career": 1
+      },
+      "result": "A real night's sleep. Tomorrow you're sharper."
+    },
+    {
+      "id": "explore",
+      "place": "downtown",
+      "emoji": "🏙️",
+      "label": "Explore the city",
+      "effects": {
+        "belonging": 3,
+        "money": -30
+      },
+      "result": "A street you hadn't seen, a bakery you'll come back to."
+    },
+    {
+      "id": "pickup",
+      "place": "airport",
+      "emoji": "🧳",
+      "label": "Pick up a friend's cousin",
+      "effects": {
+        "belonging": 3
+      },
+      "result": "Their first hour in the country. You remember yours."
+    }
+  ],
+  "locks": [
+    {
+      "place": "work",
+      "when": {
+        "visa": [
+          "F-1"
+        ]
+      },
+      "text": "🔒 F-1 students can only work on campus. This office is off campus.",
+      "fact": {
+        "text": "F-1 students can work on campus up to 20 hours a week while school is in session. Off-campus work needs authorization such as CPT or OPT.",
+        "source": "ecfr-214-2",
+        "kind": "real"
+      }
+    }
+  ]
+}

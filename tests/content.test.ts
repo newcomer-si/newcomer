@@ -7,13 +7,27 @@ describe('content', () => {
     expect(validate(content)).toEqual([]);
   });
 
-  it('has at least 30 event cards and 4 cities', () => {
+  it('has at least 30 event cards and 5 cities', () => {
     expect(content.cards.filter((c) => !c.repeatable).length).toBeGreaterThanOrEqual(30);
-    expect(content.cities.length).toBe(4);
+    expect(content.cities.length).toBe(5);
   });
 
   it('every degree has an offer each background can accept', () => {
-    for (const d of ['ba', 'ms', 'phd'] as const) expect(content.offers.filter((o) => o.degree === d).length).toBe(4);
+    for (const d of ['ba', 'ms', 'phd'] as const) expect(content.offers.filter((o) => o.degree === d).length).toBe(5);
+  });
+
+  it('ordinary-season cards do not loop: none shows more than 4 times, Midterms at most twice', () => {
+    let worst = 0;
+    let midterms = 0;
+    for (let seed = 0; seed < 1000; seed++) {
+      const { cards } = playRun(content, seed);
+      const count: Record<string, number> = {};
+      for (const c of cards) if (c.startsWith('season-')) count[c] = (count[c] ?? 0) + 1;
+      worst = Math.max(worst, ...Object.values(count), 0);
+      midterms = Math.max(midterms, count['season-school-fall'] ?? 0);
+    }
+    expect(worst).toBeLessThanOrEqual(4);
+    expect(midterms).toBeLessThanOrEqual(2);
   });
 
   it('2,000 bot runs all end, and every ending is reachable', () => {

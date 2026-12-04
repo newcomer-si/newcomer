@@ -20,5 +20,7 @@ npm run build      # static site in dist/
   - `backgrounds.json`, `offers.json`, `cities/*.json`, `endings.json`, `meta.json` (simplified economy and wait times).
   - `sources.json`: every `fact` cites one, marked `real` or `simplified`.
 - The content linter (`npm test`) fails on unknown sources or places, and on any flag that is set but never read, or read but never set.
+- `content/world/`: real-map 3D cities (Atlanta), derived from OpenStreetMap under the ODbL. See `content/world/README.md`.
 - `src/engine/`: pure game logic (no DOM).
+- `src/three/`: the papercraft 3D city (three.js): real streets and buildings, walking along the street graph.
 - `src/ui/` and `src/main.ts`: rendering and localStorage saves.

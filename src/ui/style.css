@@ -26,7 +26,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #9cc7de; }
 button { font: inherit; color: inherit; }
 
 /* ---------- The world (map) ---------- */
-#stage { position: fixed; inset: 0; overflow: hidden; }
+#stage { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
+#world.dragging { transition: none; }
+#zoom { position: fixed; right: 12px; top: 38%; z-index: 2; display: none; flex-direction: column; gap: 6px; }
+.can-zoom #zoom { display: flex; }
+#zoom button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: 800 1.4rem/1 var(--serif); box-shadow: 0 2px 8px rgb(29 43 68 / 0.18); cursor: pointer; }
 #world { position: absolute; left: 0; top: 0; width: 1000px; height: 700px; transform-origin: 0 0; transition: transform 0.9s cubic-bezier(0.22, 0.8, 0.25, 1); }
 .world-svg { display: block; width: 1000px; height: 700px; }
 
@@ -188,3 +192,95 @@ kbd { font: 800 0.75rem/1 'Plus Jakarta Sans', system-ui, sans-serif; min-width:
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---------- Life on the map ---------- */
+.me { position: absolute; z-index: 1; font-size: 40px; line-height: 1; transform: translate(-50%, -115%); filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.35)); pointer-events: none; }
+.event-dot { fill: var(--stamp); stroke: #fff; stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: beat 1.1s ease-in-out infinite; }
+.event-mark { font: 800 22px var(--serif); fill: #fff; }
+@keyframes beat { 50% { transform: scale(1.18); } }
+.place { cursor: pointer; }
+
+/* Time of day lights the city. */
+#stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; transition: background 0.8s; }
+[data-tod='0'] #stage::after { background: rgb(255 196 120 / 0.10); }
+[data-tod='2'] #stage::after { background: rgb(22 32 80 / 0.28); }
+
+.sheet.bubble { max-height: 50vh; }
+.sheet.speech::after { content: ''; position: absolute; top: -12px; left: 50%; margin-left: -12px; border: 12px solid transparent; border-top: 0; border-bottom-color: var(--paper); }
+.hint { color: var(--ink-2); margin: 0 0 6px; }
+.toast { background: #e4f3ea; color: var(--good); border-radius: 8px; padding: 8px 10px; font-weight: 700; margin: 4px 0 8px; animation: pop 0.4s ease-out; }
+.places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.place-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 64px; padding: 8px 4px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; font-size: 0.78rem; font-weight: 700; position: relative; }
+.place-btn span:first-child { font-size: 1.5rem; }
+.place-btn b { position: absolute; top: -8px; right: -6px; background: var(--stamp); color: #fff; border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; font-size: 0.8rem; }
+.place-btn.event { border-color: var(--stamp); }
+.place-btn.here { background: var(--paper-2); }
+.place-btn:disabled { opacity: 0.35; cursor: default; }
+.place-btn:not(:disabled):hover, .place-btn:focus-visible { border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); outline: none; }
+.choice:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+.choice.ghost { background: transparent; border-style: dashed; justify-content: center; }
+.lock { background: #fde8e4; color: #a50e26; border-radius: 8px; padding: 8px 10px; font-weight: 700; }
+@media (max-width: 420px) { .sheet.bubble h1 { font-size: 1.3rem; } }
+
+/* ---------- The 3D paper city ---------- */
+#stage3d { position: fixed; inset: 0; display: none; }
+.mode-3d #stage3d { display: block; }
+.mode-3d #stage, .mode-3d #zoom { display: none !important; }
+#stage3d canvas { display: block; touch-action: none; }
+.mode-3d #app { pointer-events: none; }
+.mode-3d .sheet.float { position: fixed; left: 0; top: 0; width: min(330px, calc(100vw - 16px)); max-height: 60vh; border-radius: 16px; padding: 20px 16px 10px; box-shadow: 0 10px 30px rgb(29 43 68 / 0.35); animation: none; }
+.mode-3d .sheet.float::before { border-radius: 16px 16px 0 0; }
+.mode-3d .sheet.float::after { content: ''; position: absolute; bottom: -12px; left: 50%; margin-left: -12px; top: auto; border: 12px solid transparent; border-bottom: 0; border-top-color: var(--paper); }
+.mode-3d .sheet.float h1 { font-size: 1.2rem; }
+.mode-3d .sheet.float .choice { min-height: 44px; padding: 8px 12px; margin-top: 8px; border-radius: 999px; }
+.mode-3d .sheet.float footer { font-size: 0.65rem; margin-top: 8px; }
+.mode-3d .sheet.where { max-height: none; padding: 14px 12px 8px; }
+.mode-3d .sheet.where h1 { display: none; }
+.mode-3d .sheet.where .hint { font-size: 0.8rem; margin: 0 0 8px; text-align: center; }
+.mode-3d .sheet.where .places { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.mode-3d .sheet.where .place-btn { min-height: 52px; font-size: 0.62rem; padding: 4px 2px; }
+
+#credits { position: fixed; left: 8px; bottom: 4px; z-index: 4; margin: 0; max-width: 70vw; font-size: 0.62rem; color: var(--ink-2); background: rgb(255 250 240 / 0.8); padding: 2px 6px; border-radius: 4px; }
+#credits a, #credits .link { color: inherit; font-size: inherit; }
+.mode-3d .sheet.float.speech { background: #fff; border-radius: 22px; padding: 14px 16px 10px; }
+.mode-3d .sheet.float.speech::before { display: none; }
+.mode-3d .sheet.float.speech::after { border-top-color: #fff; }
+.mode-3d .sheet.float.speech .kicker { color: var(--ink-2); font-size: 0.68rem; }
+.mode-3d .sheet.float.speech .body, .mode-3d .sheet.float.speech .result { font-size: 0.95rem; }
+.mode-3d .sheet.where { margin-bottom: 18px; }
+
+.rewind { display: block; margin-top: 8px; padding: 6px 10px; border: 1.5px dashed var(--stamp); border-radius: 999px; background: #fff; color: var(--stamp); font-weight: 800; font-size: 0.8rem; cursor: pointer; }
+.rewind:hover, .rewind:focus-visible { background: #fff1f1; outline: none; }
+
+/* Dragging the map shouldn't select text. */
+body.mode-3d { -webkit-user-select: none; user-select: none; }
+
+/* Search over the 3D city */
+#search { display: none; position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); top: calc(max(10px, env(safe-area-inset-top)) + 84px); width: min(420px, calc(100vw - 20px)); }
+.mode-3d #search { display: block; }
+#search input { width: 100%; padding: 10px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--paper); font: 600 0.95rem 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--ink); box-shadow: 0 2px 10px rgb(29 43 68 / 0.2); -webkit-user-select: text; user-select: text; }
+#search input:focus { outline: none; border-color: var(--ink); }
+#search ul { list-style: none; margin: 6px 0 0; padding: 0; background: var(--paper); border-radius: 14px; overflow: hidden; box-shadow: 0 8px 24px rgb(29 43 68 / 0.25); }
+#search ul:empty { display: none; }
+#search .hit { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; width: 100%; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; font-weight: 700; }
+#search .hit:hover, #search .hit:focus-visible { background: var(--paper-2); outline: none; }
+#search .hit small { color: var(--ink-2); font-weight: 600; text-transform: capitalize; }
+#search-note { margin: 6px 0 0; padding: 8px 12px; background: var(--ink); color: var(--paper); border-radius: 10px; font-weight: 700; font-size: 0.85rem; }
+@media (max-width: 420px) { #search { top: calc(max(10px, env(safe-area-inset-top)) + 80px); } }
+.intro #search { display: none !important; }
+
+/* You: a HUD button that opens the look editor. */
+.pill.you-btn { pointer-events: auto; cursor: pointer; font: inherit; font-size: 0.8125rem; font-weight: 700; color: var(--ink); }
+.pill.you-btn i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--paper); box-shadow: 0 0 0 1px var(--ink); }
+.pill.you-btn .edit { opacity: 0.55; }
+.looks-panel { position: fixed; z-index: 20; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 380px); background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 18px; box-shadow: 0 12px 40px rgb(29 43 68 / 0.3); }
+.looks-panel input { width: 100%; font: inherit; font-weight: 700; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; margin: 6px 0 12px; background: #fff; }
+.swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
+.swatches > span { width: 70px; font-weight: 700; font-size: 0.85rem; }
+.swatch { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--paper); box-shadow: 0 0 0 1px var(--line); cursor: pointer; background: #fff; font-weight: 800; color: var(--ink); }
+.swatch.on { box-shadow: 0 0 0 3px var(--ink); }
+
+/* Moments: someone you meet at a place. */
+.because { background: #fff1db; color: #8a4b00; border-radius: 8px; padding: 7px 10px; font-weight: 700; font-size: 0.9rem; margin: 4px 0 8px; }
+.moment .fx { font-weight: 800; letter-spacing: 0.05em; }
+.place-btn b.meet { background: var(--ink); font-size: 0.7rem; }

@@ -143,7 +143,11 @@ export interface City {
   savings: number;
   /** City-map water shape, 0..100 grid (SVG path). */
   water: string;
-  places: Record<Place, { name: string; x: number; y: number }>;
+  places: Record<Place, { name: string; x: number; y: number; geo?: [number, number] }>;
+  /** A real-map 3D world for this city (content/world/<id>.json), if there is one. */
+  world?: string;
+  /** Name of the city's metro or bus, e.g. "MARTA". */
+  transit: string;
   /** Map art only: the city's pin emoji and decorative real landmarks (0..100 grid). */
   emoji: string;
   landmarks: { emoji: string; name: string; x: number; y: number }[];
@@ -174,6 +178,9 @@ export interface Meta {
 }
 
 export interface Content {
+  activities: import('./day').Activity[];
+  moments: import('./day').Moment[];
+  locks: import('./day').Lock[];
   meta: Meta;
   backgrounds: BackgroundDef[];
   offers: Offer[];
@@ -225,6 +232,10 @@ export interface GameState {
   visaSince: number;
   flags: Record<string, FlagOrigin>;
   seen: string[];
+  /** Last 12 cards drawn, so a repeatable card isn't shown again too soon. Optional for older saves. */
+  recent?: string[];
+  /** Moments already answered (one-time). Optional for older saves. */
+  moments?: string[];
   pd: { turn: number; cat: string; shift: number } | null;
   gc: boolean;
   reveals: Reveal[];

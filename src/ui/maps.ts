@@ -28,7 +28,7 @@ function text(x: number, y: number, s: string, cls: string): SVGTextElement {
 }
 
 /** A postage stamp: perforated white edge, inked frame, emoji, and a name label under it. */
-function tile(x: number, y: number, emoji: string, name: string, size: number, cls: string, k = 1): SVGGElement {
+function tile(x: number, y: number, emoji: string, name: string, size: number, cls: string, k = 1, labelAbove = false): SVGGElement {
   const g = svg('g', { class: cls, transform: `translate(${x} ${y}) scale(${k})` });
   const h = size / 2;
   g.append(
@@ -40,7 +40,7 @@ function tile(x: number, y: number, emoji: string, name: string, size: number, c
     text(0, size * 0.17, emoji, 'tile-emoji'),
   );
   const w = name.length * (size > 50 ? 8.4 : 7.2) + 20;
-  const py = h + 8;
+  const py = labelAbove ? -h - 8 - (size > 50 ? 26 : 22) : h + 8;
   g.append(svg('rect', { x: -w / 2, y: py, width: w, height: size > 50 ? 26 : 22, rx: 4, class: 'tag' }), text(0, py + (size > 50 ? 18 : 15.5), name, size > 50 ? 'pill-text big' : 'pill-text'));
   return g;
 }
@@ -70,7 +70,7 @@ function hash(s: string): number {
 }
 
 /** Procedural city: road grid, blocks with buildings or parks, water on top, then landmarks and the game's places. */
-export function cityWorld(city: City, active: Place | null, season: number, visited: Place[] = [], threads: Thread[] = []): SVGSVGElement {
+export function cityWorld(city: City, active: Place | null, season: number, visited: Place[] = [], threads: Thread[] = [], event: Place | null = null): SVGSVGElement {
   const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: `world-svg city ${SEASON_CLASS[season % 4]}`, role: 'img', 'aria-label': `Map of ${city.name}` });
   let seed = hash(city.id);
   const r = () => {
@@ -130,10 +130,12 @@ export function cityWorld(city: City, active: Place | null, season: number, visi
   for (const [id, p] of Object.entries(city.places) as [Place, City['places'][Place]][]) {
     const on = id === active;
     const g = tile(p.x * 10, p.y * 10, PLACE_EMOJI[id], p.name.split(' · ')[1] ?? p.name, 56, `place${on ? ' on' : ''}${visited.includes(id) ? ' visited' : ''}`);
-    if (on) {
-      g.prepend(svg('circle', { cx: 0, cy: 0, r: 52, class: 'ring' }));
-      g.append(text(0, -44, '📍', 'you'));
+    if (on) g.prepend(svg('circle', { cx: 0, cy: 0, r: 52, class: 'ring' }));
+    if (id === event) {
+      // This season's event waits here.
+      g.append(svg('circle', { cx: 30, cy: -30, r: 17, class: 'event-dot' }), text(30, -23, '!', 'event-mark'));
     }
+    g.setAttribute('data-place', id);
     root.append(g);
   }
   return root;
@@ -184,7 +186,12 @@ export function usWorld(pins: Pin[], selected: string | null, onPick: (id: strin
   }
   for (const pin of pins) {
     const [x, y] = project(pin.city.lon, pin.city.lat);
-    const g = tile(x, y, pin.dim ? '🔒' : pin.city.emoji, pin.label, 60, `pin${pin.dim ? ' dim' : ''}${pin.id === selected ? ' on' : ''}`, 1.9);
+    // If another pin sits just below, put this label on top so they don't collide.
+    const crowded = pins.some((o) => {
+      const [ox, oy] = project(o.city.lon, o.city.lat);
+      return o !== pin && Math.abs(ox - x) < 160 && oy > y && oy - y < 220;
+    });
+    const g = tile(x, y, pin.dim ? '🔒' : pin.city.emoji, pin.label, 60, `pin${pin.dim ? ' dim' : ''}${pin.id === selected ? ' on' : ''}`, 1.9, crowded);
     if (pin.id === selected) g.prepend(svg('circle', { cx: 0, cy: 0, r: 56, class: 'ring' }));
     g.setAttribute('aria-hidden', 'true');
     g.addEventListener('click', () => onPick(pin.id));
@@ -206,6 +213,12 @@ export function aim(world: HTMLElement, x: number, y: number, zoom: number, focu
   const vw = window.innerWidth, vh = window.innerHeight;
   const s = Math.max(vw / W, vh / H) * zoom;
   const tx = Math.min(0, Math.max(vw - W * s, vw / 2 - x * s));
-  const ty = Math.min(0, Math.max(vh - H * s, vh * focusY - y * s));
+  // The bottom of the map may rise to just above the sheet, so places near the bottom edge stay reachable.
+  const ty = Math.min(0, Math.max(Math.min(vh - H * s, vh * 0.45 - H * s), vh * focusY - y * s));
   world.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+  view = { tx, ty, s };
 }
+
+/** The last camera transform, to turn a tap on the screen into a point on the map. */
+export let view = { tx: 0, ty: 0, s: 1 };
+export const toWorld = (cx: number, cy: number): [number, number] => [(cx - view.tx) / view.s, (cy - view.ty) / view.s];
