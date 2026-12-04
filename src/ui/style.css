@@ -1,17 +1,76 @@
+/* Placeholder styling for M2. DESIGN.md (M3) replaces this. */
 :root {
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: #1d1d1f;
   background: #f6f4ef;
   line-height: 1.5;
+  --accent: #c2410c;
+  --line: #d9d4c7;
 }
 body { margin: 0; padding: 1rem; }
-#app, footer { max-width: 36rem; margin: 0 auto; }
-.stats { display: grid; grid-template-columns: repeat(3, auto 1fr); gap: 0.25rem 0.5rem; font-size: 0.875rem; margin: 0 0 1rem; }
-.stats dt { color: #666; text-transform: capitalize; }
-.stats dd { margin: 0; font-weight: 600; }
-.card { background: #fff; border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 3px rgb(0 0 0 / 0.08); }
-.card h1 { font-size: 1.375rem; margin: 0 0 0.5rem; outline: none; }
-.card button { display: block; width: 100%; min-height: 44px; margin-top: 0.75rem; padding: 0.75rem 1rem; font: inherit; text-align: left; border: 1px solid #ccc; border-radius: 8px; background: #fafafa; cursor: pointer; }
-.card button:hover, .card button:focus-visible { border-color: #1d1d1f; }
+#app, footer { max-width: 40rem; margin: 0 auto; }
+h1 { font-size: 1.375rem; margin: 0 0 0.5rem; outline: none; }
+h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+.card { background: #fff; border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 3px rgb(0 0 0 / 0.08); margin-bottom: 0.75rem; }
+.kicker { margin: 0 0 0.25rem; font-size: 0.8125rem; color: #6b6b6b; text-transform: uppercase; letter-spacing: 0.04em; }
+.muted { color: #6b6b6b; font-size: 0.9rem; }
+.choice { display: flex; gap: 0.75rem; align-items: baseline; width: 100%; min-height: 44px; margin-top: 0.75rem; padding: 0.75rem 1rem; font: inherit; text-align: left; border: 1px solid #ccc; border-radius: 8px; background: #fafafa; cursor: pointer; color: inherit; }
+.choice:hover, .choice:focus-visible { border-color: #1d1d1f; background: #fff; }
+.choice kbd { font: 600 0.75rem/1 ui-monospace, monospace; padding: 0.2rem 0.4rem; border: 1px solid #bbb; border-radius: 4px; color: #555; }
+.link { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+
+.fact { font-size: 0.875rem; background: #f3f6fb; border-left: 3px solid #3b82f6; padding: 0.5rem 0.75rem; border-radius: 4px; }
+.fact.simplified { background: #f6f6f6; border-color: #999; }
+.fact .src { color: #6b6b6b; }
+.fact a { color: #1d4ed8; }
+.reveal { background: #fff7ed; border-left: 3px solid var(--accent); padding: 0.5rem 0.75rem; border-radius: 4px; margin: 0.5rem 0 0.75rem; }
+.reveal p { margin: 0.25rem 0 0; }
+.warn { color: #9a3412; font-size: 0.9rem; }
+
+/* Offer phase */
+.map { display: block; width: 100%; height: auto; }
+.us-map .land { fill: #e8e2d2; stroke: #b9b09a; stroke-width: 2; }
+.us-map .pin { cursor: pointer; }
+.us-map .pin circle { fill: var(--accent); stroke: #fff; stroke-width: 3; }
+.us-map .pin.dim circle { fill: #b8b8b8; }
+.us-map .pin.on circle { stroke: #1d1d1f; }
+.us-map .pin text { font: 600 26px system-ui, sans-serif; fill: #1d1d1f; paint-order: stroke; stroke: #f6f4ef; stroke-width: 6px; }
+.offer h2 { margin-top: 0; }
+.offer .program { margin: 0; font-weight: 600; }
+.offer.dim { opacity: 0.6; }
+.offer.on { outline: 2px solid var(--accent); }
+.terms { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; padding: 0; list-style: none; font-size: 0.875rem; color: #444; }
+.vibe { font-style: italic; }
+
+/* Life phase */
+.status { display: grid; grid-template-columns: 1fr auto auto; gap: 0.25rem 1rem; align-items: center; font-size: 0.875rem; margin-bottom: 0.5rem; }
+.visa strong { background: #1d1d1f; color: #fff; border-radius: 4px; padding: 0.1rem 0.4rem; }
+.visa.urgent span { color: #b91c1c; font-weight: 600; }
+.money { font-weight: 600; }
+.money.neg { color: #b91c1c; }
+.bars { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.bar { position: relative; height: 1.25rem; background: #e8e2d2; border-radius: 4px; overflow: hidden; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: #94a3b8; }
+.bar span { position: relative; z-index: 1; padding-left: 0.4rem; font-size: 0.75rem; text-transform: capitalize; line-height: 1.25rem; }
+.board { margin-bottom: 0.75rem; border-radius: 12px; overflow: hidden; max-height: 40vh; }
+.city-map .ground { fill: #ece6d6; }
+.city-map .water { fill: #b9d4e6; }
+.city-map .road { stroke: #fff; stroke-width: 0.8; }
+.city-map .place circle { fill: #6b6b6b; }
+.city-map .place text { font: 600 2.6px system-ui, sans-serif; fill: #333; paint-order: stroke; stroke: #ece6d6; stroke-width: 0.8px; }
+.city-map .place.on circle { fill: var(--accent); }
+.city-map .place.on .glow { fill: var(--accent); opacity: 0.25; animation: pulse 1.6s ease-in-out infinite; }
+.city-map .place.visited circle { fill: var(--accent); }
+@keyframes pulse { 50% { opacity: 0.05; } }
+@media (prefers-reduced-motion: reduce) { .city-map .glow { animation: none; } }
+
+/* Recap */
+.recap .city-map { border-radius: 8px; margin: 0.5rem auto; max-width: 26rem; }
+.consequences { padding-left: 1.25rem; }
+.consequences li { margin-bottom: 0.5rem; }
+.final { display: grid; grid-template-columns: repeat(5, auto); grid-auto-flow: column; grid-template-rows: auto auto; gap: 0 1rem; font-size: 0.875rem; }
+.final dt { color: #6b6b6b; text-transform: capitalize; }
+.final dd { margin: 0; font-weight: 600; }
+
 footer { margin-top: 1.5rem; font-size: 0.8125rem; color: #666; text-align: center; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

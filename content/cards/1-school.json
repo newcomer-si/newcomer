@@ -1,0 +1,293 @@
+[
+  {
+    "id": "arrival",
+    "place": "airport",
+    "title": "Landing",
+    "text": "Two weeks ago it was ten minutes at the consulate window: your I-20, your bank statements, one question about your plans. Now it's {city}, a suitcase in each hand, and a phone at 4%.",
+    "when": { "maxTurn": 0 },
+    "forced": true,
+    "priority": 100,
+    "choices": [
+      {
+        "label": "Get a SIM card and a ride",
+        "effects": { "money": -150, "career": 1 },
+        "result": "You're online before baggage claim. The driver tells you which noodle places are actually good.",
+        "fact": { "text": "Your visa is for entering the US. What lets you stay is your F-1 status, which lasts as long as you follow the terms on your I-20.", "source": "dos-student-visa", "kind": "real" }
+      },
+      {
+        "label": "Take the free campus shuttle",
+        "effects": { "belonging": 4 },
+        "result": "Six other new students are on the shuttle. One of them becomes your first friend here.",
+        "fact": { "text": "Your visa is for entering the US. What lets you stay is your F-1 status, which lasts as long as you follow the terms on your I-20.", "source": "dos-student-visa", "kind": "real" }
+      }
+    ]
+  },
+  {
+    "id": "housing",
+    "place": "home",
+    "title": "Where to live",
+    "text": "Your temporary sublet ends this month. Three listings left.",
+    "when": { "minTurn": 1, "maxTurn": 1 },
+    "forced": true,
+    "priority": 80,
+    "choices": [
+      { "label": "A cheap room far from campus", "effects": { "money": 1500, "setFlags": ["far_housing"] }, "result": "It saves real money. The bus takes 45 minutes and the wifi works, mostly." },
+      { "label": "A studio next to campus", "effects": { "money": -2500, "career": 3, "belonging": 2 }, "result": "You can walk to everything. Your bank account notices." },
+      { "label": "Share a house with three classmates", "effects": { "money": 500, "belonging": 6 }, "result": "Loud, crowded, and you never eat alone." }
+    ]
+  },
+  {
+    "id": "credit-card",
+    "place": "downtown",
+    "title": "A secured credit card",
+    "text": "The bank offers a secured card: deposit $500, get a $500 limit. It's how most people here start a credit history.",
+    "when": { "visa": ["F-1"], "maxTurn": 4 },
+    "weight": 2,
+    "choices": [
+      { "label": "Open it, put one subscription on it, forget it", "effects": { "money": -500 }, "result": "Boring. That's what a credit history is supposed to be." },
+      { "label": "Skip it. Your debit card works fine", "effects": { "setFlags": ["no_credit"] }, "result": "It does work fine. For now." }
+    ]
+  },
+  {
+    "id": "license",
+    "place": "downtown",
+    "title": "Driver's license",
+    "text": "Getting around {city} takes longer than the map suggested. There's a road test slot next week.",
+    "when": { "visa": ["F-1"], "maxTurn": 8 },
+    "weight": 2,
+    "choices": [
+      { "label": "Take the test", "effects": { "money": -600, "career": 2 }, "result": "You pass on the second try. Freedom smells like a used Corolla." },
+      { "label": "Rely on friends and the bus", "effects": { "belonging": 3, "setFlags": ["no_license"] }, "result": "Your friends don't mind. You owe a lot of people bubble tea." }
+    ]
+  },
+  {
+    "id": "campus-job",
+    "place": "campus",
+    "title": "An on-campus job",
+    "text": "The library and a lab both have openings for student workers.",
+    "when": { "visa": ["F-1"], "minSchoolLeft": 3 },
+    "choices": [
+      {
+        "label": "Library front desk",
+        "effects": { "belonging": 4, "setFlags": ["campus_job"] },
+        "result": "Quiet shifts, regulars who say hi, and a paycheck.",
+        "fact": { "text": "F-1 students can work on campus up to 20 hours a week while school is in session, and full time during breaks.", "source": "ecfr-214-2", "kind": "real" }
+      },
+      {
+        "label": "Lab assistant",
+        "effects": { "career": 6, "setFlags": ["campus_job"] },
+        "result": "You wash a lot of glassware. People in the department learn your name.",
+        "fact": { "text": "F-1 students can work on campus up to 20 hours a week while school is in session, and full time during breaks.", "source": "ecfr-214-2", "kind": "real" }
+      },
+      { "label": "No job. Focus on classes", "effects": { "career": 3 }, "result": "Your GPA thanks you." }
+    ]
+  },
+  {
+    "id": "cash-gig",
+    "place": "market",
+    "title": "A cash gig",
+    "text": "A friend's family restaurant near the supermarket needs weekend help. Cash, no paperwork, $20 an hour.",
+    "when": { "visa": ["F-1"], "minTurn": 3 },
+    "choices": [
+      { "label": "Take it, just for the summer", "effects": { "money": 4000, "belonging": 3, "setFlags": ["cash_gig"] }, "result": "Good money, good dumplings. Nobody asks you for anything." },
+      {
+        "label": "Say no",
+        "result": "Your friend shrugs. \"Your call.\"",
+        "fact": { "text": "F-1 students can't work off campus without authorization such as CPT or OPT. Unauthorized work can cause problems later, including on a green card application.", "source": "uscis-pm-unauth", "kind": "real" }
+      }
+    ]
+  },
+  {
+    "id": "advisor",
+    "place": "work",
+    "title": "Choosing an advisor",
+    "text": "Two labs want you. Professor Hale is famous, demanding, and publishes constantly. Professor Ortiz is kind, and her students graduate on time.",
+    "when": { "degree": ["phd"], "visa": ["F-1"], "minTurn": 2, "maxTurn": 8 },
+    "weight": 4,
+    "choices": [
+      { "label": "The famous one", "effects": { "career": 8, "belonging": -6, "setFlags": ["papers", "famous_advisor"] }, "result": "Late nights. Your name is on a paper by summer." },
+      { "label": "The kind one", "effects": { "career": 2, "belonging": 6, "family": 3 }, "result": "Your lab eats lunch together on Fridays. You sleep." }
+    ]
+  },
+  {
+    "id": "capstone",
+    "place": "campus",
+    "title": "Your capstone",
+    "text": "The last big project of your master's. One option is a research project that could become a paper. The other is a real project for a local company.",
+    "when": { "degree": ["ms"], "visa": ["F-1"], "minTurn": 2, "maxTurn": 6 },
+    "weight": 4,
+    "choices": [
+      { "label": "The research project", "effects": { "career": 4, "setFlags": ["papers"] }, "result": "It becomes a workshop paper. Small, but yours." },
+      { "label": "The company project", "effects": { "career": 6, "setFlags": ["industry_capstone"] }, "result": "The company's engineers start saying hi to you in their chat." }
+    ]
+  },
+  {
+    "id": "cpt-internship",
+    "place": "work",
+    "title": "A summer internship",
+    "text": "A company offers you a summer internship. On an F-1, it only works as CPT: it has to be part of your curriculum and approved by your school.",
+    "when": { "degree": ["ba", "ms"], "visa": ["F-1"], "season": [3], "minSchoolLeft": 2 },
+    "weight": 4,
+    "choices": [
+      {
+        "label": "Take it (CPT)",
+        "effects": { "career": 10, "money": 6000, "setFlags": ["cpt_intern"] },
+        "result": "Your school signs off. You learn how a real team ships things.",
+        "fact": { "text": "Curricular Practical Training (CPT) must be an integral part of your program and authorized by your school's designated official.", "source": "ecfr-214-2", "kind": "real" }
+      },
+      { "label": "Stay and get ahead on classes", "effects": { "career": 3 }, "result": "Straight A's. Nothing new on your résumé this summer." }
+    ]
+  },
+  {
+    "id": "summer-home",
+    "place": "airport",
+    "title": "Summer: fly home?",
+    "text": "The visa stamp in your passport expired last month. You can stay in the US while your status is valid. But to come back in after a trip, you'd need a new stamp.",
+    "when": { "visa": ["F-1"], "season": [3], "minTurn": 3, "minSchoolLeft": 2 },
+    "weight": 3,
+    "choices": [
+      {
+        "label": "Fly home and renew the stamp",
+        "effects": { "money": -3000, "family": 15, "clearFlags": ["no_stamp"] },
+        "result": "Your mom's cooking, your old room, and a fresh visa in your passport.",
+        "fact": { "text": "A visa is only for entering the US. You can stay after it expires as long as your status is valid, but you need a valid visa to come back in.", "source": "dos-student-visa", "kind": "real" }
+      },
+      { "label": "Stay. Summer research pays", "effects": { "career": 5, "money": 1500, "setFlags": ["no_stamp"] }, "result": "A productive summer and a lot of video calls." }
+    ]
+  },
+  {
+    "id": "group-project",
+    "place": "campus",
+    "title": "Group project",
+    "text": "Four people, one deadline, and nobody wants to present.",
+    "when": { "visa": ["F-1"], "minSchoolLeft": 2 },
+    "choices": [
+      { "label": "Lead it", "effects": { "career": 4, "belonging": 4, "setFlags": ["helped_team"] }, "result": "You present. Afterwards Maya, who barely spoke all term, says, \"Thanks for carrying that.\"" },
+      { "label": "Do your part and stay quiet", "result": "A solid B+. Nobody remembers it." }
+    ]
+  },
+  {
+    "id": "career-fair",
+    "place": "downtown",
+    "title": "The career fair is across town",
+    "text": "The big career fair is at the convention center, two buses from your place. You don't drive.",
+    "when": { "visa": ["F-1"], "flags": ["far_housing", "no_license"], "minTurn": 4 },
+    "weight": 5,
+    "reveal": { "flag": "far_housing", "text": "The cheap room saved money. It also put the career fair two buses away." },
+    "choices": [
+      { "label": "Make the trip anyway", "effects": { "career": 3, "belonging": -2 }, "result": "You arrive sweaty and late. The best booths are packing up." },
+      { "label": "Skip it and apply online", "effects": { "career": -3 }, "result": "The online applications vanish into a void." }
+    ]
+  },
+  {
+    "id": "friendsgiving",
+    "place": "home",
+    "title": "Friendsgiving",
+    "text": "A classmate is hosting. Everyone brings a dish from home.",
+    "when": { "visa": ["F-1"], "season": [0, 1] },
+    "choices": [
+      { "label": "Bring dumplings", "effects": { "belonging": 8, "money": -60 }, "result": "Gone in ten minutes. Three people ask for the recipe." },
+      { "label": "Stay in and catch up on work", "effects": { "career": 3 }, "result": "A quiet night and good progress." }
+    ]
+  },
+  {
+    "id": "parents-visit",
+    "place": "downtown",
+    "title": "Your parents visit",
+    "text": "They want to see {city}, meet your friends, and buy you a car.",
+    "when": { "background": ["rich"], "visa": ["F-1"], "minTurn": 2 },
+    "weight": 3,
+    "choices": [
+      { "label": "Accept the car", "effects": { "belonging": 4, "family": 8, "clearFlags": ["no_license"] }, "result": "It's nicer than your professor's car. You get very good at parallel parking." },
+      { "label": "Just show them around", "effects": { "family": 10 }, "result": "They like the Asian supermarket more than the museums." }
+    ]
+  },
+  {
+    "id": "cousin-tuition",
+    "place": "home",
+    "title": "A message from home",
+    "text": "Your mom asks if you can help with your cousin's school fees. You have a little saved.",
+    "when": { "background": ["poor"], "minTurn": 4 },
+    "weight": 3,
+    "choices": [
+      { "label": "Send $1,500", "effects": { "money": -1500, "family": 10 }, "result": "Your cousin sends a photo with the new textbooks." },
+      { "label": "Not this year", "effects": { "family": -4 }, "result": "Your mom says she understands. She does." }
+    ]
+  },
+  {
+    "id": "exchange-rate",
+    "place": "market",
+    "title": "The exchange rate moved",
+    "text": "The yuan dropped against the dollar. Your parents' monthly transfer buys less.",
+    "when": { "background": ["middle"], "visa": ["F-1"] },
+    "weight": 2,
+    "choices": [
+      { "label": "Cut back", "effects": { "money": 1000, "belonging": -3 }, "result": "Fewer dinners out, more rice-cooker experiments." },
+      { "label": "Ask them for more", "effects": { "money": 2000, "family": -3 }, "result": "They send it without a word. You notice anyway." },
+      { "label": "Tutor freshmen in calculus", "effects": { "money": 1500, "career": -2 }, "result": "You get very fast at derivatives." }
+    ]
+  },
+  {
+    "id": "grant-ends",
+    "place": "work",
+    "title": "Your advisor's grant ends",
+    "text": "The grant that pays your stipend wasn't renewed. Your advisor is apologetic and out of options.",
+    "when": { "degree": ["phd"], "flags": ["ra"], "visa": ["F-1"], "minTurn": 8 },
+    "weight": 3,
+    "reveal": { "flag": "ra", "text": "RA funding meant your advisor's grant paid you. When the grant ended, so did your funding." },
+    "choices": [
+      { "label": "Switch to TA-ing", "effects": { "career": -4, "belonging": 2 }, "result": "Two sections of intro labs. Research moves to weekends." },
+      { "label": "Find a new lab with money", "effects": { "career": -6, "belonging": -2 }, "result": "New lab, new project. Your timeline slides." }
+    ]
+  },
+  {
+    "id": "ta-load",
+    "place": "campus",
+    "title": "Teaching load",
+    "text": "Your TA funding is yours no matter which lab you're in. It also means 20 hours a week of grading.",
+    "when": { "degree": ["phd"], "flags": ["ta"], "visa": ["F-1"], "minTurn": 4 },
+    "weight": 3,
+    "reveal": { "flag": "ta", "text": "TA funding cost you teaching hours, but no grant could pull it away." },
+    "choices": [
+      { "label": "Grade fast, research at night", "effects": { "career": 4, "belonging": -4 }, "result": "Tired, but your experiments keep moving." },
+      { "label": "Be the TA everyone likes", "effects": { "belonging": 6, "career": 1 }, "result": "Your office hours are packed. Your students write you thank-you notes." }
+    ]
+  },
+  {
+    "id": "sponsorship-question",
+    "place": "home",
+    "title": "\"Will you require sponsorship?\"",
+    "text": "Every job application asks it. Some companies filter you out the moment you answer yes.",
+    "when": { "visa": ["F-1"], "maxSchoolLeft": 3, "notFlags": ["job"] },
+    "weight": 3,
+    "choices": [
+      { "label": "Answer yes and apply everywhere", "effects": { "career": 2, "belonging": -2 }, "result": "A lot of automatic rejections. The replies you do get are real." },
+      { "label": "Only target companies that sponsor", "effects": { "career": 5 }, "result": "A shorter list and better odds. You start a spreadsheet." }
+    ]
+  },
+  {
+    "id": "graduation",
+    "place": "campus",
+    "title": "Graduation",
+    "text": "Gown, photos, a diploma tube. Your F-1 ends with your program, plus a 60-day grace period. What's next?",
+    "when": { "visa": ["F-1"], "maxSchoolLeft": 1 },
+    "forced": true,
+    "priority": 50,
+    "choices": [
+      {
+        "label": "File for OPT and start job hunting",
+        "effects": { "visa": { "type": "OPT", "seasons": 4 } },
+        "result": "OPT is approved. You can work for 12 months, and you can't be unemployed for more than 90 days.",
+        "fact": { "text": "Post-completion OPT gives up to 12 months of work permission per degree level, with no more than 90 days of unemployment.", "source": "uscis-opt", "kind": "real" }
+      },
+      {
+        "label": "Take the university postdoc",
+        "when": { "degree": ["phd"] },
+        "effects": { "visa": { "type": "H-1B", "seasons": 24 }, "setFlags": ["job", "uni_job"] },
+        "result": "Your lab files an H-1B for you directly. Lower pay, but no lottery.",
+        "fact": { "text": "Universities and their related nonprofits are exempt from the H-1B cap, so they can hire you without the lottery.", "source": "uscis-h1b", "kind": "real" }
+      },
+      { "label": "Go home with your degree", "effects": { "setFlags": ["going_home"], "family": 10 }, "result": "You fit your life here into two suitcases. Your parents are already planning the welcome dinner." }
+    ]
+  }
+]

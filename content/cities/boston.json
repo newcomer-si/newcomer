@@ -1,0 +1,13 @@
+{
+  "id": "boston", "name": "Boston", "state": "MA", "lon": -71.06, "lat": 42.36,
+  "living": 26000, "savings": 32000,
+  "water": "M76,0 L100,0 L100,70 L82,70 Q74,56 84,44 Q72,34 76,0 Z M0,30 Q30,26 50,31 T76,29 L76,33 Q52,36 30,31 T0,34 Z",
+  "places": {
+    "campus": { "name": "Campus · Back Bay", "x": 46, "y": 42 },
+    "home": { "name": "Apartment · Allston", "x": 16, "y": 40 },
+    "work": { "name": "Lab / office · Kendall Square", "x": 54, "y": 20 },
+    "market": { "name": "Asian supermarket · Quincy", "x": 64, "y": 64 },
+    "airport": { "name": "Airport · Logan", "x": 88, "y": 22 },
+    "downtown": { "name": "Downtown · Chinatown", "x": 66, "y": 44 }
+  }
+}

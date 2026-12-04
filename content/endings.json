@@ -1,14 +1,32 @@
 [
   {
-    "id": "status-expired",
-    "title": "Out of time",
-    "text": "The deadline came before the next step did.",
-    "when": { "statusExpired": true }
+    "id": "green-card",
+    "title": "Green card",
+    "text": "The envelope is thin. You read the letter three times anyway. After years of deadlines, there are none. Home is {city} now, on paper too.",
+    "fact": { "text": "Most employment-based green cards take three steps: PERM labor certification, an I-140 petition, then waiting until your priority date is current in the Visa Bulletin.", "source": "uscis-eb2", "kind": "real" }
   },
   {
-    "id": "ten-years",
-    "title": "Ten years on",
-    "text": "Placeholder ending: you are still here. Real endings arrive in M2.",
-    "when": { "minTurn": 40 }
+    "id": "at-a-cost",
+    "title": "Made it, at a cost",
+    "text": "You have the green card. Somewhere along the way you stopped calling home on Sundays, or stopped saying yes to dinners. The card doesn't show that. The bars below do.",
+    "fact": { "text": "Most employment-based green cards take three steps: PERM labor certification, an I-140 petition, then waiting until your priority date is current in the Visa Bulletin.", "source": "uscis-eb2", "kind": "real" }
+  },
+  {
+    "id": "still-waiting",
+    "title": "Still waiting",
+    "text": "Ten years. A real career, a city you know by heart, and a priority date that hasn't come up yet. For people born in China on the employment line, this is a common ending. It isn't failure. It's the line.",
+    "fact": { "text": "No single country can use more than 7% of the family- and employment-based green cards in a year, so people born in high-demand countries like China wait longer for the same category.", "source": "dos-visa-bulletin", "kind": "real" }
+  },
+  {
+    "id": "going-home",
+    "title": "Going home",
+    "text": "You fly back with a degree, years of experience, a second language you now dream in, and friends in two time zones. Plenty of people choose this. It's an ending, not a loss.",
+    "fact": { "text": "F-1 students have a 60-day grace period after finishing their program or OPT to leave the US, change status, or transfer.", "source": "ecfr-214-2", "kind": "real" }
+  },
+  {
+    "id": "out-of-status",
+    "title": "Out of status",
+    "text": "The deadline came before the next step did. This isn't about one bad day. The choices below shaped which options you had left.",
+    "fact": { "text": "After an H-1B job ends, a worker gets a grace period of up to 60 days, or until their authorized stay ends if that's sooner, to find a new sponsor, change status, or leave.", "source": "ecfr-214-1", "kind": "real" }
   }
 ]

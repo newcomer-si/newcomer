@@ -1,0 +1,196 @@
+[
+  {
+    "id": "niw",
+    "place": "downtown",
+    "title": "Self-petition: the NIW",
+    "text": "A lawyer reads your publication list and says you could file for a National Interest Waiver yourself. No employer, no PERM.",
+    "when": { "visa": ["H-1B"], "degree": ["phd", "ms"], "flags": ["papers"], "notFlags": ["i140"] },
+    "weight": 3,
+    "reveal": { "flag": "papers", "text": "The research you chose in school gave you papers. Papers are what an NIW is built on." },
+    "choices": [
+      {
+        "label": "File it ($9,000 in fees and lawyers)",
+        "effects": { "money": -9000 },
+        "roll": {
+          "chance": 0.5,
+          "bonus": [
+            { "when": { "degree": ["phd"] }, "add": 0.15 },
+            { "when": { "flags": ["famous_advisor"] }, "add": 0.1 }
+          ],
+          "win": { "effects": { "pd": "EB-2", "setFlags": ["i140"], "visa": { "type": "H-1B", "seasons": null }, "clearFlags": ["perm", "perm_wait"] }, "result": "Approved. You have a priority date, and no employer controls it." },
+          "lose": { "result": "Denied. The lawyer suggests waiting for more citations." }
+        },
+        "fact": { "text": "The National Interest Waiver lets some EB-2 applicants petition for themselves, without a job offer or PERM.", "source": "uscis-eb2", "kind": "real" }
+      },
+      { "label": "Not now", "result": "You file the lawyer's email under \"later.\"" }
+    ]
+  },
+  {
+    "id": "eb1",
+    "place": "downtown",
+    "title": "EB-1: extraordinary ability?",
+    "text": "Your citations keep adding up. EB-1 has a shorter line for China than EB-2.",
+    "when": { "visa": ["H-1B"], "degree": ["phd"], "flags": ["famous_advisor"], "minOnVisa": 2 },
+    "weight": 3,
+    "reveal": { "flag": "famous_advisor", "text": "The famous, demanding advisor you picked in your first years. Those papers are your EB-1 case." },
+    "choices": [
+      {
+        "label": "File EB-1A ($10,000)",
+        "effects": { "money": -10000 },
+        "roll": {
+          "chance": 0.5,
+          "win": { "effects": { "pd": "EB-1", "setFlags": ["i140"], "visa": { "type": "H-1B", "seasons": null } }, "result": "Approved. If you already had a priority date, you keep it, and you move to the shorter line." },
+          "lose": { "result": "Denied. \"Not yet at the top of the field.\" You stay in your current line." }
+        },
+        "fact": { "text": "EB-1A is for people with extraordinary ability, who can petition for themselves.", "source": "uscis-eb1", "kind": "real" }
+      },
+      { "label": "Not now", "result": "Safer, slower." }
+    ]
+  },
+  {
+    "id": "visa-bulletin",
+    "place": "home",
+    "title": "Visa Bulletin day",
+    "text": "The State Department publishes the Visa Bulletin every month. This month, the dates for China moved backward.",
+    "when": { "pd": true, "gcReady": false },
+    "weight": 2,
+    "choices": [
+      {
+        "label": "Close the tab",
+        "effects": { "pdShift": 2 },
+        "result": "Retrogression. The line got longer while you stood in it.",
+        "fact": { "text": "When demand is higher than the visas available, Visa Bulletin dates can move backward. This is called retrogression.", "source": "dos-visa-bulletin", "kind": "real" }
+      },
+      {
+        "label": "Read forums for two hours",
+        "effects": { "pdShift": 2, "belonging": -3 },
+        "result": "Thousands of people doing the same math you are.",
+        "fact": { "text": "When demand is higher than the visas available, Visa Bulletin dates can move backward. This is called retrogression.", "source": "dos-visa-bulletin", "kind": "real" }
+      }
+    ]
+  },
+  {
+    "id": "eb-switch",
+    "place": "downtown",
+    "title": "EB-2 or EB-3?",
+    "text": "Your lawyer: \"This year EB-3 is moving faster for China. We can file a second I-140 in EB-3 and keep your priority date.\"",
+    "when": { "pdCat": ["EB-2"], "degree": ["ms", "phd"], "gcReady": false },
+    "weight": 3,
+    "reveal": { "flag": "degree_adv", "text": "Your advanced degree put you in EB-2. That's what gave you two lines to choose from." },
+    "choices": [
+      {
+        "label": "File in EB-3 too ($5,000)",
+        "effects": { "money": -5000, "pdCat": "EB-3", "pdShift": -4 },
+        "result": "Same priority date, faster line, for now.",
+        "fact": { "text": "With a new approved I-140 you can usually keep your earlier priority date, even in a different category.", "source": "uscis-i140", "kind": "simplified" }
+      },
+      { "label": "Stay in EB-2", "result": "You stay put. Lines move." }
+    ]
+  },
+  {
+    "id": "parent-hospital",
+    "place": "airport",
+    "title": "Your dad is in the hospital",
+    "text": "Your mom says it's not serious, which might mean it is.",
+    "when": { "minTurn": 10, "notFlags": ["no_stamp", "parent_done"] },
+    "weight": 1.5,
+    "choices": [
+      { "label": "Fly home now", "effects": { "family": 12, "career": -4, "money": -3000, "setFlags": ["parent_done"] }, "result": "He's fine. He's grumpy about the hospital food. You're glad you came." },
+      { "label": "Send money and call every day", "when": { "background": ["rich", "middle"] }, "effects": { "family": 3, "money": -4000, "setFlags": ["parent_done"] }, "result": "He's fine. He tells you to stop calling so much." },
+      { "label": "Send most of your savings and call every day", "when": { "background": ["poor"] }, "effects": { "family": 4, "money": -8000, "setFlags": ["parent_done"] }, "result": "He's fine. The bills are paid. Your account is nearly empty." }
+    ]
+  },
+  {
+    "id": "parent-hospital-nostamp",
+    "place": "airport",
+    "title": "Your dad is in the hospital",
+    "text": "Your mom says it's not serious, which might mean it is. Your visa stamp has expired. If you fly, you'll need a consulate appointment before you can come back.",
+    "when": { "minTurn": 10, "flags": ["no_stamp"], "notFlags": ["parent_done"] },
+    "weight": 2,
+    "reveal": { "flag": "no_stamp", "text": "That summer you stayed instead of renewing your visa stamp. Now a trip home needs a consulate visit." },
+    "choices": [
+      {
+        "label": "Fly home anyway",
+        "roll": {
+          "chance": 0.6,
+          "win": { "effects": { "family": 12, "money": -3500, "clearFlags": ["no_stamp"], "setFlags": ["parent_done"] }, "result": "You get an appointment in a week. He's fine, and you're back on time." },
+          "lose": { "effects": { "family": 12, "career": -10, "money": -5000, "clearFlags": ["no_stamp"], "setFlags": ["parent_done"] }, "result": "The first appointment is five weeks out. Your manager is patient, mostly." }
+        },
+        "fact": { "text": "A visa is only for entering the US. You can stay after it expires as long as your status is valid, but you need a valid visa to come back in.", "source": "dos-student-visa", "kind": "real" }
+      },
+      { "label": "Stay and send money", "effects": { "family": -6, "money": -4000, "setFlags": ["parent_done"] }, "result": "He's fine. You watch his discharge on a video call." }
+    ]
+  },
+  {
+    "id": "cash-gig-question",
+    "place": "downtown",
+    "title": "A question on your green card form",
+    "text": "\"Have you ever worked in the United States without authorization?\"",
+    "when": { "pd": true, "flags": ["cash_gig"] },
+    "weight": 4,
+    "reveal": { "flag": "cash_gig", "text": "Those cash weekends at the restaurant in school. The form asks about them." },
+    "choices": [
+      {
+        "label": "Tell your lawyer the truth",
+        "effects": { "money": -3000, "pdShift": 1 },
+        "result": "A memo, a scare, and a fix: a short stretch of it can be forgiven in employment-based cases.",
+        "fact": { "text": "For employment-based green card applicants, up to 180 days of unauthorized work can be forgiven in some cases, under INA 245(k).", "source": "uscis-pm-245k", "kind": "real" }
+      },
+      {
+        "label": "Get a second lawyer's opinion first",
+        "effects": { "money": -5000, "pdShift": 1 },
+        "result": "Both lawyers say the same thing: disclose it. You do.",
+        "fact": { "text": "For employment-based green card applicants, up to 180 days of unauthorized work can be forgiven in some cases, under INA 245(k).", "source": "uscis-pm-245k", "kind": "real" }
+      }
+    ]
+  },
+  {
+    "id": "no-credit",
+    "place": "home",
+    "title": "The apartment application",
+    "text": "You found a great apartment. The landlord runs a credit check, and you have no US credit history.",
+    "when": { "flags": ["no_credit"], "minTurn": 10, "visa": ["OPT", "H-1B"] },
+    "weight": 3,
+    "reveal": { "flag": "no_credit", "text": "You skipped the secured credit card in your first months. That's how a credit history starts." },
+    "choices": [
+      { "label": "Pay a three-month deposit", "effects": { "money": -7000 }, "result": "The landlord takes the deposit. You get the keys." },
+      { "label": "Ask a coworker to cosign", "effects": { "belonging": -3 }, "result": "They say yes. It's awkward and kind." }
+    ]
+  },
+  {
+    "id": "green-card",
+    "place": "downtown",
+    "title": "Your priority date is current",
+    "text": "The Visa Bulletin finally shows your date. You file the last forms, get fingerprinted, and watch the mailbox.",
+    "when": { "gcReady": true },
+    "forced": true,
+    "priority": 90,
+    "choices": [
+      {
+        "label": "Open the envelope",
+        "effects": { "gc": true },
+        "result": "Approved.",
+        "fact": { "text": "Employment-based green cards are limited per country, so how long you wait depends on where you were born.", "source": "dos-visa-bulletin", "kind": "real" }
+      },
+      {
+        "label": "Open it on a video call with your parents",
+        "effects": { "gc": true, "family": 5 },
+        "result": "Approved. Your mom cries. Your dad pretends he isn't.",
+        "fact": { "text": "Employment-based green cards are limited per country, so how long you wait depends on where you were born.", "source": "dos-visa-bulletin", "kind": "real" }
+      }
+    ]
+  },
+  {
+    "id": "ten-years",
+    "place": "home",
+    "title": "Ten years",
+    "text": "It's been ten years since the offer letters. Look at the map: every pin is a place where something happened.",
+    "when": { "minTurn": 39 },
+    "forced": true,
+    "priority": 100,
+    "choices": [
+      { "label": "Call the friend you met on the first shuttle", "effects": { "belonging": 3 }, "result": "You talk for two hours." },
+      { "label": "Call home", "effects": { "family": 3 }, "result": "Your mom asks when you're visiting. You say soon, and mean it." }
+    ]
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "season-school",
+    "place": "campus",
+    "title": "Midterms",
+    "text": "An ordinary season: classes, deadlines, laundry.",
+    "when": { "visa": ["F-1"] },
+    "repeatable": true,
+    "weight": 0.6,
+    "choices": [
+      { "label": "Library until it closes", "effects": { "career": 5, "belonging": -2 }, "result": "Good grades. You know every librarian by name." },
+      { "label": "Hotpot with friends", "effects": { "belonging": 5, "career": -1 }, "result": "Six people, one pot, and a group chat that lasts for years." },
+      { "label": "A long call with home", "effects": { "family": 6 }, "result": "Your grandma wants to know if you're eating enough. You are." }
+    ]
+  },
+  {
+    "id": "season-work",
+    "place": "work",
+    "title": "A regular quarter",
+    "text": "Standups, a launch, a long weekend.",
+    "when": { "visa": ["OPT", "OPT (cap-gap)", "H-1B", "F-1 (CPT)"] },
+    "repeatable": true,
+    "weight": 0.6,
+    "choices": [
+      { "label": "Take the hard project", "effects": { "career": 5, "belonging": -2 }, "result": "It ships. Your manager mentions it in your review." },
+      { "label": "Join the weekend badminton league", "effects": { "belonging": 6 }, "result": "Your doubles partner becomes your closest friend here." },
+      { "label": "Fly your parents out for a visit", "effects": { "family": 7, "money": -2500 }, "result": "Your dad photographs every squirrel in {city}." }
+    ]
+  },
+  {
+    "id": "season-market",
+    "place": "market",
+    "title": "Saturday at the supermarket",
+    "text": "In the frozen-dumpling aisle, you run into someone from your hometown.",
+    "when": {},
+    "repeatable": true,
+    "weight": 0.4,
+    "choices": [
+      { "label": "Swap numbers", "effects": { "belonging": 4 }, "result": "You talk in your dialect for twenty minutes. It's been a while." },
+      { "label": "Buy the good tea for your next call home", "effects": { "family": 4, "money": -40 }, "result": "Your mom approves of the brand." },
+      { "label": "In and out, back to work", "effects": { "career": 2 }, "result": "Efficient. You eat the dumplings at your desk." }
+    ]
+  }
+]

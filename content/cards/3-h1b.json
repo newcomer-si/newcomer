@@ -1,0 +1,728 @@
+[
+  {
+    "id": "perm-start",
+    "place": "work",
+    "title": "Green card, step one",
+    "text": "Employer-sponsored green cards start with PERM: your employer has to show the Labor Department that no qualified US worker wants your job.",
+    "when": {
+      "visa": [
+        "H-1B"
+      ],
+      "minOnVisa": 2,
+      "notFlags": [
+        "perm",
+        "perm_wait",
+        "i140"
+      ]
+    },
+    "forced": true,
+    "priority": 20,
+    "choices": [
+      {
+        "label": "Ask your manager to start now",
+        "effects": {
+          "setFlags": [
+            "perm"
+          ]
+        },
+        "result": "HR sends you a 40-page questionnaire. It has begun.",
+        "fact": {
+          "text": "PERM labor certification requires your employer to test the US labor market for your position before sponsoring you.",
+          "source": "dol-perm",
+          "kind": "real"
+        }
+      },
+      {
+        "label": "Wait a year, until you're more senior",
+        "effects": {
+          "career": 3,
+          "setFlags": [
+            "perm_wait"
+          ]
+        },
+        "result": "It makes sense. It also means your place in line starts later."
+      }
+    ]
+  },
+  {
+    "id": "perm-again",
+    "place": "work",
+    "title": "Green card, take two",
+    "text": "It's been a while. Ready to ask about the green card?",
+    "when": {
+      "visa": [
+        "H-1B"
+      ],
+      "since": {
+        "flag": "perm_wait",
+        "min": 4
+      },
+      "notFlags": [
+        "perm",
+        "i140"
+      ]
+    },
+    "forced": true,
+    "priority": 20,
+    "repeatable": true,
+    "choices": [
+      {
+        "label": "Start PERM",
+        "effects": {
+          "setFlags": [
+            "perm"
+          ],
+          "clearFlags": [
+            "perm_wait"
+          ]
+        },
+        "result": "HR sends you the 40-page questionnaire."
+      },
+      {
+        "label": "Wait another year",
+        "effects": {
+          "career": 2,
+          "setFlags": [
+            "perm_wait"
+          ]
+        },
+        "result": "Next year. Definitely next year."
+      }
+    ]
+  },
+  {
+    "id": "i140",
+    "place": "downtown",
+    "title": "I-140 approved",
+    "text": "PERM was certified, and now your I-140 is approved. Your priority date is your place in line. Now you wait for the Visa Bulletin.",
+    "when": {
+      "since": {
+        "flag": "perm",
+        "min": 6
+      },
+      "notFlags": [
+        "i140"
+      ]
+    },
+    "forced": true,
+    "priority": 55,
+    "choices": [
+      {
+        "label": "Open a bottle of something",
+        "effects": {
+          "pd": "auto",
+          "setFlags": [
+            "i140"
+          ],
+          "visa": {
+            "type": "H-1B",
+            "seasons": null
+          },
+          "belonging": 3
+        },
+        "result": "Your H-1B can now be extended past six years while you wait.",
+        "fact": {
+          "text": "With an approved I-140, an H-1B worker can extend past the six-year limit while waiting for a green card.",
+          "source": "uscis-h1b",
+          "kind": "real"
+        }
+      },
+      {
+        "label": "Tell your parents",
+        "effects": {
+          "pd": "auto",
+          "setFlags": [
+            "i140"
+          ],
+          "visa": {
+            "type": "H-1B",
+            "seasons": null
+          },
+          "family": 6
+        },
+        "result": "Your mom asks how long the line is. You say \"a while.\"",
+        "fact": {
+          "text": "Your priority date, usually the date PERM was filed, holds your place in the green card line.",
+          "source": "uscis-i140",
+          "kind": "real"
+        }
+      }
+    ]
+  },
+  {
+    "id": "six-years",
+    "place": "work",
+    "title": "The six-year limit",
+    "text": "Your H-1B is about to hit six years, and there's no approved I-140 yet.",
+    "when": {
+      "visa": [
+        "H-1B"
+      ],
+      "notFlags": [
+        "i140"
+      ],
+      "maxVisaLeft": 2
+    },
+    "forced": true,
+    "priority": 26,
+    "choices": [
+      {
+        "label": "Extend a year on pending PERM",
+        "when": {
+          "since": {
+            "flag": "perm",
+            "min": 4
+          }
+        },
+        "effects": {
+          "extendVisa": 4
+        },
+        "result": "Your PERM has been pending over a year, so a one-year extension is allowed.",
+        "fact": {
+          "text": "If your PERM or I-140 was filed more than a year ago, you can extend your H-1B past six years, one year at a time.",
+          "source": "uscis-h1b",
+          "kind": "simplified"
+        }
+      },
+      {
+        "label": "Go home",
+        "effects": {
+          "setFlags": [
+            "going_home"
+          ],
+          "family": 8
+        },
+        "result": "Six years is a long time. You go home with all of it."
+      },
+      {
+        "label": "Wait and see",
+        "result": "You hope HR has a plan. HR hopes you have one."
+      }
+    ]
+  },
+  {
+    "id": "better-offer",
+    "place": "downtown",
+    "title": "A better offer",
+    "text": "A competitor offers you 25% more and will transfer your H-1B. But your PERM is tied to your current employer.",
+    "when": {
+      "visa": [
+        "H-1B"
+      ],
+      "flags": [
+        "perm"
+      ],
+      "notFlags": [
+        "i140",
+        "uni_job"
+      ],
+      "minOnVisa": 3
+    },
+    "weight": 2,
+    "choices": [
+      {
+        "label": "Take it",
+        "effects": {
+          "career": 8,
+          "setFlags": [
+            "high_wage",
+            "perm_wait"
+          ],
+          "clearFlags": [
+            "perm"
+          ]
+        },
+        "result": "A bigger title and a bigger number. Your green card goes back to step one.",
+        "fact": {
+          "text": "If you change employers before your I-140 is approved, the new employer usually has to start PERM over.",
+          "source": "uscis-i140",
+          "kind": "simplified"
+        }
+      },
+      {
+        "label": "Stay until the I-140 is approved",
+        "effects": {
+          "career": -2
+        },
+        "result": "You stay. The recruiter says to call when you're free."
+      }
+    ]
+  },
+  {
+    "id": "layoff",
+    "place": "work",
+    "title": "Layoffs",
+    "text": "Your team is cut on a Tuesday. On H-1B, you have a grace period to find a new sponsor, change status, or leave.",
+    "when": {
+      "visa": [
+        "H-1B"
+      ],
+      "notFlags": [
+        "house",
+        "uni_job"
+      ],
+      "minOnVisa": 2
+    },
+    "weight": 0.7,
+    "choices": [
+      {
+        "label": "Interview everywhere",
+        "roll": {
+          "chance": 0.55,
+          "bonus": [
+            {
+              "when": {
+                "minBar": {
+                  "career": 50
+                }
+              },
+              "add": 0.2
+            },
+            {
+              "when": {
+                "city": [
+                  "bay",
+                  "boston"
+                ]
+              },
+              "add": 0.1
+            }
+          ],
+          "win": {
+            "effects": {
+              "career": 2,
+              "clearFlags": [
+                "perm"
+              ],
+              "setFlags": [
+                "perm_wait"
+              ]
+            },
+            "result": "Day 52: a new employer files your H-1B transfer. If you had an approved I-140, your priority date comes with you."
+          },
+          "lose": {
+            "effects": {
+              "setFlags": [
+                "going_home"
+              ],
+              "family": 6
+            },
+            "result": "Day 55, no offer. You leave before the grace period ends, with your record clean."
+          }
+        },
+        "fact": {
+          "text": "After an H-1B job ends, a worker gets a grace period of up to 60 days, or until their authorized stay ends if that's sooner.",
+          "source": "ecfr-214-1",
+          "kind": "real"
+        }
+      },
+      {
+        "label": "Take the hint and go home",
+        "effects": {
+          "setFlags": [
+            "going_home"
+          ],
+          "family": 8
+        },
+        "result": "You sell the furniture to your coworkers and book a one-way ticket."
+      }
+    ]
+  },
+  {
+    "id": "layoff-house",
+    "place": "home",
+    "title": "Layoffs, with a mortgage",
+    "text": "Your team is cut. You have a grace period, a mortgage, and an empty calendar.",
+    "when": {
+      "visa": [
+        "H-1B"
+      ],
+      "flags": [
+        "house"
+      ],
+      "notFlags": [
+        "uni_job"
+      ],
+      "minOnVisa": 2
+    },
+    "weight": 1,
+    "reveal": {
+      "flag": "house",
+      "text": "Buying the house on a visa tied you to one city's job market."
+    },
+    "choices": [
+      {
+        "label": "Only interview in town",
+        "roll": {
+          "chance": 0.4,
+          "bonus": [
+            {
+              "when": {
+                "minBar": {
+                  "career": 50
+                }
+              },
+              "add": 0.2
+            }
+          ],
+          "win": {
+            "effects": {
+              "clearFlags": [
+                "perm"
+              ],
+              "setFlags": [
+                "perm_wait"
+              ]
+            },
+            "result": "A local company files your transfer on day 57."
+          },
+          "lose": {
+            "effects": {
+              "setFlags": [
+                "going_home"
+              ],
+              "family": 6
+            },
+            "result": "Day 55, no offer. You leave before the grace period ends, with your record clean."
+          }
+        },
+        "fact": {
+          "text": "After an H-1B job ends, a worker gets a grace period of up to 60 days, or until their authorized stay ends if that's sooner.",
+          "source": "ecfr-214-1",
+          "kind": "real"
+        }
+      },
+      {
+        "label": "Interview anywhere and sell the house",
+        "effects": {
+          "money": -15000,
+          "clearFlags": [
+            "house"
+          ]
+        },
+        "roll": {
+          "chance": 0.6,
+          "bonus": [
+            {
+              "when": {
+                "minBar": {
+                  "career": 50
+                }
+              },
+              "add": 0.2
+            }
+          ],
+          "win": {
+            "effects": {
+              "belonging": -8,
+              "clearFlags": [
+                "perm",
+                "house"
+              ],
+              "setFlags": [
+                "perm_wait"
+              ]
+            },
+            "result": "A job in another city. You sell at a loss and move in a month."
+          },
+          "lose": {
+            "effects": {
+              "setFlags": [
+                "going_home"
+              ],
+              "clearFlags": [
+                "house"
+              ]
+            },
+            "result": "The house sells. The offer doesn't come in time, so you leave before the grace period ends."
+          }
+        }
+      },
+      {
+        "label": "Go home",
+        "effects": {
+          "setFlags": [
+            "going_home"
+          ],
+          "family": 8,
+          "money": -15000
+        },
+        "result": "You rent out the house and book a one-way ticket."
+      }
+    ]
+  },
+  {
+    "id": "wedding-trip",
+    "place": "airport",
+    "title": "A wedding back home",
+    "text": "Your best friend is getting married in Chengdu. To come back, you'd need a new H-1B stamp from the consulate.",
+    "when": {
+      "visa": [
+        "H-1B"
+      ],
+      "minOnVisa": 3,
+      "notFlags": [
+        "day1_cpt"
+      ]
+    },
+    "weight": 1.5,
+    "choices": [
+      {
+        "label": "Go",
+        "roll": {
+          "chance": 0.7,
+          "win": {
+            "effects": {
+              "family": 12,
+              "belonging": 3,
+              "money": -3000,
+              "clearFlags": [
+                "no_stamp"
+              ]
+            },
+            "result": "The stamp comes through in four days. You dance badly at the wedding."
+          },
+          "lose": {
+            "effects": {
+              "family": 10,
+              "career": -12,
+              "money": -4000,
+              "clearFlags": [
+                "no_stamp"
+              ]
+            },
+            "result": "A 221(g) slip: \"administrative processing.\" Five weeks of working nights from your parents' apartment."
+          }
+        },
+        "fact": {
+          "text": "A 221(g) refusal means your visa case needs more processing. It can take weeks or longer.",
+          "source": "dos-221g",
+          "kind": "real"
+        }
+      },
+      {
+        "label": "Send a video and a gift",
+        "effects": {
+          "family": -6,
+          "money": -500
+        },
+        "result": "They play your video at the reception. Everyone cheers."
+      }
+    ]
+  },
+  {
+    "id": "cpt-questions",
+    "place": "airport",
+    "title": "Questions about your school",
+    "text": "At your H-1B stamping appointment, the officer asks about the Day-1 CPT school on your record.",
+    "when": {
+      "visa": [
+        "H-1B"
+      ],
+      "flags": [
+        "day1_cpt"
+      ],
+      "minOnVisa": 2
+    },
+    "weight": 3,
+    "reveal": {
+      "flag": "day1_cpt",
+      "text": "The Day-1 CPT program kept you working. It also made your record harder to explain."
+    },
+    "choices": [
+      {
+        "label": "Bring every document",
+        "roll": {
+          "chance": 0.65,
+          "win": {
+            "effects": {
+              "family": 8,
+              "money": -3000
+            },
+            "result": "Twenty tense minutes, then approved."
+          },
+          "lose": {
+            "effects": {
+              "family": 8,
+              "career": -10,
+              "money": -4000
+            },
+            "result": "Administrative processing. Six weeks before you can fly back."
+          }
+        }
+      },
+      {
+        "label": "Skip international travel for now",
+        "effects": {
+          "family": -8
+        },
+        "result": "Your parents come to you instead, next year."
+      }
+    ]
+  },
+  {
+    "id": "partner",
+    "place": "downtown",
+    "title": "Your partner",
+    "text": "You've been together three years, mostly across time zones. If you marry now, they can join you as an H-4 dependent.",
+    "when": {
+      "visa": [
+        "H-1B",
+        "OPT"
+      ],
+      "minTurn": 10
+    },
+    "weight": 1.5,
+    "choices": [
+      {
+        "label": "Marry now. They move here",
+        "effects": {
+          "belonging": 10,
+          "family": 4,
+          "setFlags": [
+            "h4_partner"
+          ]
+        },
+        "result": "A small courthouse wedding and a big dinner after.",
+        "fact": {
+          "text": "H-4 spouses can get work permission only in some cases, such as when the H-1B worker has an approved I-140.",
+          "source": "uscis-h4-ead",
+          "kind": "real"
+        }
+      },
+      {
+        "label": "Wait until things are settled",
+        "effects": {
+          "belonging": -4
+        },
+        "result": "Another year of long distance and very early phone calls."
+      }
+    ]
+  },
+  {
+    "id": "h4-wait",
+    "place": "home",
+    "title": "Your partner can't work",
+    "text": "Your partner had a career back home. On H-4, they can't work here until your I-140 is approved.",
+    "when": {
+      "flags": [
+        "h4_partner"
+      ],
+      "notFlags": [
+        "i140"
+      ],
+      "since": {
+        "flag": "h4_partner",
+        "min": 3
+      }
+    },
+    "weight": 3,
+    "reveal": {
+      "flag": "h4_partner",
+      "text": "When you married on H-4, your green card timeline became your partner's career timeline too."
+    },
+    "choices": [
+      {
+        "label": "Push HR to start your green card",
+        "when": {
+          "notFlags": [
+            "perm"
+          ]
+        },
+        "effects": {
+          "belonging": 2,
+          "setFlags": [
+            "perm"
+          ],
+          "clearFlags": [
+            "perm_wait"
+          ]
+        },
+        "result": "HR moves you up the list."
+      },
+      {
+        "label": "They go back to school",
+        "effects": {
+          "money": -8000,
+          "belonging": 5
+        },
+        "result": "They start a master's. They're happier with something to build."
+      },
+      {
+        "label": "Make it work",
+        "effects": {
+          "belonging": -6,
+          "family": -2
+        },
+        "result": "Your partner learns to bake. It isn't enough, and you both know it."
+      }
+    ]
+  },
+  {
+    "id": "buy-home",
+    "place": "home",
+    "title": "Buy a home?",
+    "text": "Rent went up again. You have enough saved for a down payment.",
+    "when": {
+      "visa": [
+        "H-1B"
+      ],
+      "minMoney": 80000
+    },
+    "weight": 2,
+    "choices": [
+      {
+        "label": "Buy",
+        "effects": {
+          "money": -70000,
+          "belonging": 8,
+          "setFlags": [
+            "house"
+          ]
+        },
+        "result": "Your own walls. Your own leaky faucet."
+      },
+      {
+        "label": "Keep renting",
+        "result": "You keep your options open, and your landlord keeps raising the rent."
+      }
+    ]
+  },
+  {
+    "id": "recruiter",
+    "place": "downtown",
+    "title": "A call from Shanghai",
+    "text": "A recruiter offers you a senior role in Shanghai: a bigger title, good pay, and an hour from your parents.",
+    "when": {
+      "visa": [
+        "OPT",
+        "H-1B"
+      ],
+      "minTurn": 14,
+      "flags": [
+        "job"
+      ]
+    },
+    "weight": 1,
+    "choices": [
+      {
+        "label": "Take it. Go home",
+        "effects": {
+          "setFlags": [
+            "going_home"
+          ],
+          "family": 10
+        },
+        "result": "You give notice. Your team throws you a hotpot farewell."
+      },
+      {
+        "label": "Not now",
+        "effects": {
+          "career": 2,
+          "family": -3
+        },
+        "result": "You save the recruiter's number."
+      }
+    ]
+  }
+]

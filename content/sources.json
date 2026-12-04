@@ -1,8 +1,21 @@
 [
-  {
-    "id": "uscis-f1",
-    "title": "USCIS: Students and Exchange Visitors",
-    "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors",
-    "accessed": "2026-12-03"
-  }
+  { "id": "uscis-students", "title": "USCIS: Students and Exchange Visitors", "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors", "accessed": "2026-12-04" },
+  { "id": "uscis-opt", "title": "USCIS: Optional Practical Training (OPT) for F-1 Students", "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students", "accessed": "2026-12-04" },
+  { "id": "uscis-stem-opt", "title": "USCIS: OPT Extension for STEM Students (STEM OPT)", "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-extension-for-stem-students-stem-opt", "accessed": "2026-12-04" },
+  { "id": "uscis-h1b", "title": "USCIS: H-1B Specialty Occupations", "url": "https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations", "accessed": "2026-12-04" },
+  { "id": "uscis-h1b-reg", "title": "USCIS: H-1B Electronic Registration Process", "url": "https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-1b-specialty-occupations/h-1b-electronic-registration-process", "accessed": "2026-12-04" },
+  { "id": "uscis-h4-ead", "title": "USCIS: Employment Authorization for Certain H-4 Dependent Spouses", "url": "https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-1b-specialty-occupations/employment-authorization-for-certain-h-4-dependent-spouses", "accessed": "2026-12-04" },
+  { "id": "uscis-eb1", "title": "USCIS: Employment-Based Immigration: First Preference EB-1", "url": "https://www.uscis.gov/working-in-the-united-states/permanent-workers/employment-based-immigration-first-preference-eb-1", "accessed": "2026-12-04" },
+  { "id": "uscis-eb2", "title": "USCIS: Employment-Based Immigration: Second Preference EB-2", "url": "https://www.uscis.gov/working-in-the-united-states/permanent-workers/employment-based-immigration-second-preference-eb-2", "accessed": "2026-12-04" },
+  { "id": "uscis-eb3", "title": "USCIS: Employment-Based Immigration: Third Preference EB-3", "url": "https://www.uscis.gov/working-in-the-united-states/permanent-workers/employment-based-immigration-third-preference-eb-3", "accessed": "2026-12-04" },
+  { "id": "uscis-i140", "title": "USCIS: I-140, Immigrant Petition for Alien Workers", "url": "https://www.uscis.gov/i-140", "accessed": "2026-12-04" },
+  { "id": "uscis-pm-unauth", "title": "USCIS Policy Manual, Vol. 7, Part B, Ch. 6: Unauthorized Employment", "url": "https://www.uscis.gov/policy-manual/volume-7-part-b-chapter-6", "accessed": "2026-12-04" },
+  { "id": "uscis-pm-245k", "title": "USCIS Policy Manual, Vol. 7, Part B, Ch. 8: Inapplicability of Bars to Adjustment", "url": "https://www.uscis.gov/policy-manual/volume-7-part-b-chapter-8", "accessed": "2026-12-04" },
+  { "id": "ecfr-214-1", "title": "8 CFR 214.1: Requirements for admission, extension, and maintenance of status", "url": "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.1", "accessed": "2026-12-04" },
+  { "id": "ecfr-214-2", "title": "8 CFR 214.2: Special requirements for admission, extension, and maintenance of status", "url": "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.2", "accessed": "2026-12-04" },
+  { "id": "sevp-i20", "title": "Study in the States: Students and the Form I-20", "url": "https://studyinthestates.dhs.gov/students/prepare/students-and-the-form-i-20", "accessed": "2026-12-04" },
+  { "id": "dos-student-visa", "title": "U.S. Department of State: Student Visa", "url": "https://travel.state.gov/content/travel/en/us-visas/study/student-visa.html", "accessed": "2026-12-04" },
+  { "id": "dos-221g", "title": "U.S. Department of State: Administrative Processing Information", "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/administrative-processing-information.html", "accessed": "2026-12-04" },
+  { "id": "dos-visa-bulletin", "title": "U.S. Department of State: The Visa Bulletin", "url": "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html", "accessed": "2026-12-04" },
+  { "id": "dol-perm", "title": "U.S. Department of Labor: Permanent Labor Certification", "url": "https://www.dol.gov/agencies/eta/foreign-labor/programs/permanent", "accessed": "2026-12-04" }
 ]
