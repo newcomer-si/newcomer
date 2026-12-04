@@ -201,16 +201,17 @@ export function step(content: Content, s: GameState, card: Card, choiceIndex: nu
   }
 
   let next = apply(content, s, fx, choice.label, card.place);
+  const income = seasonMoney(content, next);
   next = {
     ...next,
     turn: s.turn + 1,
-    money: next.money + seasonMoney(content, next),
+    money: next.money + income,
     // Ties on both sides fade a little every season unless you tend them.
     bars: { ...next.bars, family: clamp(next.bars.family - 1), belonging: clamp(next.bars.belonging - (s.turn % 2)) },
     seen: card.repeatable || s.seen.includes(card.id) ? s.seen : [...s.seen, card.id],
     reveals: [...s.reveals, ...reveals],
     facts: choice.fact ? [...s.facts, choice.fact] : s.facts,
-    last: { cardId: card.id, choice: choice.label, text, fact: choice.fact, reveals },
+    last: { cardId: card.id, choice: choice.label, text, fact: choice.fact, reveals, money: fx.money ?? 0, income },
   };
   const ending = findEnding(content, next);
   return ending ? { ...next, phase: 'ended', endingId: ending } : next;

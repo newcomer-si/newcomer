@@ -363,8 +363,12 @@ function renderCard(card: Card): void {
 function deltas(): HTMLElement | null {
   if (!before) return null;
   const row = el('div', '', 'chips');
-  const dm = state.money - before.money;
-  if (dm) row.append(pill(`💵 ${dm > 0 ? '+' : '−'}${money(Math.abs(dm))} this season`, dm > 0 ? 'up' : 'down'));
+  const signed = (n: number) => `${n > 0 ? '+' : '−'}${money(Math.abs(n))}`;
+  const last = state.last;
+  const choiceMoney = last?.money ?? 0;
+  const income = last?.income ?? state.money - before.money - choiceMoney;
+  if (choiceMoney) row.append(pill(`💵 ${signed(choiceMoney)} from this choice`, choiceMoney > 0 ? 'up' : 'down'));
+  if (income) row.append(pill(`🗓️ ${signed(income)} season ${income > 0 ? 'income' : 'costs'}`, 'soft'));
   for (const b of BARS) {
     const d = state.bars[b] - before.bars[b];
     if (Math.abs(d) >= 3) row.append(pill(`${BAR_EMOJI[b]} ${b} ${d > 0 ? '▲' : '▼'}`, d > 0 ? 'up' : 'down'));

@@ -206,6 +206,9 @@ export interface LastResult {
   text: string;
   fact?: Fact;
   reveals: Reveal[];
+  /** Money from the choice itself, and the season's regular income minus costs. */
+  money: number;
+  income: number;
 }
 
 export interface GameState {
