@@ -1,3 +1,6 @@
+import '@fontsource/plus-jakarta-sans/500.css';
+import '@fontsource/plus-jakarta-sans/700.css';
+import '@fontsource/plus-jakarta-sans/800.css';
 import { content } from './engine/content';
 import {
   acceptOffer,
@@ -12,20 +15,25 @@ import {
   visaLeft,
   when,
 } from './engine/engine';
-import { BARS, SEASONS, type Card, type Degree, type Fact, type GameState, type Place, type Reveal } from './engine/types';
-import { cityMap, usMap } from './ui/maps';
+import { BARS, SEASONS, type Background, type Bar, type Card, type Degree, type Fact, type GameState, type Offer, type Place, type Reveal } from './engine/types';
+import { H, PLACE_EMOJI, W, aim, cityWorld, fit, usWorld } from './ui/maps';
 import { clear, load, save } from './ui/save';
 
 const app = document.getElementById('app')!;
+const hud = document.getElementById('hud')!;
+const world = document.getElementById('world')!;
 const announce = document.getElementById('announce')!;
-const footer = document.getElementById('disclaimer')!;
 
 let state: GameState = load() ?? fresh();
-/** UI-only: the offer-phase sub-screen, the highlighted offer, and whether a result is showing. */
+/** UI-only state: offer-phase sub-screen, highlighted offer, result showing, the state before the last choice. */
 let offerStep: 'background' | 'degree' | 'offers' = state.degree ? 'offers' : 'background';
 let selectedOffer: string | null = null;
 let showingResult = false;
+let before: GameState | null = null;
+let drawn = state.degree !== null;
 let keys: (() => void)[] = [];
+/** Last camera: aim at a point, or fit the whole map above the sheet. */
+let camera: [number, number, number, number] | 'fit' = 'fit';
 
 function fresh(): GameState {
   return newGame(content, (Math.random() * 2 ** 32) | 0);
@@ -39,14 +47,18 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = ''):
 }
 
 const money = (n: number) => `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US')}`;
+const short = (n: number) => `$${Math.round(n / 1000)}k`;
 const offer = () => content.offers.find((o) => o.id === state.offerId);
 const city = (id = state.city) => content.cities.find((c) => c.id === id)!;
-const bg = () => content.backgrounds.find((b) => b.id === state.background)!;
-const DEGREE: Record<Degree, { name: string; blurb: string }> = {
-  ba: { name: "Bachelor's", blurb: 'Start at 18. Four years of school, then work. The longest road to a green card.' },
-  ms: { name: "Master's", blurb: 'Start at 22. Two years of school. A US master’s gets a second shot in the H-1B lottery.' },
-  phd: { name: 'PhD', blurb: 'Start at 22. Five funded years. Universities can hire you without the lottery.' },
+const bg = (id: Background = state.background) => content.backgrounds.find((b) => b.id === id)!;
+const BG_EMOJI: Record<Background, string> = { rich: '💎', middle: '🏡', poor: '🌱' };
+const BAR_EMOJI: Record<Bar, string> = { career: '💼', belonging: '🫶', family: '🏮' };
+const DEGREE: Record<Degree, { name: string; emoji: string; blurb: string }> = {
+  ba: { name: "Bachelor's", emoji: '🎒', blurb: 'Start at 18. Four years of school. The longest road to a green card.' },
+  ms: { name: "Master's", emoji: '📘', blurb: 'Start at 22. Two years. A US master’s gets a second shot in the H-1B lottery.' },
+  phd: { name: 'PhD', emoji: '🔬', blurb: 'Start at 22. Five funded years. Universities can hire you without the lottery.' },
 };
+const ENDING_EMOJI: Record<string, string> = { 'green-card': '🪪', 'at-a-cost': '⚖️', 'still-waiting': '⏳', 'going-home': '🏡', 'out-of-status': '🛑' };
 
 function fill(text: string): string {
   const o = offer();
@@ -56,8 +68,8 @@ function fill(text: string): string {
     .replaceAll('{program}', o?.program ?? '');
 }
 
-function button(label: string, onClick: () => void, key?: number): HTMLButtonElement {
-  const b = el('button', '', 'choice');
+function button(label: string, onClick: () => void, key?: number, cls = 'choice'): HTMLButtonElement {
+  const b = el('button', '', cls);
   if (key !== undefined) {
     b.append(el('kbd', String(key)));
     keys[key - 1] = onClick;
@@ -74,19 +86,18 @@ function factBox(f: Fact): HTMLElement {
   a.href = src.url;
   a.target = '_blank';
   a.rel = 'noopener';
-  box.append(el('strong', f.kind === 'real' ? 'Real: ' : 'Simplified: '), f.text + ' ', el('span', 'Source: ', 'src'), a);
+  box.append(el('strong', f.kind === 'real' ? '📎 Real: ' : '🧮 Simplified: '), f.text + ' ', el('span', 'Source: ', 'src'), a);
   return box;
 }
 
 function revealBox(r: Reveal): HTMLElement {
   const box = el('div', '', 'reveal');
-  box.append(el('strong', `⏳ This goes back to ${when(r.fromTurn)}: “${r.label}”`), el('p', r.text));
+  box.append(el('span', '⏳ This goes back to', 'reveal-tag'), el('strong', `${when(r.fromTurn)}: “${r.label}”`), el('p', r.text));
   return box;
 }
 
-function go(screen: HTMLElement, focus?: HTMLElement): void {
-  app.replaceChildren(screen);
-  (focus ?? screen.querySelector('h1'))?.focus();
+function pill(text: string, cls = ''): HTMLElement {
+  return el('span', text, `pill ${cls}`);
 }
 
 function heading(text: string): HTMLHeadingElement {
@@ -95,17 +106,54 @@ function heading(text: string): HTMLHeadingElement {
   return h;
 }
 
-function render(): void {
-  keys = [];
-  save(state);
-  footer.replaceChildren(`A game, not legal advice · Rules as of ${content.meta.rulesAsOf} · `);
+/** The bottom sheet every screen lives in, with the disclaimer always visible. */
+function sheet(cls = ''): HTMLElement {
+  return el('section', '', `sheet ${cls}`);
+}
+
+function show(sec: HTMLElement, focus?: HTMLElement | null): void {
+  const foot = el('footer', `A game, not legal advice · Rules as of ${content.meta.rulesAsOf} · `);
   const restart = el('button', 'New game', 'link');
   restart.onclick = () => {
     if (state.phase === 'ended' || confirm('Start over with a new family and new offers?')) newRun();
   };
-  footer.append(restart);
-  if (state.phase === 'offer') return offerStep === 'background' ? renderBackground() : offerStep === 'degree' ? renderDegree() : renderOffers();
+  foot.append(restart);
+  sec.append(foot);
+  app.replaceChildren(sec);
+  (focus ?? sec.querySelector('h1'))?.focus({ preventScroll: true });
+}
+
+function setWorld(map: SVGSVGElement, x: number, y: number, zoom: number, focusY: number): void {
+  world.replaceChildren(map);
+  camera = [x, y, zoom, focusY];
+  aim(world, x, y, zoom, focusY);
+}
+
+/** Show the whole map in the space between the HUD and the sheet. Call after show(). */
+function fitWorld(map?: SVGSVGElement): void {
+  if (map) world.replaceChildren(map);
+  camera = 'fit';
+  reframe();
+}
+
+function reframe(): void {
+  if (camera !== 'fit') return aim(world, ...camera);
+  const top = hud.getBoundingClientRect().bottom + 8;
+  const bottom = (app.firstElementChild?.getBoundingClientRect().top ?? window.innerHeight) - 8;
+  fit(world, top, bottom);
+}
+
+const narrow = () => window.innerWidth < 700;
+
+function render(): void {
+  keys = [];
+  save(state);
+  if (state.phase === 'offer') {
+    renderOfferHud();
+    return offerStep === 'background' ? renderBackground() : offerStep === 'degree' ? renderDegree() : renderOffers();
+  }
   if (state.phase === 'ended') return renderEnding();
+  renderHud();
   if (showingResult && state.last) return renderResult();
   renderCard(currentCard(content, state));
 }
@@ -116,74 +164,120 @@ function newRun(): void {
   offerStep = 'background';
   selectedOffer = null;
   showingResult = false;
+  before = null;
+  drawn = false;
   render();
 }
 
 // ---------- Offer phase ----------
 
+function renderOfferHud(): void {
+  hud.replaceChildren(pill('Newcomer', 'brand'));
+  if (drawn) hud.append(pill(`${BG_EMOJI[state.background]} ${bg().label} family`));
+  if (state.degree) hud.append(pill(`${DEGREE[state.degree].emoji} ${DEGREE[state.degree].name}`));
+}
+
+function usOnly(): SVGSVGElement {
+  return usWorld([], null, () => {});
+}
+
 function renderBackground(): void {
-  const sec = el('section', '', 'card');
+  world.replaceChildren(usOnly());
+  const sec = sheet();
+  sec.append(el('p', 'Before the offer letters', 'kicker'), heading('Your family'));
+  const card = el('div', '', 'draw');
+  const face = el('div', '', 'draw-face');
+  card.append(face);
+  sec.append(card);
+  const rest = el('div', '', 'draw-rest');
   const b = bg();
-  sec.append(el('p', 'Your family', 'kicker'), heading(b.label), el('p', b.text));
-  sec.append(el('p', `For your I-20, they can show about ${money(b.canShow)} for year one.`, 'muted'));
-  sec.append(button('Choose your degree', () => ((offerStep = 'degree'), render()), 1));
-  go(sec);
-  announce.textContent = `Family background: ${b.label}`;
+  rest.append(el('p', b.text), pill(`💵 Can show ${money(b.canShow)} on your I-20`, 'soft'));
+  rest.append(button('Pick your degree', () => ((offerStep = 'degree'), render()), 1, 'cta'));
+  const land = () => {
+    face.replaceChildren(el('span', BG_EMOJI[state.background], 'draw-emoji'), el('strong', b.label));
+    card.classList.add('landed');
+    sec.insertBefore(rest, sec.querySelector('footer'));
+    drawn = true;
+    renderOfferHud();
+    fitWorld();
+    announce.textContent = `Family background: ${b.label}`;
+  };
+  show(sec);
+  fitWorld();
+  if (drawn || matchMedia('(prefers-reduced-motion: reduce)').matches) return land();
+  const order: Background[] = ['rich', 'middle', 'poor'];
+  let n = 0;
+  const spin = setInterval(() => {
+    const id = order[n % 3]!;
+    face.replaceChildren(el('span', BG_EMOJI[id], 'draw-emoji'), el('strong', bg(id).label));
+    card.classList.toggle('flip');
+    if (++n >= 9) {
+      clearInterval(spin);
+      setTimeout(land, 180);
+    }
+  }, 130);
 }
 
 function renderDegree(): void {
-  const sec = el('section', '', 'card');
-  sec.append(el('p', `Family: ${bg().label}`, 'kicker'), heading('Which degree?'));
+  world.replaceChildren(usOnly());
+  const sec = sheet();
+  sec.append(el('p', 'Your offers depend on it', 'kicker'), heading('Which degree?'));
+  const grid = el('div', '', 'degrees');
   (['ba', 'ms', 'phd'] as Degree[]).forEach((d, i) => {
-    const b = button(`${DEGREE[d].name}: ${DEGREE[d].blurb}`, () => {
+    const pick = () => {
       state = chooseDegree(state, d);
       offerStep = 'offers';
       render();
-    }, i + 1);
-    sec.append(b);
+    };
+    const b = el('button', '', 'degree');
+    b.append(el('kbd', String(i + 1)), el('span', DEGREE[d].emoji, 'big-emoji'), el('strong', DEGREE[d].name), el('small', DEGREE[d].blurb));
+    b.onclick = pick;
+    keys[i] = pick;
+    grid.append(b);
   });
-  go(sec);
+  sec.append(grid);
+  show(sec);
+  fitWorld();
 }
 
 function renderOffers(): void {
   const offers = content.offers.filter((o) => o.degree === state.degree);
-  const wrap = el('section', '', 'offers');
-  const head = el('div', '', 'card');
-  head.append(el('p', `Family: ${bg().label} · ${DEGREE[state.degree!].name}`, 'kicker'), heading('Your offer letters'));
-  head.append(factBox({ text: 'To get your I-20, you must show you can pay for your first year: tuition plus living costs.', source: 'sevp-i20', kind: 'real' }));
-  const pins = offers.map((o) => {
-    const c = offerCheck(content, state, o);
-    return { id: o.id, city: city(o.city), label: city(o.city).name.replace(/^the /, ''), dim: !c.ok && !c.loan };
-  });
-  head.append(usMap(pins, selectedOffer, (id) => {
+  const checks = new Map(offers.map((o) => [o.id, offerCheck(content, state, o)]));
+  const open = (o: Offer) => checks.get(o.id)!.ok || checks.get(o.id)!.loan;
+  selectedOffer ??= (offers.find(open) ?? offers[0]!).id;
+  const o = offers.find((x) => x.id === selectedOffer)!;
+  const c = checks.get(o.id)!;
+  const pick = (id: string) => {
     selectedOffer = id;
     render();
-    document.getElementById(`offer-${id}`)?.focus();
-  }));
-  wrap.append(head);
+  };
+  const pins = offers.map((x) => ({ id: x.id, city: city(x.city), label: short(checks.get(x.id)!.need), dim: !open(x) }));
+  world.replaceChildren(usWorld(pins, o.id, pick));
 
-  offers.forEach((o, i) => {
-    const c = offerCheck(content, state, o);
-    const card = el('article', '', `offer card${!c.ok && !c.loan ? ' dim' : ''}${o.id === selectedOffer ? ' on' : ''}`);
-    card.id = `offer-${o.id}`;
-    card.tabIndex = -1;
-    card.append(el('h2', `${city(o.city).name.replace(/^the /, 'The ')}: ${o.school}`), el('p', o.program, 'program'));
-    const facts = el('ul', '', 'terms');
-    facts.append(
-      el('li', o.tuition ? `Tuition ${money(o.tuition)}/yr` : 'No tuition'),
-      el('li', o.funding ? `${o.fundedBy === 'ra' ? 'RA' : o.fundedBy === 'ta' ? 'TA' : 'Funding'} ${money(o.funding)}/yr` : 'No funding'),
-      el('li', o.stem ? 'STEM ✓' : 'Not STEM'),
-      el('li', `Year one: ${money(c.need)}`),
-    );
-    card.append(facts, el('p', o.vibe, 'vibe'));
-    if (c.ok) card.append(button(`Accept ${o.school}`, () => accept(o.id), i + 1));
-    else if (c.loan) {
-      card.append(el('p', `Your family can show ${money(c.canShow)}. You'd need a ${money(c.need - c.canShow)} loan to cover proof of funds.`, 'warn'));
-      card.append(button(`Accept with a loan`, () => accept(o.id), i + 1));
-    } else card.append(el('p', `Out of reach: year one needs ${money(c.need)} in proof of funds, and your family can show ${money(c.canShow)}.`, 'warn'));
-    wrap.append(card);
+  const sec = sheet();
+  sec.append(el('p', `${offers.length} offer letters · year-one cost on each pin`, 'kicker'));
+  const tabs = el('div', '', 'tabs');
+  offers.forEach((x, i) => {
+    const t = el('button', `${open(x) ? city(x.city).emoji : '🔒'} ${city(x.city).name.replace(/^the /, '')}`, `tab${x.id === o.id ? ' on' : ''}${open(x) ? '' : ' dim'}`);
+    t.onclick = () => pick(x.id);
+    keys[i] = () => pick(x.id);
+    tabs.append(t);
   });
-  go(wrap);
+  sec.append(tabs, heading(o.school), el('p', o.program, 'program'));
+  const chips = el('div', '', 'chips');
+  chips.append(
+    pill(o.tuition ? `🎟️ Tuition ${short(o.tuition)}/yr` : '🎟️ No tuition', 'soft'),
+    pill(o.funding ? `💰 ${o.fundedBy === 'ra' ? 'RA' : o.fundedBy === 'ta' ? 'TA' : 'Funding'} ${short(o.funding)}/yr` : '💰 No funding', 'soft'),
+    pill(o.stem ? '🧪 STEM' : '🎭 Not STEM', o.stem ? 'soft' : 'soft warn'),
+    pill(`📄 Year one ${short(c.need)}`, 'soft'),
+  );
+  sec.append(chips, el('p', o.vibe, 'vibe'));
+  if (c.ok) sec.append(el('p', `✅ Your family can show ${money(c.canShow)}. That covers it.`, 'ok'), button(`Accept ${o.school}`, () => accept(o.id), 5, 'cta'));
+  else if (c.loan) sec.append(el('p', `⚠️ Your family can show ${money(c.canShow)}. You'd need a ${money(c.need - c.canShow)} loan.`, 'warn'), button('Accept with a loan', () => accept(o.id), 5, 'cta'));
+  else sec.append(el('p', `🔒 Out of reach: year one needs ${money(c.need)} in proof of funds. Your family can show ${money(c.canShow)}.`, 'bad'));
+  if (!c.ok) sec.append(factBox({ text: 'To get your I-20, you must show you can pay for your first year: tuition plus living costs.', source: 'sevp-i20', kind: 'real' }));
+  show(sec);
+  fitWorld();
 }
 
 function accept(id: string): void {
@@ -194,65 +288,79 @@ function accept(id: string): void {
 
 // ---------- Life phase ----------
 
-function statusBar(): HTMLElement {
-  const bar = el('header', '', 'status');
+function renderHud(): void {
   const left = visaLeft(state);
-  const visa = el('div', '', `visa${left <= 2 ? ' urgent' : ''}`);
-  visa.append(el('strong', state.visa.type), el('span', left === Infinity ? 'no deadline' : ` · ${left * 3} mo left`));
-  const year = el('div', `Year ${Math.floor(state.turn / 4) + 1} · ${SEASONS[state.turn % 4]}`, 'when');
-  const cash = el('div', money(state.money), `money${state.money < 0 ? ' neg' : ''}`);
-  const bars = el('div', '', 'bars');
+  const bars = el('div', '', 'hud-bars');
   for (const b of BARS) {
     const v = state.bars[b];
-    const m = el('div', '', 'bar');
+    const m = el('span', '', 'pill meter');
     m.setAttribute('role', 'img');
     m.setAttribute('aria-label', `${b}: ${v < 25 ? 'low' : v < 60 ? 'okay' : 'strong'}`);
-    const fillEl = el('i');
+    const track = el('i');
+    const fillEl = el('b', '', v < 25 ? 'low' : '');
     fillEl.style.width = `${v}%`;
-    m.append(el('span', b), fillEl);
+    track.append(fillEl);
+    m.append(el('span', BAR_EMOJI[b]), el('span', b, 'meter-label'), track);
     bars.append(m);
   }
-  bar.append(visa, year, cash, bars);
-  return bar;
+  hud.replaceChildren(
+    pill('Newcomer', 'brand'),
+    pill(`🛂 ${state.visa.type}${left === Infinity ? ' · no deadline' : ` · ${left * 3} mo`}`, left <= 2 ? 'urgent' : ''),
+    pill(`📅 Year ${Math.floor(state.turn / 4) + 1} · ${SEASONS[state.turn % 4]}`),
+    pill(`💵 ${money(state.money)}`, state.money < 0 ? 'urgent' : ''),
+    bars,
+  );
 }
 
-function board(place: Place | null): HTMLElement {
-  const wrap = el('div', '', 'board');
-  wrap.append(cityMap(city(), place));
-  return wrap;
+function focusPlace(place: Place): void {
+  const p = city().places[place];
+  setWorld(cityWorld(city(), place), p.x * 10, p.y * 10, narrow() ? 1 : 1.15, narrow() ? 0.28 : 0.36);
 }
 
 function renderCard(card: Card): void {
-  const screen = el('div', '', 'life');
-  const sec = el('section', '', 'card');
-  const place = city().places[card.place];
-  sec.append(el('p', place.name, 'kicker'), heading(fill(card.title)));
+  focusPlace(card.place);
+  const sec = sheet();
+  sec.append(el('p', `${PLACE_EMOJI[card.place]} ${city().places[card.place].name}`, 'kicker'), heading(fill(card.title)));
   const r = revealFor(state, card);
   if (r) sec.append(revealBox(r));
-  sec.append(el('p', fill(card.text)));
+  sec.append(el('p', fill(card.text), 'body'));
   choicesFor(content, state, card).forEach(({ choice, index }, i) => {
     sec.append(button(fill(choice.label), () => {
+      before = state;
       state = step(content, state, card, index);
       showingResult = true;
       render();
     }, i + 1));
   });
-  screen.append(statusBar(), board(card.place), sec);
-  go(screen, sec.querySelector('h1')!);
+  show(sec);
+}
+
+function deltas(): HTMLElement | null {
+  if (!before) return null;
+  const row = el('div', '', 'chips');
+  const dm = state.money - before.money;
+  if (dm) row.append(pill(`💵 ${dm > 0 ? '+' : '−'}${money(Math.abs(dm))} this season`, dm > 0 ? 'up' : 'down'));
+  for (const b of BARS) {
+    const d = state.bars[b] - before.bars[b];
+    if (Math.abs(d) >= 3) row.append(pill(`${BAR_EMOJI[b]} ${b} ${d > 0 ? '▲' : '▼'}`, d > 0 ? 'up' : 'down'));
+  }
+  if (state.visa.type !== before.visa.type) row.append(pill(`🛂 Now ${state.visa.type}`, 'up'));
+  return row.childElementCount ? row : null;
 }
 
 function renderResult(): void {
   const last = state.last!;
   const card = content.cards.find((c) => c.id === last.cardId)!;
-  const screen = el('div', '', 'life');
-  const sec = el('section', '', 'card');
+  focusPlace(card.place);
+  const sec = sheet();
   sec.append(el('p', `You chose: ${last.choice}`, 'kicker'), heading(fill(card.title)));
+  const d = deltas();
+  if (d) sec.append(d);
   for (const r of last.reveals.filter((x) => x.flag !== card.reveal?.flag)) sec.append(revealBox(r));
   sec.append(el('p', fill(last.text), 'result'));
   if (last.fact) sec.append(factBox(last.fact));
-  sec.append(button('Continue', () => ((showingResult = false), render()), 1));
-  screen.append(statusBar(), board(card.place), sec);
-  go(screen);
+  sec.append(button('Continue', () => ((showingResult = false), render()), 1, 'cta'));
+  show(sec);
 }
 
 // ---------- Ending + recap ----------
@@ -261,39 +369,46 @@ function renderEnding(): void {
   const ending = content.endings.find((e) => e.id === state.endingId)!;
   const o = offer()!;
   const rc = recap(content, state);
-  const sec = el('section', '', 'card recap');
-  sec.append(el('p', `${bg().label} family · ${DEGREE[state.degree!].name} · ${o.school}, ${city().name}`, 'kicker'), heading(ending.title));
-  sec.append(el('p', fill(ending.text)));
   const visited = [...new Set(state.seen.map((id) => content.cards.find((c) => c.id === id)?.place).filter(Boolean))] as Place[];
-  sec.append(cityMap(city(), null, visited));
+  setWorld(cityWorld(city(), null, visited), W / 2, H / 2, 1, 0.5);
+  hud.replaceChildren(pill('Newcomer', 'brand'), pill(`${ENDING_EMOJI[ending.id]} ${ending.title}`));
+
+  const sec = sheet(`recap end-${ending.id}`);
+  const band = el('div', '', 'band');
+  band.append(el('span', ENDING_EMOJI[ending.id] ?? '🏁', 'band-emoji'), el('p', `${(state.turn / 4).toFixed(1)} years in ${city().name}`, 'kicker'), heading(ending.title));
+  sec.append(band);
+  const who = el('div', '', 'chips');
+  who.append(pill(`${BG_EMOJI[state.background]} ${bg().label} family`, 'soft'), pill(`${DEGREE[state.degree!].emoji} ${DEGREE[state.degree!].name}`, 'soft'), pill(`${city().emoji} ${o.school}`, 'soft'));
+  sec.append(who, el('p', fill(ending.text), 'body'));
 
   sec.append(el('h2', '3 choices you didn’t know mattered'));
   const list = el('ol', '', 'consequences');
   for (const it of rc.items) {
     const li = el('li');
-    li.append(el('strong', `${when(it.fromTurn)}: “${it.label}”`), el('span', it.atTurn === null ? ` ${it.text}` : ` → ${when(it.atTurn)}: ${it.text}`));
+    li.append(el('span', when(it.fromTurn), 'when'), el('strong', `“${it.label}”`), el('span', it.atTurn === null ? it.text : `→ ${when(it.atTurn)}: ${it.text}`, 'then'));
     list.append(li);
   }
   if (rc.items.length === 0) list.append(el('li', 'None of your hidden choices came up this time. Different choices, different life.'));
   sec.append(list);
 
-  const stats = el('dl', '', 'final');
-  for (const b of BARS) stats.append(el('dt', b), el('dd', String(state.bars[b])));
-  stats.append(el('dt', 'money'), el('dd', money(state.money)), el('dt', 'years'), el('dd', (state.turn / 4).toFixed(1)));
+  const stats = el('div', '', 'chips stats');
+  for (const b of BARS) stats.append(pill(`${BAR_EMOJI[b]} ${b} ${state.bars[b]}`, 'soft'));
+  stats.append(pill(`💵 ${money(state.money)}`, 'soft'));
   sec.append(stats);
   for (const f of rc.facts) sec.append(factBox(f));
-  sec.append(button('Play again: different family, different degree', newRun, 1));
-  go(sec);
+  sec.append(button('Play again: new family, new degree', newRun, 1, 'cta'));
+  show(sec);
   announce.textContent = `Ending: ${ending.title}`;
 }
 
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  const n = e.key === 'Enter' && keys.length === 1 && document.activeElement?.tagName !== 'BUTTON' ? 1 : Number(e.key);
-  if (n >= 1 && n <= keys.length) {
+  const n = e.key === 'Enter' && keys.filter(Boolean).length === 1 && document.activeElement?.tagName !== 'BUTTON' ? keys.findIndex(Boolean) + 1 : Number(e.key);
+  if (n >= 1 && n <= keys.length && keys[n - 1]) {
     e.preventDefault();
-    keys[n - 1]?.();
+    keys[n - 1]!();
   }
 });
+window.addEventListener('resize', reframe);
 
 render();

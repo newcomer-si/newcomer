@@ -2,14 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Newcomer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#5aaee0" />
+    <title>Newcomer: ten years, one offer letter at a time</title>
     <link rel="stylesheet" href="./src/ui/style.css" />
   </head>
   <body>
+    <div id="stage" aria-hidden="true"><div id="world"></div></div>
+    <header id="hud"></header>
     <main id="app"></main>
     <div id="announce" class="sr-only" aria-live="polite"></div>
-    <footer id="disclaimer"></footer>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

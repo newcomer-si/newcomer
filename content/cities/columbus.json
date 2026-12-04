@@ -1,13 +1,111 @@
 {
-  "id": "columbus", "name": "Columbus", "state": "OH", "lon": -83.0, "lat": 39.96,
-  "living": 15000, "savings": 22000,
+  "id": "columbus",
+  "name": "Columbus",
+  "state": "OH",
+  "lon": -83.0,
+  "lat": 39.96,
+  "living": 15000,
+  "savings": 22000,
   "water": "M38,0 Q40,30 44,50 Q46,60 40,70 L44,70 Q50,60 48,50 Q44,30 42,0 Z M20,0 Q22,30 30,46 Q36,54 44,52 L44,55 Q34,58 27,47 Q18,30 16,0 Z",
   "places": {
-    "campus": { "name": "Campus · University District", "x": 54, "y": 34 },
-    "home": { "name": "Apartment · Clintonville", "x": 56, "y": 16 },
-    "work": { "name": "Office · Dublin", "x": 10, "y": 12 },
-    "market": { "name": "Asian supermarket · Bethel Road", "x": 32, "y": 20 },
-    "airport": { "name": "Airport · John Glenn (CMH)", "x": 86, "y": 42 },
-    "downtown": { "name": "Downtown · Short North", "x": 56, "y": 52 }
-  }
+    "campus": {
+      "name": "Campus · University District",
+      "x": 54,
+      "y": 34
+    },
+    "home": {
+      "name": "Apartment · Clintonville",
+      "x": 56,
+      "y": 16
+    },
+    "work": {
+      "name": "Office · Dublin",
+      "x": 10,
+      "y": 12
+    },
+    "market": {
+      "name": "Asian supermarket · Bethel Road",
+      "x": 32,
+      "y": 20
+    },
+    "airport": {
+      "name": "Airport · John Glenn (CMH)",
+      "x": 86,
+      "y": 42
+    },
+    "downtown": {
+      "name": "Downtown · Short North",
+      "x": 56,
+      "y": 52
+    }
+  },
+  "emoji": "🏈",
+  "landmarks": [
+    {
+      "emoji": "🏟️",
+      "name": "The Horseshoe",
+      "x": 48,
+      "y": 24
+    },
+    {
+      "emoji": "🦁",
+      "name": "Columbus Zoo",
+      "x": 30,
+      "y": 4
+    },
+    {
+      "emoji": "🌹",
+      "name": "Park of Roses",
+      "x": 70,
+      "y": 8
+    },
+    {
+      "emoji": "🍦",
+      "name": "North Market",
+      "x": 72,
+      "y": 50
+    },
+    {
+      "emoji": "🏘️",
+      "name": "German Village",
+      "x": 62,
+      "y": 64
+    },
+    {
+      "emoji": "🏛️",
+      "name": "Statehouse",
+      "x": 66,
+      "y": 56
+    },
+    {
+      "emoji": "🛍️",
+      "name": "Easton",
+      "x": 80,
+      "y": 22
+    },
+    {
+      "emoji": "🌊",
+      "name": "Scioto Mile",
+      "x": 48,
+      "y": 60
+    },
+    {
+      "emoji": "🔭",
+      "name": "COSI",
+      "x": 40,
+      "y": 56
+    },
+    {
+      "emoji": "🎨",
+      "name": "Short North galleries",
+      "x": 64,
+      "y": 42
+    },
+    {
+      "emoji": "🌳",
+      "name": "Highbanks Park",
+      "x": 88,
+      "y": 8
+    }
+  ]
 }

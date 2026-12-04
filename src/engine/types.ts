@@ -144,6 +144,9 @@ export interface City {
   /** City-map water shape, 0..100 grid (SVG path). */
   water: string;
   places: Record<Place, { name: string; x: number; y: number }>;
+  /** Map art only: the city's pin emoji and decorative real landmarks (0..100 grid). */
+  emoji: string;
+  landmarks: { emoji: string; name: string; x: number; y: number }[];
 }
 
 export interface Ending {

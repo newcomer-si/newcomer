@@ -1,13 +1,99 @@
 {
-  "id": "bay", "name": "the Bay Area", "state": "CA", "lon": -121.95, "lat": 37.4,
-  "living": 30000, "savings": 40000,
+  "id": "bay",
+  "name": "the Bay Area",
+  "state": "CA",
+  "lon": -121.95,
+  "lat": 37.4,
+  "living": 30000,
+  "savings": 40000,
   "water": "M0,0 L12,0 Q6,35 12,70 L0,70 Z M30,0 L46,0 Q46,22 62,36 Q50,38 40,24 Q32,14 30,0 Z",
   "places": {
-    "campus": { "name": "Campus · Santa Clara", "x": 70, "y": 56 },
-    "home": { "name": "Apartment · Sunnyvale", "x": 58, "y": 48 },
-    "work": { "name": "Office · Mountain View", "x": 44, "y": 40 },
-    "market": { "name": "Asian supermarket · Cupertino", "x": 50, "y": 62 },
-    "airport": { "name": "Airport · SFO", "x": 30, "y": 22 },
-    "downtown": { "name": "The City · San Francisco", "x": 22, "y": 8 }
-  }
+    "campus": {
+      "name": "Campus · Santa Clara",
+      "x": 70,
+      "y": 56
+    },
+    "home": {
+      "name": "Apartment · Sunnyvale",
+      "x": 58,
+      "y": 48
+    },
+    "work": {
+      "name": "Office · Mountain View",
+      "x": 44,
+      "y": 40
+    },
+    "market": {
+      "name": "Asian supermarket · Cupertino",
+      "x": 50,
+      "y": 62
+    },
+    "airport": {
+      "name": "Airport · SFO",
+      "x": 30,
+      "y": 22
+    },
+    "downtown": {
+      "name": "The City · San Francisco",
+      "x": 22,
+      "y": 8
+    }
+  },
+  "emoji": "🌉",
+  "landmarks": [
+    {
+      "emoji": "🌉",
+      "name": "Golden Gate",
+      "x": 13,
+      "y": 4
+    },
+    {
+      "emoji": "🌁",
+      "name": "Twin Peaks",
+      "x": 16,
+      "y": 20
+    },
+    {
+      "emoji": "🏞️",
+      "name": "Shoreline Park",
+      "x": 44,
+      "y": 30
+    },
+    {
+      "emoji": "🧋",
+      "name": "Milpitas boba",
+      "x": 78,
+      "y": 42
+    },
+    {
+      "emoji": "🛍️",
+      "name": "Valley Fair",
+      "x": 62,
+      "y": 62
+    },
+    {
+      "emoji": "⛰️",
+      "name": "Rancho hike",
+      "x": 38,
+      "y": 58
+    },
+    {
+      "emoji": "🌮",
+      "name": "Downtown San Jose",
+      "x": 80,
+      "y": 62
+    },
+    {
+      "emoji": "🏟️",
+      "name": "Stadium",
+      "x": 66,
+      "y": 44
+    },
+    {
+      "emoji": "🍜",
+      "name": "Japantown",
+      "x": 86,
+      "y": 52
+    }
+  ]
 }
