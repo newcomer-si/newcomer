@@ -42,7 +42,7 @@ let before: GameState | null = null;
 let drawn = state.degree !== null;
 let keys: (() => void)[] = [];
 /** Last camera: aim at a point, or fit the whole map above the sheet. */
-let camera: [number, number, number, number, number?, number?] | 'fit' = 'fit';
+let camera: [number, number, number, number, number?, number?, number?] | 'fit' = 'fit';
 /** The day's map stays up between parts, so the pin can walk and the light can shift. */
 let dayMap: { turn: number; pin: SVGGElement } | null = null;
 /** The evening is done: show the day's last moment before the season's card. */
@@ -434,7 +434,7 @@ function renderDay(): void {
     const inset = side ? 0 : sec.getBoundingClientRect().height;
     // Centre the pin in the band between the HUD and the sheet (the pin stands ~40 units above its place).
     const band = (hud.getBoundingClientRect().bottom + window.innerHeight - inset) / 2 + 20;
-    camera = [p.x * 10, p.y * 10, narrow() ? 1.2 : side ? 1.4 : 1.05, side ? 0.45 : band / window.innerHeight, side ? (window.innerWidth - 560) / 2 / window.innerWidth : 0.5, inset];
+    camera = [p.x * 10, p.y * 10, narrow() ? 1.2 : side ? 1.4 : 1.05, side ? 0.45 : band / window.innerHeight, side ? (window.innerWidth - 560) / 2 / window.innerWidth : 0.5, inset, side ? 540 : 0];
     aim(world, ...camera);
   };
 

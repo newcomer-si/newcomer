@@ -217,11 +217,11 @@ export function fit(world: HTMLElement, top: number, bottom: number): void {
 }
 
 /** Point the camera at (x, y) in world units, scaled to cover the viewport, keeping the focus above the sheet.
- * `inset`: px the sheet covers at the bottom; the map may scroll up behind it so low places can sit above it. */
-export function aim(world: HTMLElement, x: number, y: number, zoom: number, focusY = 0.32, focusX = 0.5, inset = 0): void {
+ * `inset` / `insetRight`: px the sheet covers at the bottom / right; the map may scroll behind it so edge places stay in view. */
+export function aim(world: HTMLElement, x: number, y: number, zoom: number, focusY = 0.32, focusX = 0.5, inset = 0, insetRight = 0): void {
   const vw = window.innerWidth, vh = window.innerHeight;
   const s = Math.max(vw / W, vh / H) * zoom;
-  const tx = Math.min(0, Math.max(vw - W * s, vw * focusX - x * s));
+  const tx = Math.min(0, Math.max(vw - insetRight - W * s, vw * focusX - x * s));
   const ty = Math.min(0, Math.max(vh - inset - H * s, vh * focusY - y * s));
   world.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
 }
