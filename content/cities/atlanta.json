@@ -11,32 +11,56 @@
     "campus": {
       "name": "Campus · Midtown",
       "x": 48,
-      "y": 28
+      "y": 28,
+      "geo": [
+        33.7768,
+        -84.3893
+      ]
     },
     "home": {
-      "name": "Apartment · Decatur",
+      "name": "Apartment · Old Fourth Ward",
       "x": 82,
-      "y": 48
+      "y": 48,
+      "geo": [
+        33.765,
+        -84.37
+      ]
     },
     "work": {
-      "name": "Office · Buckhead",
+      "name": "Office · Midtown",
       "x": 50,
-      "y": 8
+      "y": 8,
+      "geo": [
+        33.786,
+        -84.3846
+      ]
     },
     "market": {
-      "name": "Asian supermarket · Buford Highway",
+      "name": "Asian supermarket · Buford Hwy (MARTA)",
       "x": 78,
-      "y": 18
+      "y": 18,
+      "geo": [
+        33.7716,
+        -84.387
+      ]
     },
     "airport": {
-      "name": "Airport · Hartsfield-Jackson",
+      "name": "Airport · ATL (MARTA)",
       "x": 44,
-      "y": 64
+      "y": 64,
+      "geo": [
+        33.7487,
+        -84.3953
+      ]
     },
     "downtown": {
       "name": "Downtown · Five Points",
       "x": 46,
-      "y": 46
+      "y": 46,
+      "geo": [
+        33.7537,
+        -84.3915
+      ]
     }
   },
   "emoji": "🍑",
@@ -114,5 +138,6 @@
       "y": 6
     }
   ],
-  "transit": "MARTA"
+  "transit": "MARTA",
+  "world": "atlanta"
 }

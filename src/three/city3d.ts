@@ -1,0 +1,440 @@
+import * as THREE from 'three';
+import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+/** The compact world file made by scripts/osm_to_world.py. Map data © OpenStreetMap contributors (ODbL). */
+export interface World {
+  attribution: string;
+  origin: [number, number];
+  buildings: number[][]; // [height, x1, z1, x2, z2, ...]
+  roads: number[][]; // [width, x1, z1, ...]
+  parks: number[][];
+  water: number[][];
+  rail: number[][];
+  stations: { name: string; x: number; z: number }[];
+  graph: { nodes: number[][]; edges: number[][] };
+}
+
+export interface Sign {
+  id: string;
+  label: string;
+  emoji: string;
+  x: number;
+  z: number;
+  event?: boolean;
+  key?: number;
+}
+
+/** Paper colours per season: ground, park, roads, buildings (4 tints), creases. */
+const PAPER = [
+  { ground: 0xe9dcbf, park: 0xdc9a4c, road: 0x9c948a, water: 0x6fa3c6, b: [0xf6ecd9, 0xe0a37c, 0xa9bfa0, 0x9db3c8], sky: 0xf1e2c8 }, // fall
+  { ground: 0xf3f5f6, park: 0xe2eaee, road: 0xa3a9b0, water: 0x7fa8c6, b: [0xfbfbf9, 0xd7c7c0, 0xc5d1cc, 0xb9c8d8], sky: 0xe6edf2 }, // winter
+  { ground: 0xe3edd3, park: 0x9ed283, road: 0xa19c92, water: 0x79bde3, b: [0xfbf1f1, 0xf0b9c4, 0xc4dfae, 0xb3cbe6], sky: 0xf2efe0 }, // spring
+  { ground: 0xd9e7c2, park: 0x7fc266, road: 0x9e978c, water: 0x5fb0e3, b: [0xf8f0e1, 0xe8b48c, 0xb6d39f, 0xa9c4df], sky: 0xedf2e2 }, // summer
+];
+
+/** A soft paper grain, drawn once. */
+function paperTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2600; i++) {
+    const v = 225 + Math.floor(Math.random() * 30);
+    g.fillStyle = `rgba(${v},${v - 4},${v - 12},0.35)`;
+    g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function shapeOf(flat: number[], from = 0): THREE.Shape {
+  const s = new THREE.Shape();
+  for (let i = from; i < flat.length; i += 2) {
+    // Shape (x, y) is rotated onto the ground later, so y = -z.
+    if (i === from) s.moveTo(flat[i]!, -flat[i + 1]!);
+    else s.lineTo(flat[i]!, -flat[i + 1]!);
+  }
+  return s;
+}
+
+/** A flat strip along a polyline: the streets. */
+function ribbon(flat: number[], width: number, y: number): THREE.BufferGeometry | null {
+  const pos: number[] = [];
+  const h = width / 2;
+  for (let i = 1; i + 3 < flat.length; i += 2) {
+    const [x1, z1, x2, z2] = [flat[i]!, flat[i + 1]!, flat[i + 2]!, flat[i + 3]!];
+    const len = Math.hypot(x2 - x1, z2 - z1) || 1;
+    const nx = (-(z2 - z1) / len) * h, nz = ((x2 - x1) / len) * h;
+    pos.push(x1 + nx, y, z1 + nz, x1 - nx, y, z1 - nz, x2 + nx, y, z2 + nz, x2 + nx, y, z2 + nz, x1 - nx, y, z1 - nz, x2 - nx, y, z2 - nz);
+  }
+  if (!pos.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** A paper cutout drawn on a canvas: you, or someone you meet. */
+function cutout(body: string, accent: string): THREE.Mesh {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 256;
+  const g = c.getContext('2d')!;
+  g.lineJoin = 'round';
+  const draw = (fill: string, stroke: number) => {
+    g.fillStyle = fill;
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = stroke;
+    g.beginPath();
+    g.arc(64, 52, 30, 0, Math.PI * 2);
+    g.moveTo(30, 248);
+    g.lineTo(38, 120);
+    g.quadraticCurveTo(64, 92, 90, 120);
+    g.lineTo(98, 248);
+    g.closePath();
+    if (stroke) g.stroke();
+    g.fill();
+  };
+  draw(body, 14); // white paper border
+  g.fillStyle = '#f3d6b8';
+  g.beginPath();
+  g.arc(64, 52, 26, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = accent;
+  g.beginPath();
+  g.arc(64, 40, 27, Math.PI, 0); // hair
+  g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(20, 40), new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }));
+  m.geometry.translate(0, 20, 0);
+  m.castShadow = true;
+  return m;
+}
+
+/** A signpost card with an emoji and a name, so places read from far away. */
+function signpost(s: Sign): THREE.Group {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 200;
+  const g = c.getContext('2d')!;
+  g.fillStyle = s.event ? '#c8102e' : '#fffaf0';
+  g.fillRect(0, 0, 512, 200);
+  g.strokeStyle = s.event ? '#ffffff' : '#1d2b44';
+  g.lineWidth = 10;
+  g.strokeRect(8, 8, 496, 184);
+  g.font = '96px serif';
+  g.textBaseline = 'middle';
+  g.fillText(s.emoji, 26, 104);
+  g.fillStyle = s.event ? '#ffffff' : '#1d2b44';
+  g.font = '700 52px "Fraunces", Georgia, serif';
+  const label = s.key ? `${s.key}  ${s.label}` : s.label;
+  // Shrink the label until it fits the card.
+  let size = 56;
+  do g.font = `700 ${size--}px "Fraunces", Georgia, serif`;
+  while (g.measureText(label).width > 350 && size > 24);
+  g.fillText(label, 140, 104);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const group = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.BoxGeometry(2.5, 70, 2.5), new THREE.MeshLambertMaterial({ color: 0x1d2b44 }));
+  pole.position.y = 35;
+  pole.castShadow = true;
+  const card = new THREE.Mesh(new THREE.PlaneGeometry(110, 43), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  card.position.y = 90;
+  card.name = 'card';
+  group.add(pole, card);
+  group.position.set(s.x, 0, s.z);
+  group.userData.id = s.id;
+  return group;
+}
+
+export class City3D {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(35, 1, 5, 9000);
+  readonly controls: MapControls;
+  private mats: { ground: THREE.MeshLambertMaterial; park: THREE.MeshLambertMaterial; road: THREE.MeshLambertMaterial; water: THREE.MeshLambertMaterial; b: THREE.MeshLambertMaterial[] };
+  private me = cutout('#1d2b44', '#2a1d14');
+  private npc = cutout('#c8102e', '#3a2a1a');
+  private signs = new THREE.Group();
+  private adj: number[][] = [];
+  private path: THREE.Vector3[] = [];
+  private pathT = 0;
+  private pathLen = 0;
+  private speed = 0;
+  private done: (() => void) | null = null;
+  private follow = new THREE.Vector3();
+  private raycaster = new THREE.Raycaster();
+  onSign: (id: string) => void = () => {};
+  onFrame: () => void = () => {};
+
+  constructor(private host: HTMLElement, private world: World) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    host.append(this.renderer.domElement);
+    const grain = paperTexture();
+    grain.repeat.set(60, 60);
+    this.mats = {
+      ground: new THREE.MeshLambertMaterial({ map: grain }),
+      park: new THREE.MeshLambertMaterial({ map: grain }),
+      road: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }),
+      water: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }),
+      b: [0, 1, 2, 3].map(() => new THREE.MeshLambertMaterial({ flatShading: true })),
+    };
+    this.build();
+    this.scene.add(new THREE.HemisphereLight(0xfffaf0, 0xb8a888, 1.6));
+    const sun = new THREE.DirectionalLight(0xfff3dd, 2.2);
+    sun.position.set(-600, 900, 400);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -1400, right: 1400, top: 1400, bottom: -1400, far: 3000 });
+    this.scene.add(sun);
+    this.scene.add(this.me, this.npc, this.signs);
+    this.npc.visible = false;
+    this.camera.position.set(0, 700, 700);
+    this.controls = new MapControls(this.camera, this.renderer.domElement);
+    Object.assign(this.controls, { enableDamping: true, maxPolarAngle: 1.25, minDistance: 60, maxDistance: 2600, screenSpacePanning: false });
+    this.setSeason(0);
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    this.renderer.domElement.addEventListener('pointerup', (e) => this.tap(e));
+    this.renderer.domElement.addEventListener('pointerdown', (e) => (this.downAt = [e.clientX, e.clientY]));
+    this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  private downAt: [number, number] = [0, 0];
+
+  private build(): void {
+    const w = this.world;
+    const all = w.buildings.flatMap((b) => b.slice(1));
+    const xs = all.filter((_, i) => i % 2 === 0), zs = all.filter((_, i) => i % 2 === 1);
+    const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 + 1600, z1 - z0 + 1600), this.mats.ground);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    ground.receiveShadow = true;
+    this.scene.add(ground);
+
+    const flatOnGround = (polys: number[][], y: number, mat: THREE.Material, depth = 0) => {
+      const gs = polys.filter((p) => p.length >= 6).map((p) => {
+        const g = depth ? new THREE.ExtrudeGeometry(shapeOf(p), { depth, bevelEnabled: false }) : new THREE.ShapeGeometry(shapeOf(p));
+        g.rotateX(-Math.PI / 2);
+        g.translate(0, y, 0);
+        return g;
+      });
+      if (!gs.length) return;
+      const m = new THREE.Mesh(mergeGeometries(gs), mat);
+      m.receiveShadow = true;
+      this.scene.add(m);
+    };
+    flatOnGround(w.parks, 0.02, this.mats.park, 0.6);
+    flatOnGround(w.water, 0.05, this.mats.water);
+
+    const roads = w.roads.map((r) => ribbon(r, r[0]!, 0.12)).filter((g): g is THREE.BufferGeometry => !!g);
+    if (roads.length) {
+      const m = new THREE.Mesh(mergeGeometries(roads), this.mats.road);
+      m.receiveShadow = true;
+      this.scene.add(m);
+    }
+
+    // Buildings: real footprints and heights, four paper tints, creased edges.
+    const buckets: THREE.BufferGeometry[][] = [[], [], [], []];
+    const edges: THREE.BufferGeometry[] = [];
+    w.buildings.forEach((b, i) => {
+      if (b.length < 7) return;
+      const g = new THREE.ExtrudeGeometry(shapeOf(b, 1), { depth: b[0]!, bevelEnabled: false });
+      g.rotateX(-Math.PI / 2);
+      buckets[i % 4]!.push(g);
+      edges.push(new THREE.EdgesGeometry(g, 30));
+    });
+    buckets.forEach((gs, i) => {
+      if (!gs.length) return;
+      const m = new THREE.Mesh(mergeGeometries(gs), this.mats.b[i]!);
+      m.castShadow = m.receiveShadow = true;
+      this.scene.add(m);
+    });
+    if (edges.length) this.scene.add(new THREE.LineSegments(mergeGeometries(edges), new THREE.LineBasicMaterial({ color: 0x5c5040, transparent: true, opacity: 0.45 })));
+
+    // The walkable street graph.
+    this.adj = w.graph.nodes.map(() => []);
+    for (const [a, b] of w.graph.edges) {
+      this.adj[a!]!.push(b!);
+      this.adj[b!]!.push(a!);
+    }
+  }
+
+  setSeason(season: number): void {
+    const p = PAPER[season % 4]!;
+    this.mats.ground.color.set(p.ground);
+    this.mats.park.color.set(p.park);
+    this.mats.road.color.set(p.road);
+    this.mats.water.color.set(p.water);
+    this.mats.b.forEach((m, i) => m.color.set(p.b[i]!));
+    this.scene.background = new THREE.Color(p.sky);
+    this.scene.fog = new THREE.Fog(p.sky, 1800, 4200);
+  }
+
+  /** Time of day: 0 morning, 1 afternoon, 2 evening. */
+  setTimeOfDay(t: number): void {
+    this.renderer.toneMappingExposure = [1.05, 1, 0.7][t] ?? 1;
+    this.renderer.toneMapping = t === 2 ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+  }
+
+  setSigns(signs: Sign[]): void {
+    this.signs.clear();
+    for (const s of signs) this.signs.add(signpost(s));
+  }
+
+  /** Someone waiting for you at this season's event. */
+  showNpc(x: number, z: number, visible = true): void {
+    this.npc.visible = visible;
+    this.npc.position.set(x + 22, 0, z + 12);
+  }
+
+  placeMe(x: number, z: number): void {
+    this.me.position.set(x, 0, z);
+    this.path = [];
+  }
+
+  /** Point the camera at a spot, keeping its current angle. */
+  focus(x: number, z: number, distance?: number): void {
+    const off = this.camera.position.clone().sub(this.controls.target);
+    if (distance) off.setLength(distance);
+    this.follow.set(x, 0, z);
+    this.controls.target.copy(this.follow);
+    this.camera.position.copy(this.follow).add(off);
+  }
+
+  /** Walk (or ride, or drive) along the real streets. Resolves on arrival. */
+  travel(x: number, z: number, seconds: number): Promise<void> {
+    const route = this.route(this.me.position.x, this.me.position.z, x, z);
+    this.path = [this.me.position.clone(), ...route, new THREE.Vector3(x, 0, z)];
+    this.pathLen = this.path.slice(1).reduce((n, p, i) => n + p.distanceTo(this.path[i]!), 0);
+    this.pathT = 0;
+    this.speed = this.pathLen / Math.max(0.3, seconds);
+    return new Promise((r) => (this.done = r));
+  }
+
+  /** A* over the street graph between the nodes nearest to each end. */
+  private route(ax: number, az: number, bx: number, bz: number): THREE.Vector3[] {
+    const nodes = this.world.graph.nodes;
+    if (!nodes.length) return [];
+    const near = (x: number, z: number) => {
+      let best = 0, d = Infinity;
+      nodes.forEach(([nx, nz], i) => {
+        const dd = (nx! - x) ** 2 + (nz! - z) ** 2;
+        if (dd < d) [best, d] = [i, dd];
+      });
+      return best;
+    };
+    const start = near(ax, az), goal = near(bx, bz);
+    const h = (i: number) => Math.hypot(nodes[i]![0]! - nodes[goal]![0]!, nodes[i]![1]! - nodes[goal]![1]!);
+    const g = new Map<number, number>([[start, 0]]);
+    const from = new Map<number, number>();
+    const open = new Set([start]);
+    while (open.size) {
+      let cur = -1, best = Infinity;
+      for (const n of open) {
+        const f = g.get(n)! + h(n);
+        if (f < best) [cur, best] = [n, f];
+      }
+      if (cur === goal) break;
+      open.delete(cur);
+      for (const nb of this.adj[cur]!) {
+        const cost = g.get(cur)! + Math.hypot(nodes[nb]![0]! - nodes[cur]![0]!, nodes[nb]![1]! - nodes[cur]![1]!);
+        if (cost < (g.get(nb) ?? Infinity)) {
+          g.set(nb, cost);
+          from.set(nb, cur);
+          open.add(nb);
+        }
+      }
+    }
+    if (!from.has(goal) && start !== goal) return [];
+    const out: THREE.Vector3[] = [];
+    for (let n: number | undefined = goal; n !== undefined; n = from.get(n)) out.unshift(new THREE.Vector3(nodes[n]![0], 0, nodes[n]![1]));
+    return out;
+  }
+
+  /** Screen position of a point in the world, for speech bubbles. */
+  project(x: number, y: number, z: number): { x: number; y: number; visible: boolean } {
+    const v = new THREE.Vector3(x, y, z).project(this.camera);
+    const r = this.renderer.domElement.getBoundingClientRect();
+    return { x: ((v.x + 1) / 2) * r.width + r.left, y: ((1 - v.y) / 2) * r.height + r.top, visible: v.z < 1 };
+  }
+
+  get meAt(): { x: number; z: number } {
+    return { x: this.me.position.x, z: this.me.position.z };
+  }
+
+  private tap(e: PointerEvent): void {
+    if (Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) > 8) return;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    this.raycaster.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), this.camera);
+    const hit = this.raycaster.intersectObjects(this.signs.children, true)[0];
+    let o: THREE.Object3D | null = hit?.object ?? null;
+    while (o && !o.userData.id) o = o.parent;
+    if (o) this.onSign(o.userData.id as string);
+  }
+
+  private last = performance.now();
+
+  private frame(): void {
+    const now = performance.now();
+    const t = now / 1000;
+    // Time-based, so a trip takes the same seconds on a slow phone as on a fast laptop.
+    const dt = Math.min(0.25, (now - this.last) / 1000);
+    this.last = now;
+    if (this.path.length > 1 && this.done) {
+      this.pathT = Math.min(this.pathLen, this.pathT + this.speed * dt);
+      let d = this.pathT;
+      for (let i = 1; i < this.path.length; i++) {
+        const seg = this.path[i]!.distanceTo(this.path[i - 1]!);
+        if (d <= seg || i === this.path.length - 1) {
+          this.me.position.lerpVectors(this.path[i - 1]!, this.path[i]!, seg ? Math.min(1, d / seg) : 1);
+          break;
+        }
+        d -= seg;
+      }
+      this.me.position.y = Math.abs(Math.sin(t * 14)) * 1.5;
+      // The camera follows you.
+      const off = this.camera.position.clone().sub(this.controls.target);
+      this.controls.target.lerp(this.me.position, 0.12);
+      this.camera.position.copy(this.controls.target).add(off);
+      if (this.pathT >= this.pathLen) {
+        this.me.position.y = 0;
+        this.path = [];
+        const d2 = this.done;
+        this.done = null;
+        d2();
+      }
+    }
+    // Cutouts and sign cards turn to face you, like paper standees.
+    const yaw = Math.atan2(this.camera.position.x - this.controls.target.x, this.camera.position.z - this.controls.target.z);
+    this.me.rotation.y = this.npc.rotation.y = yaw;
+    for (const s of this.signs.children) s.rotation.y = yaw;
+    this.npc.position.y = Math.abs(Math.sin(t * 3)) * 0.8;
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+    this.onFrame();
+  }
+
+  private resize(): void {
+    const w = this.host.clientWidth || window.innerWidth, h = this.host.clientHeight || window.innerHeight;
+    this.renderer.setSize(w, h);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  dispose(): void {
+    this.renderer.setAnimationLoop(null);
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
+  }
+}

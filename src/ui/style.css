@@ -221,3 +221,29 @@ kbd { font: 800 0.75rem/1 'Plus Jakarta Sans', system-ui, sans-serif; min-width:
 .choice.ghost { background: transparent; border-style: dashed; justify-content: center; }
 .lock { background: #fde8e4; color: #a50e26; border-radius: 8px; padding: 8px 10px; font-weight: 700; }
 @media (max-width: 420px) { .sheet.bubble h1 { font-size: 1.3rem; } }
+
+/* ---------- The 3D paper city ---------- */
+#stage3d { position: fixed; inset: 0; display: none; }
+.mode-3d #stage3d { display: block; }
+.mode-3d #stage, .mode-3d #zoom { display: none !important; }
+#stage3d canvas { display: block; touch-action: none; }
+.mode-3d #app { pointer-events: none; }
+.mode-3d .sheet.float { position: fixed; left: 0; top: 0; width: min(330px, calc(100vw - 16px)); max-height: 60vh; border-radius: 16px; padding: 20px 16px 10px; box-shadow: 0 10px 30px rgb(29 43 68 / 0.35); animation: none; }
+.mode-3d .sheet.float::before { border-radius: 16px 16px 0 0; }
+.mode-3d .sheet.float::after { content: ''; position: absolute; bottom: -12px; left: 50%; margin-left: -12px; top: auto; border: 12px solid transparent; border-bottom: 0; border-top-color: var(--paper); }
+.mode-3d .sheet.float h1 { font-size: 1.2rem; }
+.mode-3d .sheet.float .choice { min-height: 44px; padding: 8px 12px; margin-top: 8px; border-radius: 999px; }
+.mode-3d .sheet.float footer { font-size: 0.65rem; margin-top: 8px; }
+.mode-3d .sheet.where { max-height: none; padding: 14px 12px 8px; }
+.mode-3d .sheet.where h1, .mode-3d .sheet.where .hint { display: none; }
+.mode-3d .sheet.where .places { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.mode-3d .sheet.where .place-btn { min-height: 52px; font-size: 0.62rem; padding: 4px 2px; }
+
+#credits { position: fixed; left: 8px; bottom: 4px; z-index: 4; margin: 0; max-width: 70vw; font-size: 0.62rem; color: var(--ink-2); background: rgb(255 250 240 / 0.8); padding: 2px 6px; border-radius: 4px; }
+#credits a, #credits .link { color: inherit; font-size: inherit; }
+.mode-3d .sheet.float.speech { background: #fff; border-radius: 22px; padding: 14px 16px 10px; }
+.mode-3d .sheet.float.speech::before { display: none; }
+.mode-3d .sheet.float.speech::after { border-top-color: #fff; }
+.mode-3d .sheet.float.speech .kicker { color: var(--ink-2); font-size: 0.68rem; }
+.mode-3d .sheet.float.speech .body, .mode-3d .sheet.float.speech .result { font-size: 0.95rem; }
+.mode-3d .sheet.where { margin-bottom: 18px; }

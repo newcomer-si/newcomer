@@ -21,6 +21,7 @@ import { BARS, SEASONS, type Background, type Bar, type Card, type Degree, type 
 import { H, PLACE_EMOJI, W, aim, cityWorld, fit, toWorld, usWorld, type Thread } from './ui/maps';
 import { activitiesAt, doActivity, lockAt, tripsTo, type Mode } from './engine/day';
 import { clear, load, save } from './ui/save';
+import type { City3D, World } from './three/city3d';
 
 const app = document.getElementById('app')!;
 const hud = document.getElementById('hud')!;
@@ -28,6 +29,8 @@ const world = document.getElementById('world')!;
 const announce = document.getElementById('announce')!;
 
 let state: GameState = load() ?? fresh();
+// Dev shortcut: #atl3d drops you into a master's in Atlanta (used to screenshot the 3D city).
+if (location.hash === '#atl3d') state = acceptOffer(content, chooseDegree({ ...fresh(), background: 'middle' }, 'ms'), 'ms-atlanta');
 /** UI-only state: offer-phase sub-screen, highlighted offer, result showing, the state before the last choice. */
 let offerStep: 'background' | 'degree' | 'offers' = state.degree ? 'offers' : 'background';
 let selectedOffer: string | null = null;
@@ -121,8 +124,24 @@ function show(sec: HTMLElement, focus?: HTMLElement | null): void {
     if (state.phase === 'ended' || confirm('Start over with a new family and new offers?')) newRun();
   };
   foot.append(restart);
+  const credits = document.getElementById('credits')!;
+  if (use3d()) {
+    // In the city, text floats as speech; the fine print lives in a corner, with the map credit.
+    if (!sec.classList.contains('where')) sec.classList.add('float');
+    const osm = el('a', 'Map © OpenStreetMap contributors');
+    osm.href = 'https://www.openstreetmap.org/copyright';
+    osm.target = '_blank';
+    credits.replaceChildren(...foot.childNodes, ' · ', osm);
+    credits.hidden = false;
+    app.replaceChildren(sec);
+    placeBubble();
+    (focus ?? sec.querySelector('h1'))?.focus({ preventScroll: true });
+    return;
+  }
+  credits.hidden = true;
   sec.append(foot);
   app.replaceChildren(sec);
+  placeBubble();
   (focus ?? sec.querySelector('h1'))?.focus({ preventScroll: true });
 }
 
@@ -343,6 +362,68 @@ function setWeather(season: number | null): void {
   }
 }
 
+// ---------- The 3D paper city (Atlanta, from real map data) ----------
+
+let city3d: City3D | null = null;
+let world3d: World | null = null;
+let loading3d = false;
+/** Where the current speech bubble points, in world meters (y = height above ground). */
+let anchor: { x: number; y: number; z: number } | null = null;
+
+const webgl = (() => {
+  try {
+    return !!document.createElement('canvas').getContext('webgl2');
+  } catch {
+    return false;
+  }
+})();
+const use3d = () => state.phase === 'life' && !!city().world && webgl && !!world3d;
+
+/** Load the real-map city in the background; the 2D map shows until it's ready. */
+function load3d(): void {
+  if (loading3d || world3d || !city().world || !webgl) return;
+  loading3d = true;
+  Promise.all([import('../content/world/atlanta.json'), import('./three/city3d')]).then(([w, mod]) => {
+    world3d = w.default as unknown as World;
+    const host = document.getElementById('stage3d')!;
+    city3d = new mod.City3D(host, world3d);
+    city3d.onSign = (id) => chooseTarget(id as Place);
+    city3d.onFrame = placeBubble;
+    render();
+  });
+}
+
+/** A place's real position in the 3D city. */
+function xz(p: Place): { x: number; z: number } {
+  const [lat0, lon0] = world3d!.origin;
+  const [lat, lon] = city().places[p].geo!;
+  return { x: (lon - lon0) * Math.cos((lat0 * Math.PI) / 180) * 111320, z: (lat0 - lat) * 110540 };
+}
+
+function placeBubble(): void {
+  const b = app.firstElementChild as HTMLElement | null;
+  if (!b || !city3d || !anchor || !b.classList.contains('float')) return;
+  const p = city3d.project(anchor.x, anchor.y, anchor.z);
+  const w = b.offsetWidth, h = b.offsetHeight;
+  const x = Math.min(window.innerWidth - w - 8, Math.max(8, p.x - w / 2));
+  const top = (document.getElementById('hud')?.getBoundingClientRect().bottom ?? 90) + 8;
+  const y = Math.min(window.innerHeight - h - 28, Math.max(top, p.y - h - 14));
+  b.style.transform = `translate(${x}px, ${y}px)`;
+}
+
+function scene3d(p: Place, event: Place | null): void {
+  const c = city3d!;
+  document.body.classList.add('mode-3d');
+  c.setSeason(state.turn % 4);
+  c.setTimeOfDay(Math.min(trips, 2));
+  c.setSigns((Object.keys(city().places) as Place[]).map((id, i) => ({ id, label: place(id), emoji: PLACE_EMOJI[id], ...xz(id), event: id === event, key: i + 1 })));
+  if (event) c.showNpc(xz(event).x, xz(event).z);
+  else c.showNpc(0, 0, false);
+  if (stage2 !== 'moving') c.placeMe(xz(at).x, xz(at).z);
+  c.focus(xz(p).x, xz(p).z);
+  anchor = { ...xz(p), y: 115 };
+}
+
 /** UI-only day state: where you stand, how many trips you've made, what the sheet is showing. */
 let at: Place = 'home';
 let trips = 0;
@@ -357,6 +438,9 @@ function place(p: Place): string {
 }
 
 function focusPlace(p: Place, threads: Thread[] = [], season = state.turn, event: Place | null = null, wide = false): void {
+  load3d();
+  if (use3d()) return scene3d(p, event ?? (showingResult ? null : currentCard(content, state).place));
+  document.body.classList.remove('mode-3d');
   const c = city().places[p];
   setWeather(season);
   // Wider while you're choosing where to go, closer for a scene.
@@ -404,7 +488,7 @@ function renderLife(): void {
 
 /** "Where to?" The map is the menu; the buttons are the same places for keyboard and screen readers. */
 function renderWhere(card: Card): void {
-  const sec = sheet('bubble');
+  const sec = sheet('bubble where');
   const late = trips >= 3;
   sec.append(el('p', `${TIME[Math.min(trips, 2)]} · ${SEASONS[state.turn % 4]}, year ${Math.floor(state.turn / 4) + 1}`, 'kicker'));
   if (toast) sec.append(el('p', toast, 'toast'));
@@ -459,6 +543,15 @@ function travel(to: Place, mode: Mode, cost: number, seconds: number): void {
   renderHud();
   const quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const s = quick ? 0 : seconds;
+  if (use3d()) {
+    city3d!.travel(xz(to).x, xz(to).z, quick ? 0.3 : seconds * 1.6).then(() => {
+      at = to;
+      target = null;
+      stage2 = 'arrived';
+      render();
+    });
+    return;
+  }
   setWorld(cityWorld(city(), to, state.turn, [], [], currentCard(content, state).place), city().places[to].x * 10, city().places[to].y * 10, narrow() ? 1.35 : 1.15, narrow() ? 0.26 : 0.36);
   placeMe(at, 0, { walk: '🚶', transit: '🚇', car: '🚗' }[mode]);
   requestAnimationFrame(() => requestAnimationFrame(() => placeMe(to, s, { walk: '🚶', transit: '🚇', car: '🚗' }[mode])));
@@ -498,6 +591,7 @@ function renderPlace(card: Card): void {
 function renderEvent(card: Card): void {
   const rv = revealFor(state, card);
   focusPlace(card.place, rv ? [{ from: rv.fromPlace, to: rv.atPlace }] : []);
+  if (use3d()) anchor = { x: xz(card.place).x + 22, y: 46, z: xz(card.place).z + 12 };
   const sec = sheet('bubble speech');
   sec.append(el('p', `${PLACE_EMOJI[card.place]} ${city().places[card.place].name}`, 'kicker'), heading(fill(card.title)));
   if (rv) sec.append(revealBox(rv));
@@ -534,6 +628,7 @@ function renderResult(): void {
   const last = state.last!;
   const card = content.cards.find((c) => c.id === last.cardId)!;
   focusPlace(card.place, last.reveals.map((r) => ({ from: r.fromPlace ?? null, to: r.atPlace ?? card.place })), state.turn - 1);
+  if (use3d()) anchor = { x: xz(card.place).x + 22, y: 46, z: xz(card.place).z + 12 };
   const sec = sheet('bubble speech');
   sec.append(el('p', `You chose: ${last.choice}`, 'kicker'));
   for (const r of last.reveals.filter((x) => x.flag !== card.reveal?.flag)) sec.append(revealBox(r));

@@ -143,7 +143,9 @@ export interface City {
   savings: number;
   /** City-map water shape, 0..100 grid (SVG path). */
   water: string;
-  places: Record<Place, { name: string; x: number; y: number }>;
+  places: Record<Place, { name: string; x: number; y: number; geo?: [number, number] }>;
+  /** A real-map 3D world for this city (content/world/<id>.json), if there is one. */
+  world?: string;
   /** Name of the city's metro or bus, e.g. "MARTA". */
   transit: string;
   /** Map art only: the city's pin emoji and decorative real landmarks (0..100 grid). */
