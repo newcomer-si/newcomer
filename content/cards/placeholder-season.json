@@ -1,0 +1,11 @@
+{
+  "id": "placeholder-season",
+  "title": "Another season",
+  "text": "Placeholder card. Real event cards arrive in M2.",
+  "when": { "minTurn": 1 },
+  "choices": [
+    { "label": "Work harder", "effects": { "career": 3, "belonging": -2 } },
+    { "label": "See friends", "effects": { "belonging": 3, "money": -2 } },
+    { "label": "Call home", "effects": { "family": 2 }, "sources": ["uscis-f1"] }
+  ]
+}
