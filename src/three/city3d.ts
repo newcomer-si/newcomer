@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { animateWalk, paperPerson, type Look } from './person';
+export type { Look } from './person';
 import { LOOKS } from '../ui/looks';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -83,115 +85,6 @@ function ribbon(flat: number[], width: number, y: number): THREE.BufferGeometry 
   return g;
 }
 
-export interface Look {
-  shirt: string;
-  pants: string;
-  skin: string;
-  hair: string;
-  backpack?: string;
-}
-
-/** One face texture per skin tone: two eyes and a small smile, drawn on paper. */
-const faces = new Map<string, THREE.CanvasTexture>();
-function face(skin: string): THREE.CanvasTexture {
-  let t = faces.get(skin);
-  if (t) return t;
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d')!;
-  g.fillStyle = skin;
-  g.fillRect(0, 0, 64, 64);
-  g.fillStyle = '#1d1a18';
-  g.beginPath();
-  g.arc(21, 30, 4.5, 0, Math.PI * 2);
-  g.arc(43, 30, 4.5, 0, Math.PI * 2);
-  g.fill();
-  g.strokeStyle = '#1d1a18';
-  g.lineWidth = 3;
-  g.beginPath();
-  g.arc(32, 40, 9, 0.2 * Math.PI, 0.8 * Math.PI);
-  g.stroke();
-  g.fillStyle = 'rgba(230,110,110,0.35)';
-  g.fillRect(11, 38, 8, 5);
-  g.fillRect(45, 38, 8, 5);
-  t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  faces.set(skin, t);
-  return t;
-}
-
-/**
- * A papercraft person: folded-paper blocks for legs, shoes, torso, arms, head and hair, plus a face.
- * userData.limbs holds the pivots that swing when they walk. About 27 units tall (people are drawn a
- * little larger than life so you can find them in the city).
- */
-function paperPerson(look: Look, edges = false): THREE.Group {
-  const mat = (color: string) => new THREE.MeshLambertMaterial({ color, flatShading: true });
-  const box = (w: number, h: number, d: number, m: THREE.Material | THREE.Material[]) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-    mesh.castShadow = true;
-    if (edges) mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: 0x3a2f25, transparent: true, opacity: 0.5 })));
-    return mesh;
-  };
-  const g = new THREE.Group();
-  const pivot = (x: number, y: number) => {
-    const p = new THREE.Group();
-    p.position.set(x, y, 0);
-    g.add(p);
-    return p;
-  };
-  // Legs and shoes, hanging from the hips.
-  const legs = [-2, 2].map((x) => {
-    const hip = pivot(x, 11);
-    const leg = box(3.2, 10, 3.2, mat(look.pants));
-    leg.position.y = -5;
-    const shoe = box(3.6, 1.8, 5, mat('#2b2622'));
-    shoe.position.set(0, -10.2, 0.8);
-    hip.add(leg, shoe);
-    return hip;
-  });
-  const torso = box(8.4, 9.5, 4.8, mat(look.shirt));
-  torso.position.y = 15.6;
-  g.add(torso);
-  // Arms and hands, hanging from the shoulders.
-  const arms = [-5.6, 5.6].map((x) => {
-    const sh = pivot(x, 19.6);
-    const arm = box(2.6, 8.6, 2.6, mat(look.shirt));
-    arm.position.y = -4.3;
-    const hand = box(2.4, 2.2, 2.4, mat(look.skin));
-    hand.position.y = -9.6;
-    sh.add(arm, hand);
-    return sh;
-  });
-  // Head: the face is drawn on the front side.
-  const skin = mat(look.skin);
-  const front = new THREE.MeshLambertMaterial({ map: face(look.skin) });
-  const head = box(6.8, 6.8, 6.2, [skin, skin, skin, skin, front, skin]);
-  head.position.y = 24.2;
-  const hair = box(7.2, 2.4, 6.8, mat(look.hair));
-  hair.position.y = 28;
-  const back = box(7.2, 4.6, 1.4, mat(look.hair));
-  back.position.set(0, 25.6, -3.4);
-  g.add(head, hair, back);
-  if (look.backpack) {
-    const bag = box(6.4, 7.4, 3, mat(look.backpack));
-    bag.position.set(0, 15.8, -3.9);
-    g.add(bag);
-  }
-  g.userData.limbs = { legs, arms };
-  return g;
-}
-
-/** Swing arms and legs while walking; stand still otherwise. */
-function animateWalk(p: THREE.Object3D, t: number, moving: boolean): void {
-  const limbs = p.userData.limbs as { legs: THREE.Group[]; arms: THREE.Group[] } | undefined;
-  if (!limbs) return;
-  const a = moving ? Math.sin(t * 11) * 0.6 : 0;
-  limbs.legs[0]!.rotation.x = a;
-  limbs.legs[1]!.rotation.x = -a;
-  limbs.arms[0]!.rotation.x = -a * 0.8;
-  limbs.arms[1]!.rotation.x = a * 0.8;
-}
 
 
 
@@ -656,7 +549,9 @@ export class City3D {
         obj = new THREE.Group().add(body, roof);
         body.castShadow = true;
       } else {
-        obj = paperPerson({ ...LOOKS[i % LOOKS.length]!, backpack: i % 3 === 0 ? '#e8dfcf' : undefined });
+        // About half the crowd are women, in trousers, skirts or dresses.
+        const fem = (i + Math.floor(i / LOOKS.length)) % 2;
+        obj = paperPerson({ ...LOOKS[i % LOOKS.length]!, backpack: i % 3 === 0 ? '#e8dfcf' : undefined, figure: fem, outfit: fem ? (i >> 1) % 3 : 0, build: 0.92 + ((i * 7) % 5) * 0.04 });
         obj.scale.setScalar(0.9);
       }
       const from = Math.floor(Math.random() * nodes.length);
@@ -849,7 +744,6 @@ export class City3D {
         }
         d -= seg;
       }
-      this.me.position.y = Math.abs(Math.sin(t * 14)) * 1.5;
       // The camera follows you.
       const off = this.camera.position.clone().sub(this.controls.target);
       this.controls.target.lerp(this.me.position, 0.12);

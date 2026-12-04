@@ -284,3 +284,6 @@ body.mode-3d { -webkit-user-select: none; user-select: none; }
 .because { background: #fff1db; color: #8a4b00; border-radius: 8px; padding: 7px 10px; font-weight: 700; font-size: 0.9rem; margin: 4px 0 8px; }
 .moment .fx { font-weight: 800; letter-spacing: 0.05em; }
 .place-btn b.meet { background: var(--ink); font-size: 0.7rem; }
+
+.swatches .chip { font: inherit; font-size: 0.8rem; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.swatches .chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }

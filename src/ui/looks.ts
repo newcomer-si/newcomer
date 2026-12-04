@@ -27,19 +27,36 @@ export interface Me {
   skin: number;
   hair: number;
   pack: number;
+  /** 0 masculine, 1 feminine. */
+  figure: number;
+  /** Hair style: 0 short, 1 long, 2 bun. */
+  style: number;
+  /** 0 trousers, 1 skirt, 2 dress. */
+  outfit: number;
 }
+
+export const FIGURES = ['Masculine', 'Feminine'];
+export const STYLES = ['Short', 'Long', 'Bun'];
+export const OUTFITS = ['Trousers', 'Skirt', 'Dress'];
 
 const KEY = 'newcomer:me';
 
 export function loadMe(): Me {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '') as Partial<Me> & { n?: string };
-    if (typeof v.shirt === 'number') return v as Me;
-    if (v.n) return { ...DEFAULT, name: v.n };
+    // Older saves had no figure: pick one, the way a first visit does.
+    if (typeof v.shirt === 'number') return typeof v.figure === 'number' ? (v as Me) : withFigure(v as Me);
+    if (v.n) return withFigure({ ...DEFAULT, name: v.n });
   } catch {
     // first visit
   }
-  const me = { ...DEFAULT, name: NAMES[Math.floor(Math.random() * NAMES.length)]! };
+  return withFigure({ ...DEFAULT, name: NAMES[Math.floor(Math.random() * NAMES.length)]! });
+}
+
+/** A first look: a woman or a man, even odds, with a fitting hair style. Change it any time. */
+function withFigure(m: Me): Me {
+  const figure = Math.random() < 0.5 ? 1 : 0;
+  const me = { ...m, figure, style: figure ? 1 : 0, outfit: 0 };
   saveMe(me);
   return me;
 }
@@ -49,16 +66,27 @@ export function saveMe(me: Me): void {
 }
 
 /** Navy shirt and a red backpack: the look you start with. */
-const DEFAULT: Me = { name: '', shirt: 0, skin: 1, hair: 0, pack: 0 };
+const DEFAULT: Me = { name: '', shirt: 0, skin: 1, hair: 0, pack: 0, figure: 0, style: 0, outfit: 0 };
 
-export const encode = (m: Me): number => m.shirt | (m.skin << 3) | (m.hair << 6) | (m.pack << 9);
+/** Bits: shirt 0-2, skin 3-5, hair 6-8, backpack 9-11, figure 12, hair style 13-14, clothes 15-16. */
+export const encode = (m: Me): number =>
+  m.shirt | (m.skin << 3) | (m.hair << 6) | (m.pack << 9) | ((m.figure & 1) << 12) | ((m.style & 3) << 13) | ((m.outfit & 3) << 15);
 
 export function decode(code: number): Me {
   const at = <T,>(list: T[], i: number) => Math.min(list.length - 1, i & 7);
-  return { name: '', shirt: at(SHIRTS, code), skin: at(SKINS, code >> 3), hair: at(HAIRS, code >> 6), pack: at(PACKS, code >> 9) };
+  return {
+    name: '',
+    shirt: at(SHIRTS, code),
+    skin: at(SKINS, code >> 3),
+    hair: at(HAIRS, code >> 6),
+    pack: at(PACKS, code >> 9),
+    figure: (code >> 12) & 1,
+    style: Math.min(2, (code >> 13) & 3),
+    outfit: Math.min(2, (code >> 15) & 3),
+  };
 }
 
 export function toLook(m: Me): Look {
   const pack = PACKS[m.pack] ?? '';
-  return { shirt: SHIRTS[m.shirt]!, pants: '#3b4a5e', skin: SKINS[m.skin]!, hair: HAIRS[m.hair]!, backpack: pack || undefined };
+  return { shirt: SHIRTS[m.shirt]!, pants: '#3b4a5e', skin: SKINS[m.skin]!, hair: HAIRS[m.hair]!, backpack: pack || undefined, figure: m.figure, hairStyle: m.style, outfit: m.outfit };
 }
