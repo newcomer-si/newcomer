@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LOOKS } from '../ui/looks';
-import { GOUACHE, Gouache } from './gouache';
+import { GOUACHE, Gouache, TREE_COLORS } from './gouache';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -336,6 +336,7 @@ export class City3D {
   private crowd: { obj: THREE.Object3D; from: number; to: number; t: number; speed: number; car: boolean }[] = [];
   private npc = paperPerson({ shirt: '#c8102e', pants: '#2d2f36', skin: '#d9a57c', hair: '#2a1a12' }, true);
   private guest: THREE.Group | null = null;
+  private crowns: THREE.InstancedMesh<THREE.IcosahedronGeometry, THREE.MeshLambertMaterial> | null = null;
   /** Other real players, gliding toward where the server last saw them. */
   private others = new Map<string, { obj: THREE.Group; tag: THREE.Sprite; to: THREE.Vector3; moving: boolean; off: [number, number] }>();
   private signs = new THREE.Group();
@@ -404,6 +405,74 @@ export class City3D {
 
   private downAt: [number, number] = [0, 0];
 
+  /**
+   * Trees: scattered inside the real parks and along smaller streets (OSM has no individual trees here,
+   * so these are placed, not mapped). Seeded, so the same trees stand in the same spots every visit.
+   */
+  private plantTrees(): void {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const spots: [number, number][] = [];
+    const inside = (x: number, z: number, p: number[]) => {
+      let ok = false;
+      for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2)
+        if (p[i + 1]! > z !== p[j + 1]! > z && x < ((p[j]! - p[i]!) * (z - p[i + 1]!)) / (p[j + 1]! - p[i + 1]!) + p[i]!) ok = !ok;
+      return ok;
+    };
+    for (const p of this.world.parks) {
+      const xs = p.filter((_, i) => i % 2 === 0), zs = p.filter((_, i) => i % 2 === 1);
+      const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+      const want = Math.min(400, Math.round(((x1 - x0) * (z1 - z0)) / 700));
+      for (let k = 0, tries = 0; k < want && tries < want * 4; tries++) {
+        const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
+        if (inside(x, z, p)) (spots.push([x, z]), k++);
+      }
+    }
+    // Street trees: every ~28 m along narrower streets, on one side.
+    for (const r of this.world.roads) {
+      const width = r[0]!;
+      if (width > 8 || spots.length > 6000) continue;
+      for (let i = 1; i + 3 < r.length; i += 2) {
+        const ax = r[i]!, az = r[i + 1]!, bx = r[i + 2]!, bz = r[i + 3]!;
+        const len = Math.hypot(bx - ax, bz - az);
+        const nx = -(bz - az) / (len || 1), nz = (bx - ax) / (len || 1);
+        for (let t = 14; t < len; t += 28) {
+          if (rnd() < 0.35) continue;
+          const side = rnd() < 0.5 ? 1 : -1;
+          spots.push([ax + ((bx - ax) * t) / len + nx * side * (width / 2 + 3), az + ((bz - az) * t) / len + nz * side * (width / 2 + 3)]);
+        }
+      }
+    }
+    const n = spots.length;
+    const trunks = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 9, 1.2).translate(0, 4.5, 0), new THREE.MeshLambertMaterial({ color: 0x7a5a3e }), n);
+    const crownGeo = new THREE.IcosahedronGeometry(1, 0).scale(5, 10, 5).translate(0, 15, 0);
+    const crowns = new THREE.InstancedMesh(crownGeo, new THREE.MeshLambertMaterial({ flatShading: true }), n);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    spots.forEach(([x, z], i) => {
+      const k = 0.7 + rnd() * 0.7;
+      v.set(x, 0, z);
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * Math.PI);
+      sc.set(k, k * (0.85 + rnd() * 0.5), k);
+      m.compose(v, q, sc);
+      trunks.setMatrixAt(i, m);
+      crowns.setMatrixAt(i, m);
+      crowns.setColorAt(i, new THREE.Color(0xffffff));
+    });
+    trunks.castShadow = crowns.castShadow = true;
+    this.scene.add(trunks, crowns);
+    this.crowns = crowns;
+  }
+
+  /** Recolour the tree crowns for the season (bare and small in winter). */
+  private dressTrees(season: number): void {
+    const crowns = this.crowns;
+    if (!crowns) return;
+    const pal = TREE_COLORS[season % 4]!;
+    const c = new THREE.Color();
+    for (let i = 0; i < crowns.count; i++) crowns.setColorAt(i, c.setHex(pal[(i * 7) % pal.length]!));
+    crowns.instanceColor!.needsUpdate = true;
+  }
+
   private build(): void {
     const w = this.world;
     const all = w.buildings.flatMap((b) => b.slice(1));
@@ -430,6 +499,7 @@ export class City3D {
     flatOnGround(w.campus ?? [], 0.01, this.mats.campus);
     flatOnGround(w.parks, 0.02, this.mats.park, 0.6);
     flatOnGround(w.water, 0.05, this.mats.water);
+    this.plantTrees();
 
     const roads = w.roads.map((r) => ribbon(r, r[0]!, 0.12)).filter((g): g is THREE.BufferGeometry => !!g);
     if (roads.length) {
@@ -485,6 +555,7 @@ export class City3D {
     this.mats.road.color.set(p.road);
     this.mats.water.color.set(p.water);
     this.mats.b.forEach((m, i) => m.color.set(p.b[i]!));
+    this.dressTrees(season);
     this.scene.background = new THREE.Color(p.sky);
     this.scene.fog = new THREE.Fog(p.sky, 1800, 4200);
   }
@@ -503,6 +574,9 @@ export class City3D {
       this.renderer.render(this.scene, this.camera);
       return;
     }
+    // Centre the picture on you, the way an illustration centres its subject.
+    const v = this.me.position.clone().project(this.camera);
+    this.gouache.setFocus((v.x + 1) / 2, (v.y + 1) / 2);
     this.camera.layers.set(0);
     this.gouache.render();
     this.camera.layers.set(TEXT);
