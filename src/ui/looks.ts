@@ -68,7 +68,7 @@ export function saveMe(me: Me): void {
 /** Navy shirt and a red backpack: the look you start with. */
 const DEFAULT: Me = { name: '', shirt: 0, skin: 1, hair: 0, pack: 0, figure: 0, style: 0, outfit: 0 };
 
-/** Bits: shirt 0-2, skin 3-5, hair 6-8, backpack 9-11, figure 12, hair style 13-14, clothes 15-16. */
+/** Bits: shirt 0-2, skin 3-5, hair 6-8, backpack 9-11, figure 12, hair style 13-14, clothes 15-16. Real players never wear a hat: hats mark the computer-run crowd. */
 export const encode = (m: Me): number =>
   m.shirt | (m.skin << 3) | (m.hair << 6) | (m.pack << 9) | ((m.figure & 1) << 12) | ((m.style & 3) << 13) | ((m.outfit & 3) << 15);
 
