@@ -210,6 +210,9 @@ function signpost(s: Sign): THREE.Group {
   return group;
 }
 
+/** Computer-run people (crowd, event person, people you meet) wear a hat, so a bare head means a real player. */
+const mockHat = (i: number) => ({ hat: 1 + (i % 3), hatColor: LOOKS[(i * 3 + 1) % LOOKS.length]!.shirt });
+
 export class City3D {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -223,7 +226,7 @@ export class City3D {
   private meTag = nameTag('YOU', false, 0);
   /** Paper people and cars on the real streets, near wherever you're looking. */
   private crowd: { obj: THREE.Object3D; from: number; to: number; t: number; speed: number; car: boolean }[] = [];
-  private npc = paperPerson({ shirt: '#c8102e', pants: '#2d2f36', skin: '#d9a57c', hair: '#2a1a12' }, true);
+  private npc = paperPerson({ shirt: '#c8102e', pants: '#2d2f36', skin: '#d9a57c', hair: '#2a1a12', ...mockHat(3) }, true);
   private guest: THREE.Group | null = null;
   /** Other real players, gliding toward where the server last saw them. */
   private others = new Map<string, { obj: THREE.Group; tag: THREE.Sprite; to: THREE.Vector3; moving: boolean; off: [number, number] }>();
@@ -429,7 +432,7 @@ export class City3D {
   /** The person you meet at a place (a moment), in their own look. null = nobody. */
   showGuest(x: number, z: number, look: Look | null): void {
     if (this.guest) this.scene.remove(this.guest);
-    this.guest = look ? paperPerson(look, true) : null;
+    this.guest = look ? paperPerson({ ...look, ...mockHat(look.shirt.length + look.hair.charCodeAt(1)) }, true) : null;
     if (!this.guest) return;
     this.guest.position.set(x + 22, 0, z + 12);
     this.scene.add(this.guest);
@@ -589,9 +592,9 @@ export class City3D {
         obj = new THREE.Group().add(body, roof);
         body.castShadow = true;
       } else {
-        // About half the crowd are women, in trousers, skirts or dresses. No hats: a hat means a real player.
+        // About half the crowd are women, in trousers, skirts or dresses. Everyone computer-run wears a hat; real players don't.
         const fem = (i + Math.floor(i / LOOKS.length)) % 2;
-        obj = paperPerson({ ...LOOKS[i % LOOKS.length]!, backpack: i % 3 === 0 ? '#e8dfcf' : undefined, figure: fem, outfit: fem ? (i >> 1) % 3 : 0, build: 0.92 + ((i * 7) % 5) * 0.04 });
+        obj = paperPerson({ ...LOOKS[i % LOOKS.length]!, backpack: i % 3 === 0 ? '#e8dfcf' : undefined, figure: fem, outfit: fem ? (i >> 1) % 3 : 0, build: 0.92 + ((i * 7) % 5) * 0.04, ...mockHat(i) });
         obj.scale.setScalar(0.9);
       }
       const from = Math.floor(Math.random() * nodes.length);

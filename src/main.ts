@@ -22,7 +22,7 @@ import { H, PLACE_EMOJI, W, aim, cityWorld, fit, toWorld, usWorld, type Thread }
 import { activitiesAt, doActivity, doMoment, lockAt, momentAt, tripsTo, type Activity, type Mode, type Moment } from './engine/day';
 import { clear, clearSnaps, load, loadSnaps, save, saveSnaps } from './ui/save';
 import type { City3D, World } from './three/city3d';
-import { FIGURES, HAIRS, HATS, LOOKS, loadMe, OUTFITS, PACKS, saveMe, SHIRTS, SKINS, STYLES, toLook } from './ui/looks';
+import { FIGURES, HAIRS, LOOKS, loadMe, OUTFITS, PACKS, saveMe, SHIRTS, SKINS, STYLES, toLook } from './ui/looks';
 
 const app = document.getElementById('app')!;
 const hud = document.getElementById('hud')!;
@@ -450,7 +450,7 @@ function openLook(): void {
     me.name = name.value.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 16);
     apply();
   };
-  const row = (label: string, list: string[], key: 'shirt' | 'skin' | 'hair' | 'pack' | 'hatColor') => {
+  const row = (label: string, list: string[], key: 'shirt' | 'skin' | 'hair' | 'pack') => {
     const r = el('div', '', 'swatches');
     r.append(el('span', label));
     list.forEach((c, i) => {
@@ -466,7 +466,7 @@ function openLook(): void {
     });
     return r;
   };
-  const pick = (label: string, list: string[], key: 'figure' | 'style' | 'outfit' | 'hat') => {
+  const pick = (label: string, list: string[], key: 'figure' | 'style' | 'outfit') => {
     const r = el('div', '', 'swatches');
     r.append(el('span', label));
     list.forEach((text, i) => {
@@ -480,7 +480,7 @@ function openLook(): void {
     });
     return r;
   };
-  box.append(heading('How you look'), name, pick('Figure', FIGURES, 'figure'), pick('Hair style', STYLES, 'style'), pick('Clothes', OUTFITS, 'outfit'), pick('Hat', HATS, 'hat'), row('Hat colour', SHIRTS, 'hatColor'), row('Shirt', SHIRTS, 'shirt'), row('Skin', SKINS, 'skin'), row('Hair', HAIRS, 'hair'), row('Backpack', PACKS, 'pack'));
+  box.append(heading('How you look'), name, pick('Figure', FIGURES, 'figure'), pick('Hair style', STYLES, 'style'), pick('Clothes', OUTFITS, 'outfit'), row('Shirt', SHIRTS, 'shirt'), row('Skin', SKINS, 'skin'), row('Hair', HAIRS, 'hair'), row('Backpack', PACKS, 'pack'));
   box.append(button('Done', () => box.remove(), undefined, 'cta'));
   document.body.append(box);
 }
