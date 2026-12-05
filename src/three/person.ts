@@ -89,7 +89,8 @@ const SHAPES = {
   forearm: cap(0.78, 3.0).translate(0, -2.2, 0),
   hand: new THREE.SphereGeometry(0.82, 7, 5).scale(0.85, 1.1, 0.8),
   head: new THREE.SphereGeometry(2.3, 14, 10).scale(0.95, 1.1, 1),
-  hairCap: new THREE.SphereGeometry(2.48, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(0.97, 1.12, 1.03),
+  // Hugs the skull (no crown above it), so it reads as hair rather than a hat.
+  hairCap: new THREE.SphereGeometry(2.38, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(0.98, 1.1, 1.03),
   hairLong: cap(2.1, 3.2).scale(1, 1, 0.55),
   bun: new THREE.SphereGeometry(1.05, 8, 6),
   pack: cap(2.2, 2.6).scale(1.05, 1, 0.55),
@@ -176,7 +177,8 @@ export function paperPerson(look: Look, edges = false): THREE.Group {
   for (const c of look.hair + look.shirt) h = (h * 31 + c.charCodeAt(0)) | 0;
   // Left to chance, women mostly wear long hair or a bun and men mostly short hair; not always.
   const style = look.hairStyle ?? (fem ? [1, 1, 2, 1, 2, 0][Math.abs(h) % 6]! : [0, 0, 0, 0, 1, 2][Math.abs(h) % 6]!);
-  part(SHAPES.hairCap, hair, head, 0, 0.15, -0.12).rotation.x = -0.32;
+  // Tilted back: the hairline sits up on the forehead and the back covers the nape.
+  part(SHAPES.hairCap, hair, head, 0, 0.05, -0.05).rotation.x = -0.5;
   if (style === 1) part(SHAPES.hairLong, hair, head, 0, -2.2, -1.35);
   if (style === 2) part(SHAPES.bun, hair, head, 0, 2.2, -1.7);
 
