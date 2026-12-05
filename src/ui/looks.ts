@@ -33,11 +33,16 @@ export interface Me {
   style: number;
   /** 0 trousers, 1 skirt, 2 dress. */
   outfit: number;
+  /** 0 none, 1 cap, 2 beanie, 3 sun hat. */
+  hat: number;
+  /** Index into SHIRTS. */
+  hatColor: number;
 }
 
 export const FIGURES = ['Masculine', 'Feminine'];
 export const STYLES = ['Short', 'Long', 'Bun'];
 export const OUTFITS = ['Trousers', 'Skirt', 'Dress'];
+export const HATS = ['None', 'Cap', 'Beanie', 'Sun hat'];
 
 const KEY = 'newcomer:me';
 
@@ -45,7 +50,7 @@ export function loadMe(): Me {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '') as Partial<Me> & { n?: string };
     // Older saves had no figure: pick one, the way a first visit does.
-    if (typeof v.shirt === 'number') return typeof v.figure === 'number' ? (v as Me) : withFigure(v as Me);
+    if (typeof v.shirt === 'number') return typeof v.figure === 'number' ? { ...(v as Me), hat: v.hat ?? 0, hatColor: v.hatColor ?? 1 } : withFigure(v as Me);
     if (v.n) return withFigure({ ...DEFAULT, name: v.n });
   } catch {
     // first visit
@@ -66,11 +71,11 @@ export function saveMe(me: Me): void {
 }
 
 /** Navy shirt and a red backpack: the look you start with. */
-const DEFAULT: Me = { name: '', shirt: 0, skin: 1, hair: 0, pack: 0, figure: 0, style: 0, outfit: 0 };
+const DEFAULT: Me = { name: '', shirt: 0, skin: 1, hair: 0, pack: 0, figure: 0, style: 0, outfit: 0, hat: 0, hatColor: 1 };
 
-/** Bits: shirt 0-2, skin 3-5, hair 6-8, backpack 9-11, figure 12, hair style 13-14, clothes 15-16. */
+/** Bits: shirt 0-2, skin 3-5, hair 6-8, backpack 9-11, figure 12, hair style 13-14, clothes 15-16, hat 17-18, hat colour 19-21. */
 export const encode = (m: Me): number =>
-  m.shirt | (m.skin << 3) | (m.hair << 6) | (m.pack << 9) | ((m.figure & 1) << 12) | ((m.style & 3) << 13) | ((m.outfit & 3) << 15);
+  m.shirt | (m.skin << 3) | (m.hair << 6) | (m.pack << 9) | ((m.figure & 1) << 12) | ((m.style & 3) << 13) | ((m.outfit & 3) << 15) | ((m.hat & 3) << 17) | ((m.hatColor & 7) << 19);
 
 export function decode(code: number): Me {
   const at = <T,>(list: T[], i: number) => Math.min(list.length - 1, i & 7);
@@ -83,10 +88,12 @@ export function decode(code: number): Me {
     figure: (code >> 12) & 1,
     style: Math.min(2, (code >> 13) & 3),
     outfit: Math.min(2, (code >> 15) & 3),
+    hat: (code >> 17) & 3,
+    hatColor: at(SHIRTS, code >> 19),
   };
 }
 
 export function toLook(m: Me): Look {
   const pack = PACKS[m.pack] ?? '';
-  return { shirt: SHIRTS[m.shirt]!, pants: '#3b4a5e', skin: SKINS[m.skin]!, hair: HAIRS[m.hair]!, backpack: pack || undefined, figure: m.figure, hairStyle: m.style, outfit: m.outfit };
+  return { shirt: SHIRTS[m.shirt]!, pants: '#3b4a5e', skin: SKINS[m.skin]!, hair: HAIRS[m.hair]!, backpack: pack || undefined, figure: m.figure, hairStyle: m.style, outfit: m.outfit, hat: m.hat, hatColor: SHIRTS[m.hatColor] };
 }

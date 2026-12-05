@@ -44,7 +44,7 @@ export class Room {
     const now = Date.now();
     if (!a || now - a.at < MIN_GAP_MS) return;
     a.at = now;
-    a.p = { x: num(m.x), z: num(m.z), m: !!m.m, n: String(m.n ?? '').replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 16), l: (Number(m.l) | 0) & 0x1ffff };
+    a.p = { x: num(m.x), z: num(m.z), m: !!m.m, n: String(m.n ?? '').replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 16), l: (Number(m.l) | 0) & 0x3fffff };
     ws.serializeAttachment(a);
     this.broadcast(ws, { t: 'p', id: a.id, ...a.p });
   }

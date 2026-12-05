@@ -14,6 +14,9 @@ export interface Look {
   figure?: number;
   /** 0 trousers, 1 skirt, 2 dress (skirt in the shirt colour). */
   outfit?: number;
+  /** 0 none, 1 baseball cap, 2 beanie, 3 sun hat. */
+  hat?: number;
+  hatColor?: string;
 }
 
 /**
@@ -93,6 +96,14 @@ const SHAPES = {
   hairCap: new THREE.SphereGeometry(2.38, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(0.98, 1.1, 1.03),
   hairLong: cap(2.1, 3.2).scale(1, 1, 0.55),
   bun: new THREE.SphereGeometry(1.05, 8, 6),
+  // Hats sit on the head (centre at the head joint; the top of the head is at y ≈ 2.5).
+  capCrown: new THREE.SphereGeometry(2.5, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.78, 1.04),
+  capBrim: new THREE.CylinderGeometry(1.7, 1.7, 0.18, 12, 1, false, -Math.PI / 2, Math.PI).scale(1, 1, 1.2),
+  beanie: new THREE.SphereGeometry(2.55, 14, 7, 0, Math.PI * 2, 0, Math.PI * 0.56).scale(1, 1.08, 1.04),
+  beanieCuff: new THREE.TorusGeometry(2.42, 0.32, 5, 16).rotateX(Math.PI / 2),
+  pom: new THREE.SphereGeometry(0.6, 7, 5),
+  sunCrown: new THREE.CylinderGeometry(1.9, 2.35, 1.7, 12),
+  sunBrim: new THREE.CylinderGeometry(3.9, 3.9, 0.16, 16),
   pack: cap(2.2, 2.6).scale(1.05, 1, 0.55),
 };
 const paints = new Map<string, THREE.Material>();
@@ -181,6 +192,20 @@ export function paperPerson(look: Look, edges = false): THREE.Group {
   part(SHAPES.hairCap, hair, head, 0, 0.05, -0.05).rotation.x = -0.5;
   if (style === 1) part(SHAPES.hairLong, hair, head, 0, -2.2, -1.35);
   if (style === 2) part(SHAPES.bun, hair, head, 0, 2.2, -1.7);
+  if (look.hat) {
+    const hatPaint = paint(look.hatColor ?? '#c8102e');
+    if (look.hat === 1) {
+      part(SHAPES.capCrown, hatPaint, head, 0, 0.75, -0.05);
+      part(SHAPES.capBrim, hatPaint, head, 0, 0.85, 1.9).rotation.x = 0.12;
+    } else if (look.hat === 2) {
+      part(SHAPES.beanie, hatPaint, head, 0, 0.45, -0.05);
+      part(SHAPES.beanieCuff, hatPaint, head, 0, 0.65, -0.05);
+      part(SHAPES.pom, paint('#f4f1ea'), head, 0, 3.25, -0.1);
+    } else {
+      part(SHAPES.sunCrown, hatPaint, head, 0, 2.35, -0.05);
+      part(SHAPES.sunBrim, hatPaint, head, 0, 1.55, -0.05);
+    }
+  }
 
   // Arms: shoulder, elbow, hand, hanging a little away from the body.
   const arms = [-1, 1].map((s) => {
