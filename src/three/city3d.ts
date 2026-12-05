@@ -4,6 +4,7 @@ export type { Look } from './person';
 import { LOOKS } from '../ui/looks';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { addWindows, buildLeisure, hipRoof, type Leisure } from './places';
 
 /** The compact world file made by scripts/osm_to_world.py. Map data © OpenStreetMap contributors (ODbL). */
 export interface World {
@@ -20,6 +21,8 @@ export interface World {
   /** Names to show: tier 0 always, 1 at mid zoom, 2 close up. */
   labels?: { name: string; x: number; z: number; y: number; tier: number; street?: boolean }[];
   graph: { nodes: number[][]; edges: number[][] };
+  /** Golf, playgrounds, courts and fields, tracks, pools (scripts/osm_leisure.py). */
+  leisure?: Leisure[];
 }
 
 export interface Sign {
@@ -212,7 +215,7 @@ export class City3D {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(35, 1, 5, 9000);
   readonly controls: MapControls;
-  private mats: { ground: THREE.MeshLambertMaterial; campus: THREE.MeshLambertMaterial; park: THREE.MeshLambertMaterial; road: THREE.MeshLambertMaterial; water: THREE.MeshLambertMaterial; b: THREE.MeshLambertMaterial[] };
+  private mats: { ground: THREE.MeshLambertMaterial; campus: THREE.MeshLambertMaterial; park: THREE.MeshLambertMaterial; road: THREE.MeshLambertMaterial; water: THREE.MeshLambertMaterial; b: THREE.MeshLambertMaterial[]; roof: THREE.MeshLambertMaterial[] };
   /** You: navy shirt and a red backpack (you're a student, at least at first). */
   private me: THREE.Group = paperPerson({ shirt: '#1d2b44', pants: '#3b4a5e', skin: '#f2d2b4', hair: '#1a1411', backpack: '#c8102e' }, true);
   /** A glowing ring and a YOU tag, so you can always find yourself. */
@@ -238,6 +241,12 @@ export class City3D {
   private pin: THREE.Mesh | null = null;
   private introRun: { plane: THREE.Mesh; to: THREE.Vector3; t: number; resolve: () => void } | null = null;
   onSign: (id: string) => void = () => {};
+  /** Tapped the ground (not a sign) while free to walk. */
+  onGround: (x: number, z: number) => void = () => {};
+  /** Stopped walking with the keys. */
+  onStop: (x: number, z: number) => void = () => {};
+  /** True while you're free to walk around (not mid-trip or mid-conversation). */
+  freeRoam = false;
   onFrame: () => void = () => {};
 
   constructor(private host: HTMLElement, private world: World) {
@@ -254,7 +263,12 @@ export class City3D {
       park: new THREE.MeshLambertMaterial({ map: grain }),
       road: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }),
       water: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }),
-      b: [0, 1, 2, 3].map(() => new THREE.MeshLambertMaterial({ flatShading: true })),
+      b: [0, 1, 2, 3].map(() => {
+        const m = new THREE.MeshLambertMaterial({ flatShading: true });
+        addWindows(m);
+        return m;
+      }),
+      roof: [0, 1].map(() => new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide })),
     };
     this.build();
     this.scene.add(new THREE.HemisphereLight(0xfffaf0, 0xb8a888, 1.6));
@@ -279,6 +293,15 @@ export class City3D {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.renderer.domElement.addEventListener('pointerup', (e) => this.tap(e));
+    const typing = (e: KeyboardEvent) => (e.target as HTMLElement | null)?.tagName === 'INPUT';
+    window.addEventListener('keydown', (e) => {
+      const key = e.key.toLowerCase();
+      if (typing(e) || !/^(w|a|s|d|arrow(up|down|left|right))$/.test(key)) return;
+      this.keysDown.add(key);
+      if (this.freeRoam) e.preventDefault();
+    });
+    window.addEventListener('keyup', (e) => this.keysDown.delete(e.key.toLowerCase()));
+    window.addEventListener('blur', () => this.keysDown.clear());
     this.renderer.domElement.addEventListener('pointerdown', (e) => (this.downAt = [e.clientX, e.clientY]));
     this.renderer.setAnimationLoop(() => this.frame());
   }
@@ -311,6 +334,7 @@ export class City3D {
     flatOnGround(w.campus ?? [], 0.01, this.mats.campus);
     flatOnGround(w.parks, 0.02, this.mats.park, 0.6);
     flatOnGround(w.water, 0.05, this.mats.water);
+    if (w.leisure) this.scene.add(buildLeisure(w.leisure));
 
     const roads = w.roads.map((r) => ribbon(r, r[0]!, 0.12)).filter((g): g is THREE.BufferGeometry => !!g);
     if (roads.length) {
@@ -322,12 +346,26 @@ export class City3D {
     // Buildings: real footprints and heights, four paper tints, creased edges.
     const buckets: THREE.BufferGeometry[][] = [[], [], [], []];
     const edges: THREE.BufferGeometry[] = [];
+    const roofs: THREE.BufferGeometry[][] = [[], []];
     w.buildings.forEach((b, i) => {
       if (b.length < 7) return;
       const g = new THREE.ExtrudeGeometry(shapeOf(b, 1), { depth: b[0]!, bevelEnabled: false });
       g.rotateX(-Math.PI / 2);
       buckets[i % 4]!.push(g);
       edges.push(new THREE.EdgesGeometry(g, 30));
+      // Houses and small low buildings get a pitched roof, so a street of homes reads as homes.
+      const xs = b.filter((_, k) => k % 2 === 1), zs = b.filter((_, k) => k > 0 && k % 2 === 0);
+      const footprint = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
+      if (b[0]! <= 14 && footprint < 600) {
+        const roof = hipRoof(b.slice(1), b[0]!);
+        if (roof) roofs[i % 2]!.push(roof);
+      }
+    });
+    roofs.forEach((gs, i) => {
+      if (!gs.length) return;
+      const m = new THREE.Mesh(mergeGeometries(gs), this.mats.roof[i]!);
+      m.castShadow = m.receiveShadow = true;
+      this.scene.add(m);
     });
     buckets.forEach((gs, i) => {
       if (!gs.length) return;
@@ -365,6 +403,8 @@ export class City3D {
     this.mats.road.color.set(p.road);
     this.mats.water.color.set(p.water);
     this.mats.b.forEach((m, i) => m.color.set(p.b[i]!));
+    // Terracotta and slate roofs; snow on them in winter.
+    this.mats.roof.forEach((m, i) => m.color.set(season % 4 === 1 ? [0xf4f3ef, 0xe9ebec][i]! : [0xc0735a, 0x7d8894][i]!));
     this.scene.background = new THREE.Color(p.sky);
     this.scene.fog = new THREE.Fog(p.sky, 1800, 4200);
   }
@@ -709,7 +749,49 @@ export class City3D {
     const hit = this.raycaster.intersectObjects(this.signs.children, true)[0];
     let o: THREE.Object3D | null = hit?.object ?? null;
     while (o && !o.userData.id) o = o.parent;
-    if (o) this.onSign(o.userData.id as string);
+    if (o) return this.onSign(o.userData.id as string);
+    // Not a sign: walk to the spot on the ground.
+    const at = this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+    if (at && this.freeRoam) this.onGround(at.x, at.z);
+  }
+
+  /** Walk to any spot along the streets, at a walking pace (a long walk is sped up a little). */
+  walkTo(x: number, z: number): Promise<void> {
+    const route = this.route(this.me.position.x, this.me.position.z, x, z);
+    this.path = [this.me.position.clone(), ...route, new THREE.Vector3(x, 0, z)];
+    this.pathLen = this.path.slice(1).reduce((n, p, i) => n + p.distanceTo(this.path[i]!), 0);
+    this.pathT = 0;
+    this.speed = Math.max(90, this.pathLen / 10);
+    this.done?.();
+    return new Promise((r) => (this.done = r));
+  }
+
+  /** WASD / arrow keys: walk directly, relative to where the camera looks. */
+  private keysDown = new Set<string>();
+  private keyWalking = false;
+  private stepKeys(dt: number): void {
+    const k = this.keysDown;
+    const f = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0);
+    const s = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
+    const moving = this.freeRoam && (f !== 0 || s !== 0);
+    if (moving) {
+      if (this.path.length) {
+        this.path = [];
+        const d = this.done;
+        this.done = null;
+        d?.();
+      }
+      const fwd = this.controls.target.clone().sub(this.camera.position).setY(0).normalize();
+      const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+      const v = fwd.multiplyScalar(f).add(right.multiplyScalar(s)).normalize().multiplyScalar(80 * dt);
+      this.me.position.add(v);
+      this.me.rotation.y = Math.atan2(v.x, v.z);
+      const off = this.camera.position.clone().sub(this.controls.target);
+      this.controls.target.lerp(this.me.position, 0.15);
+      this.camera.position.copy(this.controls.target).add(off);
+    }
+    if (this.keyWalking && !moving) this.onStop(this.me.position.x, this.me.position.z);
+    this.keyWalking = moving;
   }
 
   private last = performance.now();
@@ -758,13 +840,14 @@ export class City3D {
     }
     // Cutouts and sign cards turn to face you, like paper standees.
     const yaw = Math.atan2(this.camera.position.x - this.controls.target.x, this.camera.position.z - this.controls.target.z);
+    this.stepKeys(dt);
     this.moveCrowd(dt, yaw);
     this.moveOthers(dt, t, yaw);
     this.meRing.position.set(this.me.position.x, 0.6, this.me.position.z);
     const pulse = 1 + Math.sin(t * 4) * 0.12;
     this.meRing.scale.set(pulse, pulse, 1);
     this.meTag.position.set(this.me.position.x, 36 + this.me.position.y, this.me.position.z);
-    const walking = this.path.length > 1 && !!this.done;
+    const walking = (this.path.length > 1 && !!this.done) || this.keyWalking;
     if (!walking) this.me.rotation.y = yaw; // stand facing the camera
     animateWalk(this.me, t, walking);
     this.npc.rotation.y = yaw;

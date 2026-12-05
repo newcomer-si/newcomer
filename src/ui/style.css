@@ -287,3 +287,9 @@ body.mode-3d { -webkit-user-select: none; user-select: none; }
 
 .swatches .chip { font: inherit; font-size: 0.8rem; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
 .swatches .chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+/* The season's event, called out by name above the places. */
+.event-call { display: flex; align-items: center; gap: 8px; width: 100%; margin: 4px 0 6px; padding: 9px 12px; border: 0; border-radius: 10px; background: #c8102e; color: #fff; font: inherit; font-weight: 800; font-size: 0.95rem; text-align: left; cursor: pointer; box-shadow: 0 3px 0 #8f0b21; animation: pop 0.4s ease-out; }
+.event-call b { background: #fff; color: #c8102e; border-radius: 50%; width: 24px; height: 24px; display: grid; place-items: center; flex: none; }
+.event-call span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event-call em { font-style: normal; background: rgb(255 255 255 / 0.2); border-radius: 6px; padding: 3px 8px; flex: none; }
