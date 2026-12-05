@@ -33,7 +33,7 @@ export interface Me {
   style: number;
   /** 0 trousers, 1 skirt, 2 dress. */
   outfit: number;
-  /** 0 none, 1 cap, 2 beanie, 3 sun hat. */
+  /** Real players always wear a hat (that's how you tell them from the crowd): 0 cap, 1 beanie, 2 sun hat. */
   hat: number;
   /** Index into SHIRTS. */
   hatColor: number;
@@ -42,7 +42,7 @@ export interface Me {
 export const FIGURES = ['Masculine', 'Feminine'];
 export const STYLES = ['Short', 'Long', 'Bun'];
 export const OUTFITS = ['Trousers', 'Skirt', 'Dress'];
-export const HATS = ['None', 'Cap', 'Beanie', 'Sun hat'];
+export const HATS = ['Cap', 'Beanie', 'Sun hat'];
 
 const KEY = 'newcomer:me';
 
@@ -50,7 +50,7 @@ export function loadMe(): Me {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '') as Partial<Me> & { n?: string };
     // Older saves had no figure: pick one, the way a first visit does.
-    if (typeof v.shirt === 'number') return typeof v.figure === 'number' ? { ...(v as Me), hat: v.hat ?? 0, hatColor: v.hatColor ?? 1 } : withFigure(v as Me);
+    if (typeof v.shirt === 'number') return typeof v.figure === 'number' ? { ...(v as Me), hat: Math.min(2, v.hat ?? 0), hatColor: v.hatColor ?? 1 } : withFigure(v as Me);
     if (v.n) return withFigure({ ...DEFAULT, name: v.n });
   } catch {
     // first visit
@@ -88,12 +88,12 @@ export function decode(code: number): Me {
     figure: (code >> 12) & 1,
     style: Math.min(2, (code >> 13) & 3),
     outfit: Math.min(2, (code >> 15) & 3),
-    hat: (code >> 17) & 3,
+    hat: Math.min(2, (code >> 17) & 3),
     hatColor: at(SHIRTS, code >> 19),
   };
 }
 
 export function toLook(m: Me): Look {
   const pack = PACKS[m.pack] ?? '';
-  return { shirt: SHIRTS[m.shirt]!, pants: '#3b4a5e', skin: SKINS[m.skin]!, hair: HAIRS[m.hair]!, backpack: pack || undefined, figure: m.figure, hairStyle: m.style, outfit: m.outfit, hat: m.hat, hatColor: SHIRTS[m.hatColor] };
+  return { shirt: SHIRTS[m.shirt]!, pants: '#3b4a5e', skin: SKINS[m.skin]!, hair: HAIRS[m.hair]!, backpack: pack || undefined, figure: m.figure, hairStyle: m.style, outfit: m.outfit, hat: m.hat + 1, hatColor: SHIRTS[m.hatColor] };
 }

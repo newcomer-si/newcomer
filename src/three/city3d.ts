@@ -589,9 +589,9 @@ export class City3D {
         obj = new THREE.Group().add(body, roof);
         body.castShadow = true;
       } else {
-        // About half the crowd are women, in trousers, skirts or dresses.
+        // About half the crowd are women, in trousers, skirts or dresses. No hats: a hat means a real player.
         const fem = (i + Math.floor(i / LOOKS.length)) % 2;
-        obj = paperPerson({ ...LOOKS[i % LOOKS.length]!, backpack: i % 3 === 0 ? '#e8dfcf' : undefined, figure: fem, outfit: fem ? (i >> 1) % 3 : 0, build: 0.92 + ((i * 7) % 5) * 0.04, hat: [0, 1, 0, 2, 0, 3, 1][(i * 5) % 7], hatColor: LOOKS[(i + 3) % LOOKS.length]!.shirt });
+        obj = paperPerson({ ...LOOKS[i % LOOKS.length]!, backpack: i % 3 === 0 ? '#e8dfcf' : undefined, figure: fem, outfit: fem ? (i >> 1) % 3 : 0, build: 0.92 + ((i * 7) % 5) * 0.04 });
         obj.scale.setScalar(0.9);
       }
       const from = Math.floor(Math.random() * nodes.length);
