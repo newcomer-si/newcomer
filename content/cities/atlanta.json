@@ -139,5 +139,6 @@
     }
   ],
   "transit": "MARTA",
-  "world": "atlanta"
+  "world": "atlanta",
+  "searchHint": "Georgia Tech, Peachtree St"
 }

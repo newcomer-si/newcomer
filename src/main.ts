@@ -30,8 +30,9 @@ const world = document.getElementById('world')!;
 const announce = document.getElementById('announce')!;
 
 let state: GameState = load() ?? fresh();
-// Dev shortcut: #atl3d drops you into a master's in Atlanta (used to screenshot the 3D city).
+// Dev shortcuts: #atl3d / #mem3d drop you into a master's in Atlanta / Memphis (used to screenshot the 3D city).
 if (location.hash === '#atl3d') state = acceptOffer(content, chooseDegree({ ...fresh(), background: 'middle' }, 'ms'), 'ms-atlanta');
+if (location.hash === '#mem3d') state = acceptOffer(content, chooseDegree({ ...fresh(), background: 'middle' }, 'ms'), 'ms-memphis');
 /** UI-only state: offer-phase sub-screen, highlighted offer, result showing, the state before the last choice. */
 let offerStep: 'start' | 'pick-family' | 'background' | 'degree' | 'offers' = state.degree ? 'offers' : 'start';
 /** Snapshots for rewind ("go back and choose differently"), saved before every season's choice. */
@@ -485,10 +486,14 @@ function openLook(): void {
   document.body.append(box);
 }
 
-// ---------- The 3D paper city (Atlanta, from real map data) ----------
+// ---------- The 3D paper cities (Atlanta, Memphis), from real map data ----------
 
+const worlds = import.meta.glob<World>('../content/world/*.json', { import: 'default' });
 let city3d: City3D | null = null;
 let world3d: World | null = null;
+/** Which city's world is loaded (or loading), and how to leave its multiplayer room. */
+let world3dId: string | null = null;
+let leave3d: () => void = () => {};
 let loading3d = false;
 /** Where the current speech bubble points, in world meters (y = height above ground). */
 let anchor: { x: number; y: number; z: number } | null = null;
@@ -500,14 +505,27 @@ const webgl = (() => {
     return false;
   }
 })();
-const use3d = () => state.phase === 'life' && !!city().world && webgl && !!world3d;
+const use3d = () => state.phase === 'life' && !!city().world && webgl && !!world3d && world3dId === city().world;
 
 /** Load the real-map city in the background; the 2D map shows until it's ready. */
 function load3d(): void {
-  if (loading3d || world3d || !city().world || !webgl) return;
+  const id = city().world;
+  if (world3d && world3dId !== id) {
+    // A new life in another city: put the old one away.
+    leave3d();
+    city3d?.dispose();
+    city3d = world3d = null;
+  }
+  if (loading3d || world3d || !id || !webgl || !worlds[`../content/world/${id}.json`]) return;
   loading3d = true;
-  Promise.all([import('../content/world/atlanta.json'), import('./three/city3d'), import('./net/presence')]).then(([w, mod, net]) => {
-    world3d = w.default as unknown as World;
+  world3dId = id;
+  Promise.all([worlds[`../content/world/${id}.json`]!(), import('./three/city3d'), import('./net/presence')]).then(([w, mod, net]) => {
+    loading3d = false;
+    if (world3dId !== city().world) return render(); // the player moved on while it loaded
+    world3d = w;
+    const search = document.getElementById('search-input') as HTMLInputElement;
+    search.placeholder = `🔍 Search ${city().name}: ${city().searchHint ?? ''}…`;
+    search.setAttribute('aria-label', `Search for a place in ${city().name}`);
     const host = document.getElementById('stage3d')!;
     city3d = new mod.City3D(host, world3d);
     city3d.onSign = (id) => chooseTarget(id as Place);
@@ -523,7 +541,7 @@ function load3d(): void {
     };
     city3d.onFrame = placeBubble;
     city3d.setMeLook(toLook(loadMe()));
-    net.joinCity(city().world!, city3d);
+    leave3d = net.joinCity(id, city3d);
     render();
   });
 }

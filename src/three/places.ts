@@ -201,17 +201,18 @@ export function buildLeisure(list: Leisure[]): THREE.Group {
  * A hip roof for a small building: each wall edge slopes up to a ridge point over the middle.
  * Footprint is the flat x,z outline (as in the world file); h = wall height.
  */
-export function hipRoof(flat: number[], h: number): THREE.BufferGeometry | null {
+export function hipRoof(flat: number[], h: number, height?: number): THREE.BufferGeometry | null {
   const ps = pts(flat);
-  if (ps.length < 3 || ps.length > 8) return null;
+  if (ps.length < 3 || (!height && ps.length > 8)) return null;
   const a = axis(ps);
-  const rise = Math.min(4.5, Math.max(1.6, a.wid * 0.7));
+  const rise = height ?? Math.min(4.5, Math.max(1.6, a.wid * 0.7));
   const [cx, cz] = a.c;
   const v: number[] = [];
   ps.forEach((p, i) => {
     const q = ps[(i + 1) % ps.length]!;
     // Eaves stick out a little past the walls.
-    const e = (r: Pt): Pt => [cx + (r[0] - cx) * 1.06, cz + (r[1] - cz) * 1.06];
+    const eave = height ? 1 : 1.06; // a real pyramid has no eaves
+    const e = (r: Pt): Pt => [cx + (r[0] - cx) * eave, cz + (r[1] - cz) * eave];
     const [px, pz] = e(p), [qx, qz] = e(q);
     v.push(px, h, pz, qx, h, qz, cx, h + rise, cz);
   });

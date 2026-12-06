@@ -16,6 +16,8 @@ export interface World {
   /** University campuses (e.g. Georgia Tech), tinted on the ground. */
   campus?: number[][];
   water: number[][];
+  /** Pyramid-roofed buildings: [wall height, roof height, ...footprint]. */
+  pyramids?: number[][];
   rail: number[][];
   stations: { name: string; x: number; z: number }[];
   /** Names to show: tier 0 always, 1 at mid zoom, 2 close up. */
@@ -313,9 +315,14 @@ export class City3D {
 
   private build(): void {
     const w = this.world;
-    const all = w.buildings.flatMap((b) => b.slice(1));
-    const xs = all.filter((_, i) => i % 2 === 0), zs = all.filter((_, i) => i % 2 === 1);
-    const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+    // A loop, not Math.min(...all): a big city has more corners than a call can take as arguments.
+    let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const b of w.buildings) {
+      for (let i = 1; i < b.length; i += 2) {
+        x0 = Math.min(x0, b[i]!), x1 = Math.max(x1, b[i]!);
+        z0 = Math.min(z0, b[i + 1]!), z1 = Math.max(z1, b[i + 1]!);
+      }
+    }
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 + 1600, z1 - z0 + 1600), this.mats.ground);
     ground.rotation.x = -Math.PI / 2;
     ground.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
@@ -364,6 +371,13 @@ export class City3D {
         if (roof) roofs[i % 2]!.push(roof);
       }
     });
+    // Pyramid roofs from the map's roof shape (the Memphis Pyramid is all roof).
+    const pyramids = (w.pyramids ?? []).map((p) => hipRoof(p.slice(2), p[0]!, p[1]!)).filter((g): g is THREE.BufferGeometry => !!g);
+    if (pyramids.length) {
+      const m = new THREE.Mesh(mergeGeometries(pyramids), this.mats.b[3]!);
+      m.castShadow = m.receiveShadow = true;
+      this.scene.add(m);
+    }
     roofs.forEach((gs, i) => {
       if (!gs.length) return;
       const m = new THREE.Mesh(mergeGeometries(gs), this.mats.roof[i]!);

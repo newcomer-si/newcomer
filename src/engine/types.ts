@@ -146,6 +146,8 @@ export interface City {
   places: Record<Place, { name: string; x: number; y: number; geo?: [number, number] }>;
   /** A real-map 3D world for this city (content/world/<id>.json), if there is one. */
   world?: string;
+  /** Example names for the 3D city's search box, e.g. "Georgia Tech, Peachtree St". */
+  searchHint?: string;
   /** Name of the city's metro or bus, e.g. "MARTA". */
   transit: string;
   /** Map art only: the city's pin emoji and decorative real landmarks (0..100 grid). */
