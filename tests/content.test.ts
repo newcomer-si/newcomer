@@ -7,13 +7,13 @@ describe('content', () => {
     expect(validate(content)).toEqual([]);
   });
 
-  it('has at least 30 event cards and 5 cities', () => {
+  it('has at least 30 event cards and 6 cities', () => {
     expect(content.cards.filter((c) => !c.repeatable).length).toBeGreaterThanOrEqual(30);
-    expect(content.cities.length).toBe(5);
+    expect(content.cities.length).toBe(6);
   });
 
   it('every degree has an offer each background can accept', () => {
-    for (const d of ['ba', 'ms', 'phd'] as const) expect(content.offers.filter((o) => o.degree === d).length).toBe(5);
+    for (const d of ['ba', 'ms', 'phd'] as const) expect(content.offers.filter((o) => o.degree === d).length).toBe(6);
   });
 
   it('ordinary-season cards do not loop: none shows more than 4 times, Midterms at most twice', () => {

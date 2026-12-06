@@ -1,0 +1,144 @@
+{
+  "id": "memphis",
+  "name": "Memphis",
+  "state": "TN",
+  "lon": -90.05,
+  "lat": 35.15,
+  "living": 15000,
+  "savings": 21000,
+  "water": "M0,0 L14,0 Q20,20 12,36 Q6,52 14,70 L0,70 Z",
+  "places": {
+    "campus": {
+      "name": "Campus · Medical District",
+      "x": 36,
+      "y": 44,
+      "geo": [
+        35.1395,
+        -90.033
+      ]
+    },
+    "home": {
+      "name": "Apartment · Crosstown",
+      "x": 54,
+      "y": 28,
+      "geo": [
+        35.152,
+        -90.013
+      ]
+    },
+    "work": {
+      "name": "Office · Downtown",
+      "x": 24,
+      "y": 32,
+      "geo": [
+        35.147,
+        -90.0505
+      ]
+    },
+    "market": {
+      "name": "Asian supermarket · Summer Ave (bus)",
+      "x": 80,
+      "y": 26,
+      "geo": [
+        35.1497,
+        -89.995
+      ]
+    },
+    "airport": {
+      "name": "Airport · MEM (bus)",
+      "x": 30,
+      "y": 62,
+      "geo": [
+        35.132,
+        -90.056
+      ]
+    },
+    "downtown": {
+      "name": "Downtown · Beale Street",
+      "x": 22,
+      "y": 48,
+      "geo": [
+        35.1393,
+        -90.0525
+      ]
+    }
+  },
+  "emoji": "🎷",
+  "landmarks": [
+    {
+      "emoji": "🔺",
+      "name": "The Pyramid",
+      "x": 20,
+      "y": 20
+    },
+    {
+      "emoji": "🦆",
+      "name": "The Peabody",
+      "x": 28,
+      "y": 40
+    },
+    {
+      "emoji": "🏀",
+      "name": "FedExForum",
+      "x": 30,
+      "y": 52
+    },
+    {
+      "emoji": "✊",
+      "name": "Civil Rights Museum",
+      "x": 24,
+      "y": 58
+    },
+    {
+      "emoji": "🌉",
+      "name": "Hernando de Soto Bridge",
+      "x": 10,
+      "y": 14
+    },
+    {
+      "emoji": "🏝️",
+      "name": "Mud Island",
+      "x": 14,
+      "y": 28
+    },
+    {
+      "emoji": "🌳",
+      "name": "Overton Park",
+      "x": 72,
+      "y": 18
+    },
+    {
+      "emoji": "🎨",
+      "name": "Brooks Museum",
+      "x": 76,
+      "y": 12
+    },
+    {
+      "emoji": "🏢",
+      "name": "Crosstown Concourse",
+      "x": 56,
+      "y": 18
+    },
+    {
+      "emoji": "🎶",
+      "name": "Stax Museum",
+      "x": 58,
+      "y": 64
+    },
+    {
+      "emoji": "🏟️",
+      "name": "Crump Stadium",
+      "x": 66,
+      "y": 36
+    },
+    {
+      "emoji": "🍖",
+      "name": "Barbecue",
+      "x": 44,
+      "y": 30
+    }
+  ],
+  "transit": "the MATA trolley",
+  "world": "memphis",
+  "searchHint": "Beale Street, Pyramid"
+}

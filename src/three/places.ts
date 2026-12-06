@@ -50,6 +50,14 @@ const block = (w: number, h: number, d: number, x: number, y: number, z: number,
   new THREE.BoxGeometry(w, h, d).rotateY(-Math.atan2(dir[1], dir[0])).translate(x, y, z);
 const along = (c: Pt, dir: Pt, t: number, s = 0): Pt => [c[0] + dir[0] * t - dir[1] * s, c[1] + dir[1] * t + dir[0] * s];
 
+/**
+ * Surface heights. Parks are slabs 0.6 thick, and OSM nests places (a field inside a track inside a
+ * park), so each layer sits clearly above the one below it. Otherwise they flicker into each other.
+ * A pitch sits under the track, so a field drawn as big as its track doesn't paint over the lanes.
+ */
+const Y = { golf: 0.8, pitch: 0.9, play: 1.0, track: 1.1, infield: 1.3, court: 1.5, pool: 1.8 };
+const LINE = 0.15;
+
 const SURFACE: Record<string, number> = {
   tennis: 0x5f9a72, pickleball: 0x5f9a72, basketball: 0xd29a62, beachvolleyball: 0xe8d39c, volleyball: 0xd29a62,
   skateboard: 0xb9b6ae, boules: 0xe2cf9e, baseball: 0x86b86b, softball: 0x86b86b,
@@ -78,19 +86,19 @@ export function buildLeisure(list: Leisure[]): THREE.Group {
     if (ps.length < 3) continue;
     const ax = axis(ps);
     if (l.k === 'pool') {
-      add(0x5cb8e6, flatShape(ps, 0.35));
-      loop(ps, 0.4);
-      if (l.s === 'swimming' && ax.wid > 6) for (let s = -ax.wid + 2.5; s < ax.wid - 1; s += 2.5) seg(along(ax.c, ax.dir, -ax.len * 0.9, s), along(ax.c, ax.dir, ax.len * 0.9, s), 0.42);
+      add(0x5cb8e6, flatShape(ps, Y.pool));
+      loop(ps, Y.pool + LINE);
+      if (l.s === 'swimming' && ax.wid > 6) for (let s = -ax.wid + 2.5; s < ax.wid - 1; s += 2.5) seg(along(ax.c, ax.dir, -ax.len * 0.9, s), along(ax.c, ax.dir, ax.len * 0.9, s), Y.pool + LINE);
     } else if (l.k === 'track') {
-      add(0xb8563f, flatShape(ps, 0.25));
-      add(0x86b86b, flatShape(inset(ps, 0.74), 0.3));
-      for (const k of [0.82, 0.9, 0.97]) loop(inset(ps, k), 0.34);
+      add(0xb8563f, flatShape(ps, Y.track));
+      add(0x86b86b, flatShape(inset(ps, 0.74), Y.infield));
+      for (const k of [0.82, 0.9, 0.97]) loop(inset(ps, k), Y.track + LINE);
     } else if (l.k === 'pitch') {
       const surf = SURFACE[l.s] ?? 0x7fb069;
-      add(surf, flatShape(ps, 0.25));
-      if (l.s === 'tennis' || l.s === 'pickleball') add(0x4d7aa6, flatShape(inset(ps, 0.72), 0.3));
-      loop(inset(ps, 0.9), 0.36);
-      seg(along(ax.c, ax.dir, 0, -ax.wid * 0.9), along(ax.c, ax.dir, 0, ax.wid * 0.9), 0.36);
+      add(surf, flatShape(ps, Y.pitch));
+      if (l.s === 'tennis' || l.s === 'pickleball') add(0x4d7aa6, flatShape(inset(ps, 0.72), Y.court));
+      loop(inset(ps, 0.9), Y.court + LINE);
+      seg(along(ax.c, ax.dir, 0, -ax.wid * 0.9), along(ax.c, ax.dir, 0, ax.wid * 0.9), Y.court + LINE);
       if (/tennis|pickleball|volleyball/.test(l.s)) {
         add(0xf4f1ea, block(0.25, 1.1, ax.wid * 2, ax.c[0], 0.85, ax.c[1], ax.dir));
       } else if (l.s === 'basketball') {
@@ -103,7 +111,7 @@ export function buildLeisure(list: Leisure[]): THREE.Group {
           add(0xe0662f, new THREE.TorusGeometry(0.5, 0.08, 4, 10).rotateX(Math.PI / 2).translate(rx, 3.3, rz));
         }
       } else if (/soccer|football|multi|athletics|rugby|^$/.test(l.s) && ax.len > 12) {
-        loop([along(ax.c, ax.dir, -3, -3), along(ax.c, ax.dir, 3, -3), along(ax.c, ax.dir, 3, 3), along(ax.c, ax.dir, -3, 3)], 0.37);
+        loop([along(ax.c, ax.dir, -3, -3), along(ax.c, ax.dir, 3, -3), along(ax.c, ax.dir, 3, 3), along(ax.c, ax.dir, -3, 3)], Y.court + LINE);
         for (const e of [-1, 1]) {
           const t = e * ax.len * 0.9;
           for (const s of [-3.6, 3.6]) {
@@ -115,10 +123,10 @@ export function buildLeisure(list: Leisure[]): THREE.Group {
         }
       } else if (l.s === 'baseball' || l.s === 'softball') {
         const [x, z] = along(ax.c, ax.dir, -ax.len * 0.25);
-        add(0xc99a66, new THREE.CircleGeometry(Math.min(ax.wid, ax.len) * 0.45, 4).rotateX(-Math.PI / 2).rotateY(Math.PI / 4).translate(x, 0.3, z));
+        add(0xc99a66, new THREE.CircleGeometry(Math.min(ax.wid, ax.len) * 0.45, 4).rotateX(-Math.PI / 2).rotateY(Math.PI / 4).translate(x, Y.court, z));
       }
     } else if (l.k === 'play') {
-      add(0xe6c48c, flatShape(ps, 0.25));
+      add(0xe6c48c, flatShape(ps, Y.play));
       const s = Math.max(0.6, Math.min(1.4, Math.sqrt(area(ps)) / 25));
       const [cx, cz] = ax.c;
       const d = ax.dir;
@@ -145,9 +153,9 @@ export function buildLeisure(list: Leisure[]): THREE.Group {
         add(0x6b6b6b, block(0.06, 2.4 * s, 0.06, px, 2.3 * s, pz));
       }
       // A little climbing dome.
-      add(0xe0b84a, new THREE.SphereGeometry(1.8 * s, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).translate(cx + d[1] * 4 * s, 0.25, cz - d[0] * 4 * s));
+      add(0xe0b84a, new THREE.SphereGeometry(1.8 * s, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).translate(cx + d[1] * 4 * s, Y.play, cz - d[0] * 4 * s));
     } else if (l.k === 'golf') {
-      add(0x8cc56b, flatShape(ps, 0.2));
+      add(0x8cc56b, flatShape(ps, Y.golf));
       // Greens with flags, and sand bunkers, scattered inside the real course outline.
       const x0 = Math.min(...ps.map((p) => p[0])), x1 = Math.max(...ps.map((p) => p[0]));
       const z0 = Math.min(...ps.map((p) => p[1])), z1 = Math.max(...ps.map((p) => p[1]));
@@ -162,7 +170,7 @@ export function buildLeisure(list: Leisure[]): THREE.Group {
       for (let h = 0; h < holes; h++) {
         const g = spot();
         if (!g) continue;
-        add(0xa6db86, new THREE.CircleGeometry(7, 14).rotateX(-Math.PI / 2).translate(g[0], 0.3, g[1]));
+        add(0xa6db86, new THREE.CircleGeometry(7, 14).rotateX(-Math.PI / 2).translate(g[0], Y.golf + 0.2, g[1]));
         add(0xf4f1ea, block(0.25, 6, 0.25, g[0], 3, g[1]));
         const flag = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 6, 0, 0, 4.6, 0, 2.4, 5.3, 0], 3));
         flag.computeVertexNormals();
@@ -170,14 +178,14 @@ export function buildLeisure(list: Leisure[]): THREE.Group {
       }
       for (let b = 0; b < holes * 2; b++) {
         const g = spot();
-        if (g) add(0xecdcaa, new THREE.CircleGeometry(4 + rnd() * 3, 10).scale(1.5, 1, 1).rotateX(-Math.PI / 2).rotateY(rnd() * Math.PI).translate(g[0], 0.28, g[1]));
+        if (g) add(0xecdcaa, new THREE.CircleGeometry(4 + rnd() * 3, 10).scale(1.5, 1, 1).rotateX(-Math.PI / 2).rotateY(rnd() * Math.PI).translate(g[0], Y.golf + 0.1, g[1]));
       }
     }
   }
 
   const group = new THREE.Group();
   for (const [color, gs] of parts) {
-    const m = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshLambertMaterial({ color, flatShading: true, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshLambertMaterial({ color, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
     m.receiveShadow = true;
     m.castShadow = gs.length < 400;
     group.add(m);
@@ -193,17 +201,18 @@ export function buildLeisure(list: Leisure[]): THREE.Group {
  * A hip roof for a small building: each wall edge slopes up to a ridge point over the middle.
  * Footprint is the flat x,z outline (as in the world file); h = wall height.
  */
-export function hipRoof(flat: number[], h: number): THREE.BufferGeometry | null {
+export function hipRoof(flat: number[], h: number, height?: number): THREE.BufferGeometry | null {
   const ps = pts(flat);
-  if (ps.length < 3 || ps.length > 8) return null;
+  if (ps.length < 3 || (!height && ps.length > 8)) return null;
   const a = axis(ps);
-  const rise = Math.min(4.5, Math.max(1.6, a.wid * 0.7));
+  const rise = height ?? Math.min(4.5, Math.max(1.6, a.wid * 0.7));
   const [cx, cz] = a.c;
   const v: number[] = [];
   ps.forEach((p, i) => {
     const q = ps[(i + 1) % ps.length]!;
     // Eaves stick out a little past the walls.
-    const e = (r: Pt): Pt => [cx + (r[0] - cx) * 1.06, cz + (r[1] - cz) * 1.06];
+    const eave = height ? 1 : 1.06; // a real pyramid has no eaves
+    const e = (r: Pt): Pt => [cx + (r[0] - cx) * eave, cz + (r[1] - cz) * eave];
     const [px, pz] = e(p), [qx, qz] = e(q);
     v.push(px, h, pz, qx, h, qz, cx, h + rise, cz);
   });

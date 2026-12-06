@@ -11,6 +11,17 @@
     "vibe": "A Midtown campus, MARTA to everywhere, and the best Chinese food is on Buford Highway."
   },
   {
+    "id": "ba-memphis",
+    "degree": "ba",
+    "city": "memphis",
+    "school": "Bluff City University",
+    "program": "BS Biomedical Engineering",
+    "tuition": 30000,
+    "funding": 8000,
+    "stem": true,
+    "vibe": "A Medical District campus near the river. Blues on Beale Street, and rent you can afford."
+  },
+  {
     "id": "ba-boston",
     "degree": "ba",
     "city": "boston",
@@ -64,6 +75,17 @@
     "funding": 8000,
     "stem": true,
     "vibe": "A practical program with a partial scholarship. Buckhead companies hire from it."
+  },
+  {
+    "id": "ms-memphis",
+    "degree": "ms",
+    "city": "memphis",
+    "school": "Bluff City University",
+    "program": "MS Supply Chain Analytics",
+    "tuition": 28000,
+    "funding": 10000,
+    "stem": true,
+    "vibe": "A partial scholarship. FedEx's world hub is here, and logistics companies hire from this program."
   },
   {
     "id": "ms-boston",
@@ -120,6 +142,18 @@
     "stem": true,
     "fundedBy": "ra",
     "vibe": "Funded by your advisor's grant. Warm winters and a city that's still growing."
+  },
+  {
+    "id": "phd-memphis",
+    "degree": "phd",
+    "city": "memphis",
+    "school": "Bluff City University",
+    "program": "PhD Biomedical Sciences",
+    "tuition": 0,
+    "funding": 32000,
+    "stem": true,
+    "fundedBy": "ra",
+    "vibe": "Funded by your advisor's grant, in a big medical research district. The stipend goes far here."
   },
   {
     "id": "phd-boston",

@@ -1,6 +1,8 @@
 """Turn an Overpass `out geom` JSON export into the compact world file the 3D city loads.
 
-Usage: python3 scripts/osm_to_world.py raw.json content/world/atlanta.json
+Usage: python3 scripts/osm_to_world.py raw.json content/world/atlanta.json ["Famous Place, Another Street"]
+
+The optional last argument lists names that always get a tag, even from the sky (Beale Street, the Pyramid).
 
 Map data © OpenStreetMap contributors, available under the Open Database License (ODbL).
 The output is a derived database and stays under the ODbL; the game shows the credit on screen.
@@ -16,7 +18,7 @@ ROAD_WIDTH = {"motorway": 14, "trunk": 12, "primary": 10, "secondary": 8, "terti
 NO_WALK = {"motorway", "trunk"}
 
 
-def main(src, dst):
+def main(src, dst, famous=""):
     els = json.load(open(src))["elements"]
     lats = [p["lat"] for e in els for p in e.get("geometry", [])]
     lons = [p["lon"] for e in els for p in e.get("geometry", [])]
@@ -38,6 +40,8 @@ def main(src, dst):
     world = {"attribution": "Map data © OpenStreetMap contributors (ODbL)", "origin": [lat0, lon0],
              "buildings": [], "roads": [], "parks": [], "water": [], "rail": [], "stations": [], "campus": []}
     nodes, index, edges = [], {}, set()
+    bxs = [xz(p["lat"], p["lon"]) for e in els if "building" in e.get("tags", {}) for p in e.get("geometry", [])]
+    box = (min(p[0] for p in bxs) - 600, min(p[1] for p in bxs) - 600, max(p[0] for p in bxs) + 600, max(p[1] for p in bxs) + 600)
 
     def node(p):
         key = (round(p[0]), round(p[1]))
@@ -53,12 +57,29 @@ def main(src, dst):
                 x, z = xz(e["lat"], e["lon"])
                 world["stations"].append({"name": t["name"], "x": x, "z": z})
             continue
+        if e["type"] == "relation":
+            # Multipolygons: the Mississippi in Memphis, campuses drawn in parts. Outer rings only,
+            # cut to the area around the buildings so a river doesn't run off the paper for miles.
+            key = "water" if t.get("natural") == "water" else "campus" if t.get("amenity") == "university" else None
+            if key:
+                for ring in rings(e, xz):
+                    p = clip(simplify(ring, 0.8), box)
+                    if len(p) >= 3:
+                        world[key].append(flat(p))
+            continue
         if "geometry" not in e:
             continue
         if "building" in t:
             p = pts(e)
             if len(p) >= 3:
-                world["buildings"].append([height(t, e["id"])] + flat(p))
+                h = height(t, e["id"])
+                roof = t.get("roof:shape") == "pyramidal" and number(t.get("roof:height"))
+                if roof:  # the Memphis Pyramid: walls (if any) under a real pyramid
+                    world.setdefault("pyramids", []).append([round(h - roof, 1), roof] + flat(p))
+                    if h - roof < 1:
+                        continue
+                    h = round(h - roof, 1)
+                world["buildings"].append([h] + flat(p))
         elif "highway" in t:
             kind = t["highway"]
             raw = [xz(q["lat"], q["lon"]) for q in e["geometry"]]
@@ -80,10 +101,10 @@ def main(src, dst):
             p = pts(e)
             if len(p) >= 3:
                 world["water"].append(flat(p))
-        elif t.get("railway") == "subway":
+        elif t.get("railway") in ("subway", "tram"):
             world["rail"].append(flat(simplify([xz(q["lat"], q["lon"]) for q in e["geometry"]], 1)))
 
-    world["labels"] = labels(els, xz)
+    world["labels"] = labels(els, xz, [f.strip() for f in famous.split(",") if f.strip()])
     world["graph"] = {"nodes": nodes, "edges": sorted(edges)}
     json.dump(world, open(dst, "w"), separators=(",", ":"))
     print(f"{len(world['buildings'])} buildings, {len(world['roads'])} roads, {len(nodes)} graph nodes, "
@@ -99,7 +120,7 @@ BORING = ("parking", " deck", "garage", "detention", "jail", "substation", "ware
 ROAD_TIER = {"motorway": 1, "trunk": 1, "primary": 1, "secondary": 1, "tertiary": 2}
 
 
-def labels(els, xz):
+def labels(els, xz, famous=()):
     """Names you'd recognize: landmarks always, more as you zoom in, plus main street names.
 
     tier 0 = always shown, 1 = mid zoom, 2 = close up. y = where the tag floats (just above the roof).
@@ -168,9 +189,83 @@ def labels(els, xz):
             mid = ps[len(ps) // 2]
             best[name] = (length, mid, ROAD_TIER[kind])
     for name, (length, (x, z), tier) in best.items():
-        if length > 150:
+        if length > 150 or name in famous:
             out.append({"name": name, "x": x, "z": z, "y": 3, "tier": tier, "street": True})
+
+    # The places everyone knows are always tagged, even if they're small or the list was full.
+    for name in famous:
+        have = [l for l in out if l["name"] == name]
+        if not have:
+            e = next((e for e in els if e.get("tags", {}).get("name") == name and "geometry" in e), None)
+            if not e:
+                print(f"famous name not found: {name}")
+                continue
+            x, z, _ = centroid(e["geometry"])
+            t = e["tags"]
+            have = [{"name": name, "x": round(x, 1), "z": round(z, 1), "y": round(height(t, e["id"]) + 12, 1) if "building" in t else 12}]
+            out.append(have[0])
+        for l in have:
+            l["tier"] = 0
     return out
+
+
+def rings(rel, xz):
+    """Join a multipolygon's outer member ways end to end into closed rings."""
+    parts = [[xz(p["lat"], p["lon"]) for p in m["geometry"]] for m in rel.get("members", [])
+             if m.get("role") == "outer" and m.get("geometry")]
+    out = []
+    while parts:
+        ring = parts.pop(0)
+        grown = True
+        while ring[0] != ring[-1] and grown:
+            grown = False
+            for i, q in enumerate(parts):
+                if q[0] == ring[-1]:
+                    ring += q[1:]
+                elif q[-1] == ring[-1]:
+                    ring += q[::-1][1:]
+                elif q[-1] == ring[0]:
+                    ring = q[:-1] + ring
+                elif q[0] == ring[0]:
+                    ring = q[::-1][:-1] + ring
+                else:
+                    continue
+                parts.pop(i)
+                grown = True
+                break
+        if ring[0] == ring[-1]:
+            out.append(ring[:-1])
+    return out
+
+
+def clip(ps, box):
+    """Sutherland–Hodgman: cut a polygon to an axis-aligned box (x0, z0, x1, z1)."""
+    for axis, lim, keep_above in ((0, box[0], True), (0, box[2], False), (1, box[1], True), (1, box[3], False)):
+        if not ps:
+            break
+        inside = (lambda p: p[axis] >= lim) if keep_above else (lambda p: p[axis] <= lim)
+        out = []
+        for a, b in zip(ps, ps[1:] + ps[:1]):
+            if inside(b):
+                if not inside(a):
+                    out.append(cross(a, b, axis, lim))
+                out.append(b)
+            elif inside(a):
+                out.append(cross(a, b, axis, lim))
+        ps = out
+    return ps
+
+
+def cross(a, b, axis, lim):
+    t = (lim - a[axis]) / (b[axis] - a[axis])
+    return tuple(round(a[k] + (b[k] - a[k]) * t, 1) for k in (0, 1))
+
+
+def number(v):
+    try:
+        return round(float(v.split()[0]), 1)
+    except (AttributeError, ValueError):
+        return None
 
 
 def height(t, seed):
@@ -200,4 +295,4 @@ def simplify(ps, tol):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(*sys.argv[1:4])
