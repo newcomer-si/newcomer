@@ -1,6 +1,6 @@
 """Turn an Overpass `out geom` JSON export into the compact world file the 3D city loads.
 
-Usage: python3 scripts/osm_to_world.py raw.json content/world/atlanta.json ["Famous Place, Another Street"]
+Usage: python3 scripts/osm_to_world.py raw.json[+more.json] content/world/atlanta.json ["Famous Place, Another Street"]
 
 The optional last argument lists names that always get a tag, even from the sky (Beale Street, the Pyramid).
 
@@ -19,7 +19,13 @@ NO_WALK = {"motorway", "trunk"}
 
 
 def main(src, dst, famous=""):
-    els = json.load(open(src))["elements"]
+    # Several exports (a city core plus a corridor out to the suburbs) merge into one map.
+    seen, els = set(), []
+    for f in src.split("+"):
+        for e in json.load(open(f))["elements"]:
+            if (e["type"], e["id"]) not in seen:
+                seen.add((e["type"], e["id"]))
+                els.append(e)
     lats = [p["lat"] for e in els for p in e.get("geometry", [])]
     lons = [p["lon"] for e in els for p in e.get("geometry", [])]
     lat0, lon0 = (min(lats) + max(lats)) / 2, (min(lons) + max(lons)) / 2
@@ -53,6 +59,9 @@ def main(src, dst, famous=""):
     for e in els:
         t = e.get("tags", {})
         if e["type"] == "node":
+            if t.get("place") in ("city", "town") and t.get("name"):  # Germantown: a name over the whole town
+                x, z = xz(e["lat"], e["lon"])
+                world.setdefault("towns", []).append({"name": t["name"], "x": x, "z": z})
             if t.get("railway") == "station" and t.get("name"):
                 x, z = xz(e["lat"], e["lon"])
                 world["stations"].append({"name": t["name"], "x": x, "z": z})
@@ -105,6 +114,7 @@ def main(src, dst, famous=""):
             world["rail"].append(flat(simplify([xz(q["lat"], q["lon"]) for q in e["geometry"]], 1)))
 
     world["labels"] = labels(els, xz, [f.strip() for f in famous.split(",") if f.strip()])
+    world["labels"] += [{"name": t["name"], "x": t["x"], "z": t["z"], "y": 90, "tier": 0} for t in world.pop("towns", [])]
     world["graph"] = {"nodes": nodes, "edges": sorted(edges)}
     json.dump(world, open(dst, "w"), separators=(",", ":"))
     print(f"{len(world['buildings'])} buildings, {len(world['roads'])} roads, {len(nodes)} graph nodes, "

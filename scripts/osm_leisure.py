@@ -24,7 +24,7 @@ def main(src, dst):
         return round((lon - lon0) * kx, 1), round((lat0 - lat) * 110540, 1)
 
     out = []
-    for e in json.load(open(src))["elements"]:
+    for e in [e for f in src.split("+") for e in json.load(open(f))["elements"]]:
         t = e.get("tags", {})
         kind = KINDS.get(t.get("leisure", ""))
         if not kind:

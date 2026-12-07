@@ -505,21 +505,43 @@ export class City3D {
     const h = (i: number) => Math.hypot(nodes[i]![0]! - nodes[goal]![0]!, nodes[i]![1]! - nodes[goal]![1]!);
     const g = new Map<number, number>([[start, 0]]);
     const from = new Map<number, number>();
-    const open = new Set([start]);
-    while (open.size) {
-      let cur = -1, best = Infinity;
-      for (const n of open) {
-        const f = g.get(n)! + h(n);
-        if (f < best) [cur, best] = [n, f];
+    // A binary heap of [f, node]: Memphis runs 40 km out to Collierville, too many nodes to scan each step.
+    const heap: [number, number][] = [[h(start), start]];
+    const push = (e: [number, number]) => {
+      let i = heap.push(e) - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (heap[p]![0] <= e[0]) break;
+        [heap[i], heap[p]] = [heap[p]!, heap[i]!];
+        i = p;
       }
+    };
+    const pop = (): [number, number] => {
+      const top = heap[0]!, last = heap.pop()!;
+      if (heap.length) {
+        heap[0] = last;
+        for (let i = 0; ; ) {
+          const l = 2 * i + 1, r = l + 1;
+          let m = i;
+          if (l < heap.length && heap[l]![0] < heap[m]![0]) m = l;
+          if (r < heap.length && heap[r]![0] < heap[m]![0]) m = r;
+          if (m === i) break;
+          [heap[i], heap[m]] = [heap[m]!, heap[i]!];
+          i = m;
+        }
+      }
+      return top;
+    };
+    while (heap.length) {
+      const [f, cur] = pop();
       if (cur === goal) break;
-      open.delete(cur);
+      if (f > g.get(cur)! + h(cur) + 1e-6) continue; // a stale entry
       for (const nb of this.adj[cur]!) {
         const cost = g.get(cur)! + Math.hypot(nodes[nb]![0]! - nodes[cur]![0]!, nodes[nb]![1]! - nodes[cur]![1]!);
         if (cost < (g.get(nb) ?? Infinity)) {
           g.set(nb, cost);
           from.set(nb, cur);
-          open.add(nb);
+          push([cost + h(nb), nb]);
         }
       }
     }
