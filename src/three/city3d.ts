@@ -5,6 +5,7 @@ import { LOOKS } from '../ui/looks';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { addWindows, buildLeisure, hipRoof, type Leisure } from './places';
+import { buildRoom, propTag, type Prop, type Room } from './room';
 
 /** The compact world file made by scripts/osm_to_world.py. Map data © OpenStreetMap contributors (ODbL). */
 export interface World {
@@ -245,6 +246,12 @@ export class City3D {
   private flyRun: { from: THREE.Vector3; fromTarget: THREE.Vector3; to: THREE.Vector3; t: number; resolve: () => void } | null = null;
   private pin: THREE.Mesh | null = null;
   private introRun: { plane: THREE.Mesh; to: THREE.Vector3; t: number; resolve: () => void } | null = null;
+  /** Inside a place: the room you're in, its prop tags, and the street camera to go back to. */
+  private room: (Room & { kind: string }) | null = null;
+  private roomTags = new THREE.Group();
+  private street: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
+  /** Tapped a prop (or its tag) inside a room, or the door ('door'). */
+  onProp: (prop: Prop | 'door') => void = () => {};
   onSign: (id: string) => void = () => {};
   /** Tapped the ground (not a sign) while free to walk. */
   onGround: (x: number, z: number) => void = () => {};
@@ -413,7 +420,10 @@ export class City3D {
     }
   }
 
+  private season = 0;
+
   setSeason(season: number): void {
+    this.season = season;
     const p = PAPER[season % 4]!;
     this.mats.ground.color.set(p.ground);
     this.mats.campus.color.set(p.campus);
@@ -461,6 +471,94 @@ export class City3D {
     this.scene.remove(this.me);
     this.me = next;
     this.scene.add(next);
+  }
+
+  /** Rooms sit far off the map, so the city never shows through the walls. */
+  private static ROOM_AT = new THREE.Vector3(60000, 0, 60000);
+
+  get inRoom(): boolean {
+    return !!this.room;
+  }
+
+  /**
+   * Step inside a place: a papercraft room, front wall cut away. Tags float over the props you can
+   * use right now. Same place again just refreshes the tags.
+   */
+  enterRoom(kind: string, tags: { prop: Prop; text: string; accent?: boolean }[], door = true): boolean {
+    if (this.room?.kind !== kind) {
+      this.leaveRoom();
+      const r = buildRoom(kind, City3D.ROOM_AT);
+      if (!r) return false;
+      this.room = { ...r, kind };
+      this.scene.add(r.group, this.roomTags);
+      this.street = { pos: this.camera.position.clone(), target: this.controls.target.clone() };
+      const o = City3D.ROOM_AT;
+      this.me.position.set(o.x + r.door[0], 0, o.z + r.door[1]);
+      this.me.rotation.y = -Math.PI / 2;
+      this.path = [];
+      this.controls.target.set(o.x, 6, o.z + 4);
+      this.camera.position.set(o.x, 130, o.z + 150);
+      Object.assign(this.controls, { minDistance: 50, maxDistance: 240 });
+      this.scene.fog = null;
+    }
+    this.roomTags.clear();
+    const o = City3D.ROOM_AT;
+    for (const t of tags) {
+      const at = this.room!.props.get(t.prop);
+      if (!at) continue;
+      const tag = propTag(t.text, !!t.accent);
+      tag.position.set(o.x + at.x, 28, o.z + at.z + 4);
+      tag.userData.prop = t.prop;
+      this.roomTags.add(tag);
+    }
+    if (door) {
+      const tag = propTag('🚪 Leave', false);
+      tag.position.set(o.x + this.room!.door[0] + 4, 24, o.z + this.room!.door[1]);
+      tag.userData.prop = 'door';
+      this.roomTags.add(tag);
+    }
+    return true;
+  }
+
+  /** Back out to the street, with the camera where it was. */
+  leaveRoom(): void {
+    if (!this.room) return;
+    this.scene.remove(this.room.group, this.roomTags);
+    this.room = null;
+    this.path = [];
+    Object.assign(this.controls, { minDistance: 60, maxDistance: 2600 });
+    if (this.street) {
+      this.camera.position.copy(this.street.pos);
+      this.controls.target.copy(this.street.target);
+    }
+    this.street = null;
+    this.setSeason(this.season);
+  }
+
+  /** Where the person you meet stands inside, in world coordinates. */
+  roomGuest(): { x: number; z: number } | null {
+    if (!this.room) return null;
+    return { x: City3D.ROOM_AT.x + this.room.guest[0], z: City3D.ROOM_AT.z + this.room.guest[1] };
+  }
+
+  /** Walk across the room to use a prop (or to the door). Resolves on arrival. */
+  walkToProp(prop: Prop | 'door'): Promise<void> {
+    const r = this.room;
+    if (!r) return Promise.resolve();
+    const at = prop === 'door' ? r.door : r.props.get(prop)?.stand;
+    if (!at) return Promise.resolve();
+    return this.walkInside(at[0], at[1]);
+  }
+
+  private walkInside(lx: number, lz: number): Promise<void> {
+    const o = City3D.ROOM_AT;
+    const to = new THREE.Vector3(o.x + Math.max(-50, Math.min(50, lx)), 0, o.z + Math.max(-28, Math.min(31, lz)));
+    this.path = [this.me.position.clone(), to];
+    this.pathLen = this.path[0]!.distanceTo(to);
+    this.pathT = 0;
+    this.speed = 45;
+    this.done?.();
+    return new Promise((res) => (this.done = res));
   }
 
   placeMe(x: number, z: number): void {
@@ -786,6 +884,18 @@ export class City3D {
     if (Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) > 8) return;
     const r = this.renderer.domElement.getBoundingClientRect();
     this.raycaster.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), this.camera);
+    if (this.room) {
+      // Inside: a tag, or the prop under it, or the floor to walk across.
+      const hits = this.raycaster.intersectObjects([...this.roomTags.children, this.room.group], true);
+      for (const h of hits) {
+        if (h.object.userData.prop) return this.onProp(h.object.userData.prop as Prop | 'door');
+        const near = [...this.room.props].find(([, p]) => Math.hypot(h.point.x - City3D.ROOM_AT.x - p.x, h.point.z - City3D.ROOM_AT.z - p.z) < 13 && h.point.y > 1);
+        if (near && this.roomTags.children.some((t) => t.userData.prop === near[0])) return this.onProp(near[0]);
+      }
+      const floor = this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+      if (floor) void this.walkInside(floor.x - City3D.ROOM_AT.x, floor.z - City3D.ROOM_AT.z);
+      return;
+    }
     const hit = this.raycaster.intersectObjects(this.signs.children, true)[0];
     let o: THREE.Object3D | null = hit?.object ?? null;
     while (o && !o.userData.id) o = o.parent;
@@ -868,7 +978,7 @@ export class City3D {
       }
       // The camera follows you.
       const off = this.camera.position.clone().sub(this.controls.target);
-      this.controls.target.lerp(this.me.position, 0.12);
+      if (!this.room) this.controls.target.lerp(this.me.position, 0.12); // indoors the whole room stays in view
       this.camera.position.copy(this.controls.target).add(off);
       if (this.pathT >= this.pathLen) {
         this.me.position.y = 0;
@@ -884,9 +994,12 @@ export class City3D {
     this.moveCrowd(dt, yaw);
     this.moveOthers(dt, t, yaw);
     this.meRing.position.set(this.me.position.x, 0.6, this.me.position.z);
-    const pulse = 1 + Math.sin(t * 4) * 0.12;
+    // Indoors the camera is close: a smaller ring and YOU tag.
+    const small = this.room ? 0.3 : 1;
+    const pulse = (1 + Math.sin(t * 4) * 0.12) * small;
     this.meRing.scale.set(pulse, pulse, 1);
-    this.meTag.position.set(this.me.position.x, 36 + this.me.position.y, this.me.position.z);
+    this.meTag.scale.set(26 * small * this.meTag.userData.aspect, 26 * small, 1);
+    this.meTag.position.set(this.me.position.x, (this.room ? 24 : 36) + this.me.position.y, this.me.position.z);
     const walking = (this.path.length > 1 && !!this.done) || this.keyWalking;
     if (!walking) this.me.rotation.y = yaw; // stand facing the camera
     animateWalk(this.me, t, walking);

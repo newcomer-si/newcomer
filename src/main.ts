@@ -19,7 +19,7 @@ import {
 } from './engine/engine';
 import { BARS, SEASONS, type Background, type Bar, type Card, type Degree, type Fact, type GameState, type Offer, type Place, type Reveal } from './engine/types';
 import { H, PLACE_EMOJI, W, aim, cityWorld, fit, toWorld, usWorld, type Thread } from './ui/maps';
-import { activitiesAt, doActivity, doMoment, lockAt, momentAt, tripsTo, type Activity, type Mode, type Moment } from './engine/day';
+import { activitiesAt, doActivity, doMoment, lockAt, momentAt, tripsTo, type Activity, type Mode, type Moment, type Prop } from './engine/day';
 import { clear, clearSnaps, load, loadSnaps, save, saveSnaps } from './ui/save';
 import type { City3D, World } from './three/city3d';
 import { FIGURES, HAIRS, LOOKS, loadMe, OUTFITS, PACKS, saveMe, SHIRTS, SKINS, STYLES, toLook } from './ui/looks';
@@ -529,6 +529,12 @@ function load3d(): void {
     const host = document.getElementById('stage3d')!;
     city3d = new mod.City3D(host, world3d);
     city3d.onSign = (id) => chooseTarget(id as Place);
+    city3d.onProp = (prop) => {
+      if (stage2 !== 'arrived' || showingResult) return;
+      if (prop === 'door') return at === currentCard(content, state).place ? undefined : leavePlace();
+      const a = roomTags().length ? activitiesAt(content, state, at).find((x) => x.prop === prop) : undefined;
+      if (a) runActivity(a);
+    };
     city3d.onGround = (x, z) => {
       if (stage2 !== 'free') return;
       roaming = true;
@@ -570,13 +576,63 @@ function scene3d(p: Place, event: Place | null): void {
   c.setSeason(state.turn % 4);
   c.setTimeOfDay(Math.min(trips, 2));
   c.setSigns((Object.keys(city().places) as Place[]).map((id, i) => ({ id, label: place(id), emoji: PLACE_EMOJI[id], ...xz(id), event: id === event, key: i + 1 })));
+  c.freeRoam = stage2 === 'free' && state.phase === 'life';
+  // Arrived somewhere: step inside. The street (and its signs) wait outside.
+  if (stage2 === 'arrived' && !roaming && p === at && c.enterRoom(at, roomTags(), canLeave())) {
+    const g = c.roomGuest()!;
+    c.showNpc(g.x - 22, g.z - 12, event === at);
+    anchor = { x: g.x, y: 30, z: g.z };
+    return;
+  }
+  c.leaveRoom();
   if (event) c.showNpc(xz(event).x, xz(event).z);
   else c.showNpc(0, 0, false);
   if (stage2 !== 'moving' && !roaming) c.placeMe(xz(at).x, xz(at).z);
-  c.freeRoam = stage2 === 'free' && state.phase === 'life';
   if (holdCamera) holdCamera = false;
   else if (!roaming) c.focus(xz(p).x, xz(p).z); // when you've wandered off, the camera stays with you
   anchor = { ...xz(p), y: 115 };
+}
+
+/** Tags over the things you can use in this room right now (none while someone's talking to you). */
+function roomTags(): { prop: Prop; text: string }[] {
+  if (!canLeave()) return [];
+  return activitiesAt(content, state, at).filter((a) => a.prop).map((a) => ({ prop: a.prop!, text: `${a.emoji} ${a.label}` }));
+}
+
+/** The door works unless someone's waiting on an answer (the season's event, a conversation, a result). */
+function canLeave(): boolean {
+  return !showingResult && at !== currentCard(content, state).place && !momentDone && !(!metToday.has(at) && momentAt(content, state, at));
+}
+
+/** Where the person you're talking to stands: inside the room, or by the sign outside. */
+function guestSpot(p: Place): { x: number; z: number } {
+  const g = city3d?.inRoom ? city3d.roomGuest() : null;
+  return g ? { x: g.x - 22, z: g.z - 12 } : xz(p);
+}
+
+/** Do something here: walk over to it in the room first, if you're inside. */
+function runActivity(a: Activity): void {
+  const go = () => {
+    state = doActivity(state, a, 0);
+    trips++;
+    toast = `${a.emoji} ${a.result} ${fxText(a.effects)}`;
+    // Inside, you stay put and can do something else; late in the day you head out.
+    if (!city3d?.inRoom || trips >= 3) stage2 = 'free';
+    save(state);
+    render();
+  };
+  if (city3d?.inRoom && a.prop) {
+    app.replaceChildren();
+    void city3d.walkToProp(a.prop).then(go);
+  } else go();
+}
+
+function leavePlace(): void {
+  const out = () => ((stage2 = 'free'), render());
+  if (city3d?.inRoom) {
+    app.replaceChildren();
+    void city3d.walkToProp('door').then(out);
+  } else out();
 }
 
 /** After a search landing, leave the camera where it landed on the next redraw. */
@@ -846,8 +902,9 @@ const fxText = (fx: Activity['effects']) =>
 /** Someone is here and asks you something. Answering uses up one of the day's trips. */
 function renderMoment(m: Moment): void {
   if (use3d()) {
-    city3d!.showGuest(xz(at).x, xz(at).z, m.who ? { ...LOOKS[m.who.look % LOOKS.length]!, figure: m.who.figure, outfit: m.who.outfit } : null);
-    anchor = { x: xz(at).x + 22, y: 46, z: xz(at).z + 12 };
+    const g = guestSpot(at);
+    city3d!.showGuest(g.x, g.z, m.who ? { ...LOOKS[m.who.look % LOOKS.length]!, figure: m.who.figure, outfit: m.who.outfit } : null);
+    anchor = { x: g.x + 22, y: city3d!.inRoom ? 30 : 46, z: g.z + 12 };
   }
   const sec = sheet('bubble speech moment');
   sec.append(el('p', m.who ? `👤 ${m.who.name} · ${fill(m.who.role)}` : `${PLACE_EMOJI[at]} ${place(at)}`, 'kicker'));
@@ -874,7 +931,8 @@ function renderMomentDone(): void {
   sec.append(button('Continue ▶', () => {
     momentDone = null;
     city3d?.showGuest(0, 0, null);
-    stage2 = 'free';
+    // Inside, the conversation's over but you're still here: look around the room.
+    stage2 = city3d?.inRoom && trips < 3 ? 'arrived' : 'free';
     render();
   }, 1, 'cta'));
   show(sec);
@@ -887,22 +945,17 @@ function renderPlace(card: Card): void {
   if (m) return renderMoment(m);
   const sec = sheet('bubble');
   sec.append(el('p', `${PLACE_EMOJI[at]} ${city().places[at].name}`, 'kicker'), heading(place(at)));
+  if (toast) sec.append(el('p', toast, 'toast'));
+  toast = '';
+  if (city3d?.inRoom) sec.append(el('p', 'Tap something in the room to use it, or pick below.', 'hint'));
   const lock = lockAt(content, state, at);
   if (lock) {
     sec.append(el('p', lock.text, 'lock'));
     if (lock.fact) sec.append(factBox(lock.fact));
   }
   const acts = activitiesAt(content, state, at);
-  acts.forEach((a, i) => {
-    sec.append(button(`${a.emoji} ${a.label}`, () => {
-      state = doActivity(state, a, 0);
-      trips++;
-      toast = `${a.emoji} ${a.result} ${fxText(a.effects)}`;
-      stage2 = 'free';
-      render();
-    }, i + 1));
-  });
-  sec.append(button(`Leave${card.place !== at ? '' : ''}`, () => ((stage2 = 'free'), render()), acts.length + 1, 'choice ghost'));
+  acts.forEach((a, i) => sec.append(button(`${a.emoji} ${a.label}`, () => runActivity(a), i + 1)));
+  sec.append(button('🚪 Leave', leavePlace, acts.length + 1, 'choice ghost'));
   show(sec);
 }
 
@@ -910,7 +963,10 @@ function renderPlace(card: Card): void {
 function renderEvent(card: Card): void {
   const rv = revealFor(state, card);
   focusPlace(card.place, rv ? [{ from: rv.fromPlace, to: rv.atPlace }] : []);
-  if (use3d()) anchor = { x: xz(card.place).x + 22, y: 46, z: xz(card.place).z + 12 };
+  if (use3d()) {
+    const g = guestSpot(card.place);
+    anchor = { x: g.x + 22, y: city3d!.inRoom ? 30 : 46, z: g.z + 12 };
+  }
   const sec = sheet('bubble speech');
   if (rewound) sec.append(el('p', `↺ ${rewound}`, 'toast'));
   rewound = '';
@@ -951,7 +1007,10 @@ function renderResult(): void {
   const last = state.last!;
   const card = content.cards.find((c) => c.id === last.cardId)!;
   focusPlace(card.place, last.reveals.map((r) => ({ from: r.fromPlace ?? null, to: r.atPlace ?? card.place })), state.turn - 1);
-  if (use3d()) anchor = { x: xz(card.place).x + 22, y: 46, z: xz(card.place).z + 12 };
+  if (use3d()) {
+    const g = guestSpot(card.place);
+    anchor = { x: g.x + 22, y: city3d!.inRoom ? 30 : 46, z: g.z + 12 };
+  }
   const sec = sheet('bubble speech');
   sec.append(el('p', `You chose: ${last.choice}`, 'kicker'));
   for (const r of last.reveals.filter((x) => x.flag !== card.reveal?.flag)) sec.append(revealBox(r));

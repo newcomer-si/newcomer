@@ -1,3 +1,4 @@
+import { roomHas } from '../src/three/room';
 import { describe, expect, it } from 'vitest';
 import { content, validate } from '../src/engine/content';
 import { playRun } from './sim';
@@ -46,5 +47,12 @@ describe('content', () => {
       expect(Object.keys(tally).some((k) => k.endsWith(`:${id}`)), id).toBe(true);
     const never = content.cards.map((c) => c.id).filter((id) => !seen.has(id));
     expect(never, 'cards no random run ever drew').toEqual([]);
+  });
+
+  it('every activity happens at a prop that exists in its place\'s room', () => {
+    for (const a of content.activities) {
+      expect(a.prop, a.id).toBeTruthy();
+      expect(roomHas(a.place, a.prop!), `${a.id} → ${a.place}/${a.prop}`).toBe(true);
+    }
   });
 });

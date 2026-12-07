@@ -13,7 +13,8 @@
       "effects": {
         "career": 3
       },
-      "result": "Two chapters done at a quiet desk by the window."
+      "result": "Two chapters done at a quiet desk by the window.",
+      "prop": "shelf"
     },
     {
       "id": "campus-shift",
@@ -32,7 +33,8 @@
         "money": 200,
         "career": 1
       },
-      "result": "Allowed on F-1, because the job is on campus. +$200."
+      "result": "Allowed on F-1, because the job is on campus. +$200.",
+      "prop": "counter"
     },
     {
       "id": "class",
@@ -51,7 +53,8 @@
         "career": 3,
         "money": -150
       },
-      "result": "New skills, and a classmate who works two floors up from you."
+      "result": "New skills, and a classmate who works two floors up from you.",
+      "prop": "board"
     },
     {
       "id": "info-session",
@@ -66,7 +69,8 @@
       "effects": {
         "career": 2
       },
-      "result": "Free pizza and a recruiter's card. Looking is fine; working here isn't, yet."
+      "result": "Free pizza and a recruiter's card. Looking is fine; working here isn't, yet.",
+      "prop": "table"
     },
     {
       "id": "work-shift",
@@ -88,7 +92,8 @@
         "money": 300,
         "career": 2
       },
-      "result": "A solid day. Your manager notices."
+      "result": "A solid day. Your manager notices.",
+      "prop": "desk"
     },
     {
       "id": "job-hunt",
@@ -109,7 +114,8 @@
       "effects": {
         "career": 2
       },
-      "result": "Three handshakes, one maybe."
+      "result": "Three handshakes, one maybe.",
+      "prop": "counter"
     },
     {
       "id": "cook",
@@ -120,7 +126,8 @@
         "belonging": 3,
         "money": -40
       },
-      "result": "Dumplings for eight. Someone already wants to do it again next week."
+      "result": "Dumplings for eight. Someone already wants to do it again next week.",
+      "prop": "stove"
     },
     {
       "id": "groceries",
@@ -131,7 +138,8 @@
         "family": 1,
         "money": -25
       },
-      "result": "The good soy sauce, the snacks your mom sends pictures of."
+      "result": "The good soy sauce, the snacks your mom sends pictures of.",
+      "prop": "shelf"
     },
     {
       "id": "call",
@@ -141,7 +149,8 @@
       "effects": {
         "family": 4
       },
-      "result": "Evening here, morning there. Your mom is already at the market."
+      "result": "Evening here, morning there. Your mom is already at the market.",
+      "prop": "desk"
     },
     {
       "id": "rest",
@@ -151,7 +160,8 @@
       "effects": {
         "career": 1
       },
-      "result": "A real night's sleep. Tomorrow you're sharper."
+      "result": "A real night's sleep. Tomorrow you're sharper.",
+      "prop": "bed"
     },
     {
       "id": "explore",
@@ -162,7 +172,8 @@
         "belonging": 3,
         "money": -30
       },
-      "result": "A street you hadn't seen, a bakery you'll come back to."
+      "result": "A street you hadn't seen, a bakery you'll come back to.",
+      "prop": "board"
     },
     {
       "id": "pickup",
@@ -172,7 +183,95 @@
       "effects": {
         "belonging": 3
       },
-      "result": "Their first hour in the country. You remember yours."
+      "result": "Their first hour in the country. You remember yours.",
+      "prop": "counter"
+    },
+    {
+      "id": "dinner",
+      "place": "home",
+      "emoji": "🍳",
+      "label": "Cook dinner",
+      "prop": "stove",
+      "effects": {
+        "money": -15,
+        "family": 1
+      },
+      "result": "Tomato and egg, the way your mom makes it. Almost."
+    },
+    {
+      "id": "show",
+      "place": "home",
+      "emoji": "📺",
+      "label": "Watch a show with your roommate",
+      "prop": "sofa",
+      "effects": {
+        "belonging": 2
+      },
+      "result": "Three episodes. You now have opinions about a cooking contest."
+    },
+    {
+      "id": "office-hours",
+      "place": "campus",
+      "emoji": "🙋",
+      "label": "Go to office hours",
+      "prop": "office",
+      "when": {
+        "visa": [
+          "F-1",
+          "F-1 (CPT)"
+        ]
+      },
+      "effects": {
+        "career": 2
+      },
+      "result": "Your professor remembers your name now, and your question."
+    },
+    {
+      "id": "package",
+      "place": "market",
+      "emoji": "📦",
+      "label": "Mail a package home",
+      "prop": "counter",
+      "effects": {
+        "money": -60,
+        "family": 3
+      },
+      "result": "Vitamins, a sweater, and a note. It will take three weeks."
+    },
+    {
+      "id": "music",
+      "place": "downtown",
+      "emoji": "🎷",
+      "label": "Catch live music",
+      "prop": "stage",
+      "effects": {
+        "money": -25,
+        "belonging": 2
+      },
+      "result": "The singer dedicates a song to \"everyone who's new in town.\" You clap too loud."
+    },
+    {
+      "id": "coffee",
+      "place": "downtown",
+      "emoji": "☕",
+      "label": "Coffee and people-watching",
+      "prop": "counter",
+      "effects": {
+        "money": -6,
+        "belonging": 1
+      },
+      "result": "A regular tells you which bus is always late."
+    },
+    {
+      "id": "planes",
+      "place": "airport",
+      "emoji": "✈️",
+      "label": "Watch the planes",
+      "prop": "window",
+      "effects": {
+        "family": 1
+      },
+      "result": "One of them is going home. Not yet."
     }
   ],
   "locks": [
