@@ -1,7 +1,7 @@
 [
   { "country": "us", "season": 0, "text": "Make 2 friends, and keep your status clean", "check": { "friends": 2, "notFlags": ["cash_job"] },
     "win": { "text": "Two friends, and a clean record. Fall in a new country: done.", "family": 5 },
-    "miss": { "text": "Fall went by. Your status is the one thing you can't redo." } },
+    "miss": { "text": "Fall went by. Friends take time here; your status is the one thing you can't redo." } },
   { "country": "us", "season": 1, "text": "Have an on-campus job or a lab by the end of winter", "check": { "anyOf": [{ "job": "campus-job" }, { "flags": ["lab"] }] },
     "win": { "text": "Your own money, earned legally on campus. It goes on your resume, too.", "money": 200 },
     "miss": { "text": "No job yet. The money from home has to stretch further." } },

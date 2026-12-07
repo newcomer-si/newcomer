@@ -83,7 +83,7 @@ type Screen =
   | { k: 'moving' }
   | { k: 'at' }
   | { k: 'price' }
-  | { k: 'season'; c: Country; lines: [string, number][]; perf: number; owedNow: number }
+  | { k: 'season'; c: Country; lines: [string, number][]; perf: number; owedNow: number; paid: boolean }
   | { k: 'end' };
 
 let t!: Twins;
@@ -593,7 +593,7 @@ function goToBed(): void {
   const owed = here().owed;
   const p = perf(here().needs);
   t = endDay(t);
-  screen = { k: 'season', c, lines, perf: p, owedNow: t[c].owed - owed };
+  screen = { k: 'season', c, lines, perf: p, owedNow: t[c].owed - owed, paid: w.jobs.length > 0 || !!t[c].shop };
   scenes[c]?.placeMe(xz(c, 'home').x, xz(c, 'home').z);
   scenes[c]?.focus(xz(c, 'home').x, xz(c, 'home').z);
   render();
@@ -614,7 +614,7 @@ function renderSeason(s: Extract<Screen, { k: 'season' }>): void {
     list.append(li);
   }
   sec.append(list);
-  if (s.perf < 1) sec.append(el('p', `You ended the day running on empty, so the season's pay was ${Math.round((1 - s.perf) * 100)}% lower. Eat, sleep, see people.`, 'lock'));
+  if (s.perf < 1 && s.paid) sec.append(el('p', `You ended the day running on empty, so the season's pay was ${Math.round((1 - s.perf) * 100)}% lower. Eat, sleep, see people.`, 'lock'));
   if (s.owedNow > 0) sec.append(el('p', `The money ran out. Your parents covered ${fmt(c, s.owedNow)}. They didn't mention it. You noticed.`, 'lock'));
   sec.append(el('p', `Now: ${fmt(c, t[c].money)}${weekNet(week(t, c)) < 0 ? ' · spending more than comes in' : ''}`, 'result'));
   if (t.done) sec.append(button('See both lives side by side ▶', () => go({ k: 'end' }), 1, 'cta'));
