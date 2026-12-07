@@ -2,11 +2,16 @@ import { matches } from './engine';
 import { BARS, type Conditions, type Content, type Fact, type GameState, type Place } from './types';
 
 /** Something you can do at a place during a season's day. Text and numbers live in content/activities.json. */
+/** Things in a place's room you can use. */
+export type Prop = 'bed' | 'desk' | 'stove' | 'sofa' | 'shelf' | 'counter' | 'board' | 'office' | 'table' | 'stage' | 'window' | 'fridge' | 'bench';
+
 export interface Activity {
   id: string;
   place: Place;
   emoji: string;
   label: string;
+  /** What you use inside the place's room (the stove, the bed…). Tap it to do this. */
+  prop?: Prop;
   when?: Conditions;
   effects: { money?: number; career?: number; belonging?: number; family?: number };
   result: string;
