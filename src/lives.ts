@@ -488,6 +488,8 @@ function travel(to: PlaceId, mode: Mode, seconds: number): void {
   };
   if (!s || matchMedia('(prefers-reduced-motion: reduce)').matches) return arrive();
   s.freeRoam = false;
+  // Always set off from the street, never from inside the last room.
+  s.leaveRoom();
   void s.travel(xz(c, to).x, xz(c, to).z, seconds * 1.6).then(arrive);
 }
 
