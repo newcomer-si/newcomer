@@ -64,6 +64,8 @@ export interface Rung {
   us?: 'cpt' | 'never';
   /** Shown on the ladder, playable in a later slice. */
   later?: boolean;
+  /** Hours per shift. */
+  hours?: number;
 }
 
 export interface Path {
@@ -93,14 +95,21 @@ export interface LifeAction {
   /** Interview for this path's first rung. */
   interview?: string;
   shop?: 'work' | 'price';
+  /** How long it takes. Work shifts take the job's hours. */
+  hours: number;
+  /** Only on weekdays (class, shifts) or only at the weekend. */
+  days?: 'weekday' | 'weekend';
   result: ByCountry<string>;
 }
 
 export interface Rules {
   years: number;
   weeksPerSeason: number;
-  slotsPerDay: number;
-  drift: Partial<Needs>;
+  dayStart: number;
+  dayEnd: number;
+  daysPerWeek: number;
+  /** Needs drain by the hour while you're awake. */
+  perHour: Needs;
   wake: Needs & { perFriend: number };
   maxFriends: number;
   maxJobs: number;
@@ -142,8 +151,11 @@ export interface Life {
   shop: { spot: string; price: number } | null;
   friends: number;
   calls: number;
-  /** 0 morning, 1 afternoon, 2 evening, 3 = the day is done. */
-  slot: number;
+  /** The clock: hours since midnight (7.5 = 7:30), and the day of the season's week (0 = Monday). */
+  hour: number;
+  day: number;
+  /** Where you are standing. */
+  at: PlaceId;
   visa: string | null;
   /** The season you last interviewed in, per path (one try a season). */
   tried: Record<string, number>;
@@ -191,7 +203,14 @@ export function fmt(c: Country, n: number): string {
 export const twoLifeCities = () => lifeCities.filter((c) => c.country === 'us').map((c) => c.id);
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
-const roll = (t: Twins, salt: number) => rand((t.seed ^ Math.imul(t.turn * 8 + (t.side === 'us' ? 0 : 4) + life(t).slot + 1, 0x9e3779b1) ^ salt) | 0)[0];
+const roll = (t: Twins, salt: number) => rand((t.seed ^ Math.imul(((t.turn * 2 + (t.side === 'us' ? 0 : 1)) * 8 + life(t).day) * 48 + Math.round(life(t).hour * 2) + 1, 0x9e3779b1) ^ salt) | 0)[0];
+export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const weekend = (l: Life) => l.day >= 5;
+/** 13.5 → "1:30 p.m." */
+export function clock(h: number): string {
+  const hh = Math.floor(h) % 24, mm = Math.round((h % 1) * 60);
+  return `${hh % 12 === 0 ? 12 : hh % 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'a.m.' : 'p.m.'}`;
+}
 
 function wake(l: Life): Needs {
   const w = rules.wake;
@@ -204,7 +223,7 @@ export function split(s: GameState): Twins {
   const us = lifeCities.find((c) => c.id === s.city && c.country === 'us');
   if (!us) throw new Error(`No two-life map for ${s.city}`);
   const base = (country: Country, city: string, money: number): Life => {
-    const l: Life = { country, city, money, owed: 0, needs: { energy: 0, hunger: 0, social: 0 }, skill: { ...rules.startSkill[s.degree!] }, jobs: [], shop: null, friends: 0, calls: 0, slot: 0, visa: country === 'us' ? 'F-1' : null, tried: {}, log: [] };
+    const l: Life = { country, city, money, owed: 0, needs: { energy: 0, hunger: 0, social: 0 }, skill: { ...rules.startSkill[s.degree!] }, jobs: [], shop: null, friends: 0, calls: 0, hour: rules.dayStart, day: 0, at: 'home', visa: country === 'us' ? 'F-1' : null, tried: {}, log: [] };
     return { ...l, needs: wake(l) };
   };
   return {
@@ -332,6 +351,16 @@ export function placeGeo(l: Life, p: PlaceId): [number, number] {
   return cityOf(l).places[p].geo;
 }
 
+/** Hours an action takes: a shift takes the job's hours. */
+export const hoursOf = (l: Life, a: LifeAction) => (a.work ? (rungOf(l, a.work)?.hours ?? a.hours) : a.hours);
+
+/** Hours pass: needs drain while you're awake. */
+function pass(l: Life, h: number): Life {
+  const needs = { ...l.needs };
+  for (const n of NEEDS) needs[n] = clamp(needs[n] + rules.perHour[n] * h);
+  return { ...l, needs, hour: l.hour + h };
+}
+
 /** What you could do here, including the things you can't yet (and why). */
 export function actionsAt(t: Twins, p: PlaceId): ActionView[] {
   const c = t.side;
@@ -356,7 +385,9 @@ export function actionsAt(t: Twins, p: PlaceId): ActionView[] {
     }
     if (a.shop && !l.shop) continue;
     if (cost > 0 && l.money < cost) Object.assign(v, { ok: false, why: `Costs ${fmt(c, cost)}` });
-    if (l.slot >= rules.slotsPerDay) Object.assign(v, { ok: false, why: 'It’s late. Time to sleep.' });
+    if (a.days === 'weekday' && weekend(l)) Object.assign(v, { ok: false, why: 'Not at the weekend' });
+    if (a.days === 'weekend' && !weekend(l)) Object.assign(v, { ok: false, why: 'Weekends only' });
+    if (l.hour + hoursOf(l, a) > rules.dayEnd) Object.assign(v, { ok: false, why: `Takes ${hoursOf(l, a)} h; it's ${clock(l.hour)}` });
     out.push(v);
   }
   return out;
@@ -370,12 +401,13 @@ export interface Done {
   fact?: Fact;
 }
 
-/** Do one thing: it takes a slot of the day, moves needs, skills, and money. */
+/** Do one thing: it takes hours of the day, moves needs, skills, and money. */
 export function doAction(t: Twins, id: string): Done {
   const c = t.side;
   const a = lifeActions.find((x) => x.id === id);
   if (!a) throw new Error(`No action ${id}`);
   const view = actionsAt(t, a.at).find((v) => v.action.id === id);
+  if (t[c].at !== a.at) throw new Error(`Can't ${id}: you're at ${t[c].at}`);
   if (!view?.ok) throw new Error(`Can't ${id} now: ${view?.why ?? 'not here'}`);
   let l: Life = { ...t[c], needs: { ...t[c].needs }, skill: { ...t[c].skill } };
   let money = by(a.money, c) ?? 0;
@@ -421,34 +453,65 @@ export function doAction(t: Twins, id: string): Done {
   }
   if (a.friends) l.friends = Math.min(rules.maxFriends, l.friends + a.friends);
   if (a.calls) l.calls += a.calls;
-  // Time passes: you get hungrier and a little lonelier.
-  for (const n of NEEDS) l.needs[n] = clamp(l.needs[n] + (rules.drift[n] ?? 0));
-  l = { ...l, money: l.money + money, slot: l.slot + 1 };
+  // Time passes: you get hungrier, more tired, a little lonelier.
+  l = pass({ ...l, money: l.money + money }, hoursOf(t[c], a));
   return { t: { ...t, [c]: l }, text, money, fact };
 }
 
+export type Mode = 'walk' | 'transit' | 'car';
+
 export interface Trip {
-  mode: 'walk' | 'transit' | 'car';
+  mode: Mode;
   label: string;
   cost: number;
+  /** How long it takes, in hours (rounded to 5 minutes), and how long the animation runs. */
+  hours: number;
   seconds: number;
   ok: boolean;
+  why?: string;
 }
 
-export function tripsFor(t: Twins): Trip[] {
+/** Straight-line km between two places, times 1.3 for the streets. */
+export function km(l: Life, a: PlaceId, b: PlaceId): number {
+  const [la, lo] = placeGeo(l, a), [lb, lob] = placeGeo(l, b);
+  const dx = (lob - lo) * Math.cos((la * Math.PI) / 180) * 111.32, dz = (lb - la) * 110.54;
+  return Math.hypot(dx, dz) * 1.3;
+}
+
+const SPEED: Record<Mode, { kmh: number; wait: number }> = { walk: { kmh: 5, wait: 0 }, transit: { kmh: 25, wait: 0.2 }, car: { kmh: 30, wait: 0.1 } };
+const r5 = (h: number) => Math.max(5, Math.round((h * 60) / 5) * 5) / 60;
+
+export function tripsFor(t: Twins, to: PlaceId): Trip[] {
   const c = t.side;
   const l = t[c];
   const cost = rules[c].trips;
-  return [
-    { mode: 'walk', label: '🚶 Walk', cost: 0, seconds: 2.2, ok: true },
-    { mode: 'transit', label: `🚇 ${cityOf(l).transit}`, cost: cost.transit, seconds: 1.3, ok: l.money >= cost.transit },
-    { mode: 'car', label: c === 'us' ? '🚗 Rideshare' : '🚕 Didi', cost: cost.car, seconds: 0.7, ok: l.money >= cost.car },
-  ];
+  const d = km(l, l.at, to);
+  const make = (mode: Mode, label: string, price: number): Trip => {
+    const hours = r5(d / SPEED[mode].kmh + SPEED[mode].wait);
+    const late = l.hour + hours > rules.dayEnd;
+    return { mode, label, cost: price, hours, seconds: Math.min(3, 0.6 + hours * 1.5), ok: l.money >= price && !late, why: late ? 'Too late' : l.money < price ? 'Not enough money' : undefined };
+  };
+  return [make('walk', '🚶 Walk', 0), make('transit', `🚇 ${cityOf(l).transit}`, cost.transit), make('car', c === 'us' ? '🚗 Rideshare' : '🚕 Didi', cost.car)];
 }
 
-export function pay(t: Twins, amount: number): Twins {
+/** Go somewhere: it costs the fare and the time. */
+export function travel(t: Twins, to: PlaceId, mode: Mode): Twins {
   const c = t.side;
-  return { ...t, [c]: { ...t[c], money: t[c].money - amount } };
+  const trip = tripsFor(t, to).find((x) => x.mode === mode)!;
+  if (!trip.ok) throw new Error(`Can't go: ${trip.why}`);
+  const l = pass({ ...t[c], money: t[c].money - trip.cost, at: to }, trip.hours);
+  return { ...t, [c]: l };
+}
+
+/** Go to bed. Tomorrow you wake at 7 with the energy your sleep gave you; after Sunday the season runs on routine. */
+export function sleep(t: Twins): Twins {
+  const c = t.side;
+  const l = t[c];
+  if (l.day + 1 >= rules.daysPerWeek) return endDay(t);
+  const slept = 24 + rules.dayStart - Math.max(l.hour, 20);
+  const w = wake(l);
+  const needs = { energy: clamp(Math.min(100, slept * 11)), hunger: clamp(l.needs.hunger - 10), social: clamp(Math.max(l.needs.social - 5, w.social - 20)) };
+  return { ...t, [c]: { ...l, needs, day: l.day + 1, hour: rules.dayStart, at: 'home' } };
 }
 
 // ---------- The rest of the season, on routine ----------
@@ -489,14 +552,19 @@ export function week(t: Twins, c: Country): Week {
 
 export const weekNet = (w: Week) => w.allowance + w.jobs.reduce((n, j) => n + j.pay, 0) + w.shop - w.rent - w.food;
 
-/** Sleep: the rest of the season runs on your routine, then the other life takes its day. */
+/**
+ * The played week is over: the other weeks of the season run on your routine, then the other life
+ * takes its week. Allowance and rent count all weeks; pay, shop, and food only the unplayed ones
+ * (the played week paid its own).
+ */
 export function endDay(t: Twins): Twins {
   const c = t.side;
   const l = t[c];
   const w = week(t, c);
   const weeks = rules.weeksPerSeason;
-  const income = weeks * (w.allowance + w.jobs.reduce((n, j) => n + j.pay, 0) + Math.max(0, w.shop));
-  const costs = weeks * (w.rent + w.food + Math.max(0, -w.shop));
+  const rest = weeks - 1;
+  const income = weeks * w.allowance + rest * (w.jobs.reduce((n, j) => n + j.pay, 0) + Math.max(0, w.shop));
+  const costs = weeks * w.rent + rest * (w.food + Math.max(0, -w.shop));
   let money = l.money + income - costs;
   let owed = l.owed;
   if (money < 0) {
@@ -513,7 +581,7 @@ export function endDay(t: Twins): Twins {
   for (const k of SKILLS) skill[k] = clamp(skill[k] + 2);
   // A day with no one in it: a friend drifts away.
   const friends = l.needs.social < 20 ? Math.max(0, l.friends - 1) : l.friends;
-  const done: Life = { ...l, money, owed, skill, friends, slot: 0, log: [...l.log, { turn: t.turn, income, costs, money, owed, perf: perf(l.needs) }] };
+  const done: Life = { ...l, money, owed, skill, friends, hour: rules.dayStart, day: 0, at: 'home', log: [...l.log, { turn: t.turn, income, costs, money, owed, perf: perf(l.needs) }] };
   const next: Life = { ...done, needs: wake(done) };
   const turn = c === 'cn' ? t.turn + 1 : t.turn;
   return { ...t, [c]: next, side: c === 'us' ? 'cn' : 'us', turn, done: turn >= rules.years * 4 };

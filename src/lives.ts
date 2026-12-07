@@ -13,7 +13,6 @@ import {
   openShop,
   pathOf,
   paths,
-  pay,
   perf,
   placeGeo,
   placeName,
@@ -26,6 +25,11 @@ import {
   strip,
   title,
   tripsFor,
+  travel as travelTo,
+  sleep as sleepEngine,
+  clock,
+  DAYS,
+  type Mode,
   week,
   weekNet,
   type ActionView,
@@ -57,7 +61,11 @@ const FLAG: Record<Country, string> = { us: '🇺🇸', cn: '🇨🇳' };
 const PLACE: Record<PlaceId, string> = { home: '🏠', campus: '🎓', office: '💼', hospital: '🏥', market: '🛒', downtown: '🌆', shop: '🧋' };
 const ROOM: Record<PlaceId, string> = { home: 'home', campus: 'campus', office: 'work', hospital: 'hospital', market: 'market', downtown: 'downtown', shop: 'teashop' };
 const NEED_EMOJI: Record<Need, string> = { energy: '⚡', hunger: '🍜', social: '🫶' };
-const TIME = ['🌅 Morning', '☀️ Afternoon', '🌙 Evening', '🌙 Late'];
+/** 🌅 before noon, ☀️ afternoon, 🌙 from 6 p.m. */
+const timeOfDay = (h: number) => (h < 12 ? 0 : h < 18 ? 1 : 2);
+const now = () => `${['🌅', '☀️', '🌙'][timeOfDay(here().hour)]} ${DAYS[here().day]} ${clock(here().hour)}`;
+/** Nothing left fits in the day. */
+const late = () => here().hour >= rules.dayEnd - 1;
 
 type Screen =
   | { k: 'split' }
@@ -74,8 +82,6 @@ let screen: Screen = { k: 'split' };
 let keys: (() => void)[] = [];
 let toast: { text: string; fx: string } | null = null;
 let fact: Fact | null = null;
-/** Where you stand in each life. */
-const at: Record<Country, PlaceId> = { us: 'home', cn: 'home' };
 let onNewGame: () => void = () => {};
 let active = false;
 
@@ -240,11 +246,11 @@ function scene(c: Country): City3D | null {
     s.onProp = (prop) => {
       if (t.side !== c || screen.k !== 'at') return;
       if (prop === 'door') return leave();
-      const v = actionsAt(t, at[c]).find((x) => x.action.prop === prop && x.ok);
+      const v = actionsAt(t, t[c].at).find((x) => x.action.prop === prop && x.ok);
       if (v) run(v);
     };
-    s.placeMe(xz(c, at[c]).x, xz(c, at[c]).z);
-    s.focus(xz(c, at[c]).x, xz(c, at[c]).z, 900);
+    s.placeMe(xz(c, t[c].at).x, xz(c, t[c].at).z);
+    s.focus(xz(c, t[c].at).x, xz(c, t[c].at).z, 900);
     scenes[c] = s;
     if (c !== t.side) s.pause();
     render();
@@ -269,12 +275,12 @@ function stage(): void {
   document.body.classList.add('mode-3d');
   const l = here();
   s.setSeason(t.turn % 4);
-  s.setTimeOfDay(Math.min(l.slot, 2));
+  s.setTimeOfDay(timeOfDay(l.hour));
   s.setSigns(placesOf(l).map((p, i) => ({ id: p, label: short(p), emoji: PLACE[p], ...xz(c, p), key: i + 1 })));
   s.freeRoam = screen.k === 'where';
   if (screen.k === 'at') {
-    const tags = actionsAt(t, at[c]).filter((v) => v.ok && v.action.prop).map((v) => ({ prop: v.action.prop!, text: `${v.action.emoji} ${v.label}` }));
-    s.enterRoom(ROOM[at[c]], tags);
+    const tags = actionsAt(t, t[c].at).filter((v) => v.ok && v.action.prop).map((v) => ({ prop: v.action.prop!, text: `${v.action.emoji} ${v.label}` }));
+    s.enterRoom(ROOM[t[c].at], tags);
     return;
   }
   if (screen.k === 'moving' || screen.k === 'price') return;
@@ -313,7 +319,7 @@ function renderSplit(): void {
   fold.append(half('us', 'F-1 student'), el('span', '✈️', 'plane'), half('cn', 'stays in China'));
   sec.append(el('p', 'The morning after the offer letters', 'kicker'), el('h1', 'There are two of you now'), fold);
   sec.append(el('p', `One of you flies to ${cityName('us')} on a student visa. The other stays in China and starts in Shanghai. Same family, same degree, same morning.`, 'body'));
-  sec.append(el('p', 'Each season you play one day in each life: eat, sleep, see people, work, study. Any career is open: software, medicine, or your own bubble tea shop. The rest of the season runs on your routine. Watch the two lives pull apart.', 'hint'));
+  sec.append(el('p', 'Each season you live a week in each life, hour by hour: eat, sleep, see people, work, study. Any career is open: software, medicine, or your own bubble tea shop. The rest of the season runs on your routine. Watch the two lives pull apart.', 'hint'));
   sec.querySelector('h1')!.tabIndex = -1;
   sec.append(button(`Start: ${when()} in ${cityName('us')} ▶`, () => go({ k: 'where' }), 1, 'cta'));
   show(sec);
@@ -341,15 +347,15 @@ function renderToast(sec: HTMLElement): void {
 
 function renderWhere(): void {
   const l = here();
-  const late = l.slot >= rules.slotsPerDay;
+  const isLate = late();
   const sec = sheet('bubble where-lives');
-  sec.append(el('p', `${FLAG[t.side]} ${cityName(t.side)} · ${TIME[l.slot]} · ${when()}`, 'kicker'));
+  sec.append(el('p', `${FLAG[t.side]} ${cityName(t.side)} · ${now()} · ${when()}`, 'kicker'));
   renderToast(sec);
-  sec.append(heading(late ? 'It’s late' : 'Where to?'));
-  if (!late) {
+  sec.append(heading(isLate ? 'It’s late' : 'Where to?'));
+  if (!isLate) {
     const grid = el('div', '', 'places');
     placesOf(l).forEach((p, i) => {
-      const b = el('button', '', `place-btn${p === at[t.side] ? ' here' : ''}`);
+      const b = el('button', '', `place-btn${p === here().at ? ' here' : ''}`);
       b.append(el('span', PLACE[p]), el('span', short(p)));
       const go2 = () => chooseTarget(p);
       b.onclick = go2;
@@ -359,13 +365,15 @@ function renderWhere(): void {
     sec.append(grid);
   }
   const n = placesOf(l).length + 1;
-  sec.append(button(late ? 'Go home and sleep ▶' : '😴 Go home and sleep (ends the day)', sleep, late ? 1 : n, late ? 'cta' : 'choice ghost'));
+  const last = l.day + 1 >= rules.daysPerWeek;
+  const bed = last ? '😴 Sleep: the week is done' : '😴 Go home and sleep';
+  sec.append(button(isLate ? `${bed} ▶` : bed, goToBed, isLate ? 1 : n, isLate ? 'cta' : 'choice ghost'));
   show(sec);
 }
 
 function chooseTarget(p: PlaceId): void {
-  if (screen.k !== 'where' || here().slot >= rules.slotsPerDay) return;
-  if (p === at[t.side]) return go({ k: 'at' });
+  if (screen.k !== 'where' || late()) return;
+  if (p === here().at) return go({ k: 'at' });
   go({ k: 'trip', to: p });
 }
 
@@ -373,8 +381,10 @@ function renderTrip(to: PlaceId): void {
   const sec = sheet('bubble');
   sec.append(el('p', `${PLACE[to]} ${placeName(here(), to)}`, 'kicker'), heading(`Go to ${short(to)}`));
   const c = t.side;
-  tripsFor(t).forEach((x, i) => {
-    const b = button(`${x.label} · ${x.cost ? fmt(c, x.cost) : 'free'}`, () => travel(to, x.cost, x.seconds), x.ok ? i + 1 : undefined);
+  sec.append(el('p', `It's ${now()}.`, 'hint'));
+  tripsFor(t, to).forEach((x, i) => {
+    const mins = Math.round(x.hours * 60);
+    const b = button(`${x.label} · ${mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60 ? `${mins % 60} min` : ''}` : `${mins} min`} · ${x.cost ? fmt(c, x.cost) : 'free'}${x.ok ? '' : ` · ${x.why}`}`, () => travel(to, x.mode, x.seconds), x.ok ? i + 1 : undefined);
     b.disabled = !x.ok;
     sec.append(b);
   });
@@ -382,14 +392,13 @@ function renderTrip(to: PlaceId): void {
   show(sec);
 }
 
-function travel(to: PlaceId, cost: number, seconds: number): void {
+function travel(to: PlaceId, mode: Mode, seconds: number): void {
   const c = t.side;
-  t = pay(t, cost);
+  t = travelTo(t, to, mode);
   const s = scenes[c];
   screen = { k: 'moving' };
   render();
   const arrive = () => {
-    at[c] = to;
     // A long ride can leave the camera behind on a slow phone: look at where you got off.
     s?.focus(xz(c, to).x, xz(c, to).z);
     go({ k: 'at' });
@@ -401,9 +410,9 @@ function travel(to: PlaceId, cost: number, seconds: number): void {
 
 function renderAt(): void {
   const l = here();
-  const p = at[t.side];
+  const p = here().at;
   const sec = sheet('bubble');
-  sec.append(el('p', `${PLACE[p]} ${placeName(l, p)} · ${TIME[l.slot]}`, 'kicker'), heading(short(p)));
+  sec.append(el('p', `${PLACE[p]} ${placeName(l, p)} · ${now()}`, 'kicker'), heading(short(p)));
   renderToast(sec);
   const views = actionsAt(t, p);
   if (scenes[t.side]?.inRoom) sec.append(el('p', 'Tap something in the room, or pick below.', 'hint'));
@@ -458,7 +467,7 @@ function run(v: ActionView): void {
     t = r.t;
     toast = { text: `${v.action.emoji} ${r.text}`, fx: fxOf(before, t, r.money) };
     fact = r.fact ?? null;
-    screen = here().slot >= rules.slotsPerDay ? { k: 'where' } : { k: 'at' };
+    screen = late() ? { k: 'where' } : { k: 'at' };
     render();
   };
   const s = scenes[t.side];
@@ -493,19 +502,28 @@ function renderPrice(): void {
   show(sec);
 }
 
-/** Sleep: the rest of the season runs on routine. Show what came in and went out. */
-function sleep(): void {
+/** Bed. Tomorrow starts at 7; after Sunday the rest of the season runs on routine. */
+function goToBed(): void {
   const c = t.side;
+  const l = here();
+  if (l.day + 1 < rules.daysPerWeek) {
+    const slept = Math.round(24 + rules.dayStart - Math.max(l.hour, 20));
+    t = sleepEngine(t);
+    toast = { text: `😴 ${slept} hours of sleep. It's ${DAYS[here().day]}.`, fx: '' };
+    scenes[c]?.placeMe(xz(c, 'home').x, xz(c, 'home').z);
+    scenes[c]?.focus(xz(c, 'home').x, xz(c, 'home').z);
+    return go({ k: 'where' });
+  }
   const w = week(t, c);
   const weeks = rules.weeksPerSeason;
+  const rest = weeks - 1;
   const lines: [string, number][] = [[c === 'us' ? 'Family, loan, or stipend (your I-20 money)' : 'From your parents', w.allowance * weeks]];
-  for (const j of w.jobs) if (j.pay) lines.push([j.title, j.pay * weeks]);
-  if (here().shop) lines.push(['Your shop, after rent and staff', w.shop * weeks]);
-  lines.push([c === 'us' ? 'Rent' : 'Dorm', -w.rent * weeks], ['Food', -w.food * weeks]);
+  for (const j of w.jobs) if (j.pay) lines.push([j.title, j.pay * rest]);
+  if (here().shop) lines.push(['Your shop, after rent and staff', w.shop * rest]);
+  lines.push([c === 'us' ? 'Rent' : 'Dorm', -w.rent * weeks], ['Food', -w.food * rest]);
   const owed = here().owed;
   const p = perf(here().needs);
   t = endDay(t);
-  at[c] = 'home';
   screen = { k: 'season', c, lines, perf: p, owedNow: t[c].owed - owed };
   scenes[c]?.placeMe(xz(c, 'home').x, xz(c, 'home').z);
   scenes[c]?.focus(xz(c, 'home').x, xz(c, 'home').z);
@@ -517,7 +535,7 @@ function renderSeason(s: Extract<Screen, { k: 'season' }>): void {
   const lastTurn = t[c].log[t[c].log.length - 1]!.turn;
   const sec = sheet('bubble');
   sec.append(el('p', `${FLAG[c]} ${cityName(c)} · the rest of ${SEASONS[lastTurn % 4]}`, 'kicker'), heading('Your routine'));
-  sec.append(el('p', `${rules.weeksPerSeason} weeks like the ones you set up. In ${currency(c)}:`, 'hint'));
+  sec.append(el('p', `${rules.weeksPerSeason - 1} more weeks like the one you just lived. In ${currency(c)}:`, 'hint'));
   const list = el('ul', '', 'ledger');
   for (const [label, n] of s.lines) {
     const li = el('li');
