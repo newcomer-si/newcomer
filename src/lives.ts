@@ -180,7 +180,7 @@ function renderHud(): void {
     row.append(card);
   }
   const bar = el('div', '', 'hud-bars');
-  bar.append(pill('Newcomer', 'brand'), pill(`📅 ${when()}`));
+  bar.append(pill('Newcomer', 'brand'), pill(t.done ? '📅 One year in' : `📅 ${when()}`));
   if (screen.k !== 'end' && screen.k !== 'split') {
     for (const n of NEEDS) {
       const v = here().needs[n];

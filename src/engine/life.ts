@@ -294,12 +294,12 @@ export function cupsFor(city: LifeCity, spot: Spot, price: number, luck = 0.5): 
   return Math.round(spot.traffic * Math.exp(-(price - base) / (base * 0.66)) * (0.75 + luck * 0.5));
 }
 
-/** A week of the shop on routine: staffed shops open 7 days, a stall only the 3 you run it. */
+/** A week of the shop on routine: staffed shops open 7 days, a stall only the 2 evenings you run it. */
 export function shopWeek(l: Life): number {
   if (!l.shop) return 0;
   const city = cityOf(l);
   const spot = city.spots.find((s) => s.id === l.shop!.spot)!;
-  const days = spot.staff > 0 ? 7 : 3;
+  const days = spot.staff > 0 ? 7 : 2;
   const margin = cupsFor(city, spot, l.shop.price) * (l.shop.price - city.tea.cupCost);
   return Math.round(days * margin - spot.rent - spot.staff);
 }

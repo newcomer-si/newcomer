@@ -54,9 +54,9 @@
       "downtown": { "name": "People's Square · Nanjing Road", "geo": [31.2345, 121.474] }
     },
     "spots": [
-      { "id": "huashan", "name": "A stall on Huashan Rd, by campus", "geo": [31.2022, 121.4378], "setup": 20000, "rent": 600, "traffic": 90, "staff": 0 },
-      { "id": "xujiahui", "name": "A shop at Xujiahui station", "geo": [31.1962, 121.4338], "setup": 60000, "rent": 6000, "traffic": 230, "staff": 4000 },
-      { "id": "nanjing", "name": "A shop on Nanjing Road", "geo": [31.2372, 121.4762], "setup": 150000, "rent": 15000, "traffic": 330, "staff": 6000 }
+      { "id": "huashan", "name": "A stall on Huashan Rd, by campus", "geo": [31.2022, 121.4378], "setup": 20000, "rent": 600, "traffic": 70, "staff": 0 },
+      { "id": "xujiahui", "name": "A shop at Xujiahui station", "geo": [31.1962, 121.4338], "setup": 60000, "rent": 9000, "traffic": 230, "staff": 5000 },
+      { "id": "nanjing", "name": "A shop on Nanjing Road", "geo": [31.2372, 121.4762], "setup": 150000, "rent": 16000, "traffic": 340, "staff": 6000 }
     ],
     "tea": { "price": 15, "prices": [12, 15, 18, 22], "cupCost": 5 }
   }
