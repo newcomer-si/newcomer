@@ -22,6 +22,12 @@ import {
   sleep,
   travel,
   switchLife,
+  level,
+  levelUps,
+  bagOf,
+  progress,
+  sideQuests,
+  items,
   personAt,
   choicesOf,
   meet,
@@ -329,6 +335,39 @@ describe('season goals', () => {
   it('the train home is a weekend thing', () => {
     const t = put(skipTo(twins(), 0, 'cn'), 'station');
     expect(actionsAt(t, 'station').find((v) => v.action.id === 'train-home')!.ok).toBe(false);
+  });
+});
+
+describe('RPG: levels, the bag, the quest log', () => {
+  it('every 10 skill points is a level; crossing one is a level-up', () => {
+    expect(level(20)).toEqual({ lv: 3, xp: 0, next: 10 });
+    expect(level(27).xp).toBe(7);
+    const t = twins();
+    const after = act(t, 'study-cs').t; // code 20 → 26: same level
+    expect(levelUps(t.us, after.us)).toEqual([]);
+    const more = act({ ...after, us: { ...after.us, hour: 7 } }, 'study-cs').t; // 26 → 32
+    expect(levelUps(after.us, more.us)).toEqual([{ skill: 'code', lv: 4 }]);
+  });
+
+  it('the bag fills from your choices, and differs by life', () => {
+    let t = twins();
+    expect(bagOf(t.us).map((i) => i.id)).toContain('i20');
+    expect(bagOf(t.cn).map((i) => i.id)).toContain('id-card');
+    expect(bagOf(t.us).map((i) => i.id)).not.toContain('cash-envelope');
+    t = meet(put(t, 'church'), 'us-linda', 0).t;
+    expect(bagOf(t.us).map((i) => i.id)).toContain('cash-envelope');
+    for (const i of items) if (i.flag) expect(JSON.stringify([...people, ...lifeActions])).toContain(`"${i.flag}"`);
+  });
+
+  it('the main quest shows its checklist; side quests list who is waiting, follow-ups first', () => {
+    let t = twins();
+    const lines = progress(t.us, goals.find((g) => g.country === 'us' && g.season === 0)!.check);
+    expect(lines.map((x) => x.text)).toEqual(['Friends: 0/2', 'No unauthorized work']);
+    expect(lines.map((x) => x.done)).toEqual([false, true]);
+    expect(sideQuests(t.us).length).toBeGreaterThan(3);
+    t = meet(put(t, 'church'), 'us-linda', 0).t;
+    t = skipTo(t, 1, 'us');
+    expect(sideQuests(t.us)[0]).toMatchObject({ who: 'Ms. Alvarez', at: 'iso', followUp: true });
   });
 });
 

@@ -7,6 +7,7 @@ import careersJson from '../../content/lives/careers.json';
 import actionsJson from '../../content/lives/actions.json';
 import peopleJson from '../../content/lives/people.json';
 import goalsJson from '../../content/lives/goals.json';
+import itemsJson from '../../content/lives/items.json';
 import offersJson from '../../content/offers.json';
 import backgroundsJson from '../../content/backgrounds.json';
 import meta from '../../content/meta.json';
@@ -808,4 +809,49 @@ export function strip(t: Twins, c: Country) {
     family: l.family,
     visa: c === 'us' ? `🛂 ${l.visa} · ${Math.max(0, meta.schoolSeasons[t.degree] - l.turn) * 3} months of school left${has(l, 'cash_job') || has(l, 'hid_cash') ? ' · ⚠️ unauthorized work' : ''}` : null,
   };
+}
+
+// ---------- RPG: levels, the bag, the quest log ----------
+
+/** Skill 0–100 shown as a level and progress to the next: every 10 points is a level. */
+export const level = (v: number) => ({ lv: Math.floor(v / 10) + 1, xp: v % 10, next: 10 });
+
+/** Skills that crossed a level between two lives (for the level-up toast). */
+export const levelUps = (a: Life, b: Life) => SKILLS.filter((k) => level(b.skill[k]).lv > level(a.skill[k]).lv).map((k) => ({ skill: k, lv: level(b.skill[k]).lv }));
+
+export interface Item {
+  id: string;
+  country: Country;
+  emoji: string;
+  name: string;
+  text: string;
+  /** Shown once this choice has been made. */
+  flag?: string;
+}
+export const items = itemsJson as unknown as Item[];
+export const bagOf = (l: Life) => items.filter((i) => i.country === l.country && (!i.flag || has(l, i.flag)));
+
+/** The season goal, line by line, with what's done: "Friends: 1/2". */
+export function progress(l: Life, k: Check): { text: string; done: boolean }[] {
+  if (k.anyOf) return [{ text: 'Any one of:', done: checks(l, k) }, ...k.anyOf.flatMap((x) => progress(l, x).map((p) => ({ ...p, text: `· ${p.text}` })))];
+  const out: { text: string; done: boolean }[] = [];
+  if (k.friends !== undefined) out.push({ text: `Friends: ${Math.min(l.friends, k.friends)}/${k.friends}`, done: l.friends >= k.friends });
+  if (k.family !== undefined) out.push({ text: `🏮 Family: ${l.family}/${k.family}`, done: l.family >= k.family });
+  for (const f of k.flags ?? []) out.push({ text: FLAG_TEXT[f] ?? f, done: has(l, f) });
+  for (const f of k.notFlags ?? []) out.push({ text: NOT_FLAG_TEXT[f] ?? `No ${f}`, done: !has(l, f) });
+  if (k.job) out.push({ text: `Job: ${pathOf(k.job).name}`, done: hasJob(l, k.job) });
+  if (k.shop) out.push({ text: 'Open your bubble tea stall', done: !!l.shop });
+  for (const sk of SKILLS) if (k.skill?.[sk] !== undefined) out.push({ text: `${SKILL_NAME[sk]}: ${Math.min(l.skill[sk], k.skill[sk]!)}/${k.skill[sk]}`, done: l.skill[sk] >= k.skill[sk]! });
+  return out;
+}
+export const SKILL_NAME: Record<Skill, string> = { code: 'Coding', med: 'Medicine', biz: 'Business', exam: '考研 prep' };
+const FLAG_TEXT: Record<string, string> = { went_home: 'Take the train home on a weekend', lab: 'Join a lab on campus' };
+const NOT_FLAG_TEXT: Record<string, string> = { cash_job: 'No unauthorized work' };
+
+/** Side quests: people waiting for you somewhere, follow-ups first. */
+export function sideQuests(l: Life): { who: string; at: PlaceId; followUp: boolean }[] {
+  return people
+    .filter((x) => x.country === l.country && !l.met.includes(x.id) && matches(l, x.when))
+    .sort((a, b) => Number(!!b.because) - Number(!!a.because))
+    .map((x) => ({ who: x.who.name, at: x.at, followUp: !!x.because }));
 }

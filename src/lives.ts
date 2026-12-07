@@ -24,6 +24,12 @@ import {
   goalOf,
   setupCost,
   lifeDone,
+  level,
+  levelUps,
+  bagOf,
+  progress,
+  sideQuests,
+  SKILL_NAME,
   type Person,
   placesOf,
   quit,
@@ -126,6 +132,7 @@ function factBox(f: Fact): HTMLElement {
   return box;
 }
 
+const friends = (n: number) => `${n} friend${n === 1 ? '' : 's'}`;
 const pill = (text: string, cls = '') => el('span', text, `pill ${cls}`);
 const when = (c: Country = t.side) => `${SEASONS[t[c].turn % 4]}, year ${Math.floor(t[c].turn / 4) + 1}`;
 const here = () => t[t.side];
@@ -190,7 +197,7 @@ function renderHud(): void {
     card.append(el('strong', `${FLAG[c]} ${cityName(c)}`));
     const m = el('span', `💵 ${s.money}`);
     if (s.owed) m.append(el('em', ` · owes ${s.owed}`));
-    card.append(m, el('span', s.job, 'job'), el('span', `🫶 ${s.friends} friends · 🏮 family ${s.family}`));
+    card.append(m, el('span', s.job, 'job'), el('span', `🫶 ${friends(s.friends)} · 🏮 family ${s.family}`));
     if (s.visa) card.append(el('span', s.visa, 'visa'));
     card.append(el('span', lifeDone(t[c]) ? '✓ Year one lived' : `📅 ${when(c)} · ${DAYS[t[c].day]!.slice(0, 3)} ${clock(t[c].hour)}`, 'when'));
     // Tap the other life's card to switch to it.
@@ -206,7 +213,12 @@ function renderHud(): void {
   const bar = el('div', '', 'hud-bars');
   bar.append(pill('Newcomer', 'brand'));
   const goal = goalOf(here());
-  if (goal && !t.done && screen.k !== 'split') bar.append(pill(`🎯 ${goal.text}`, 'goal'));
+  if (goal && !t.done && screen.k !== 'split') {
+    const g = el('button', `📜 ${goal.text}`, 'pill goal');
+    g.title = 'Open the quest log';
+    g.onclick = openQuests;
+    bar.append(g);
+  }
   if (screen.k !== 'end' && screen.k !== 'split') {
     for (const n of NEEDS) {
       const v = here().needs[n];
@@ -220,9 +232,13 @@ function renderHud(): void {
       m.append(el('span', NEED_EMOJI[n]), el('span', n, 'meter-label'), track);
       bar.append(m);
     }
+    const quests = el('button', '📜 Quests', 'pill phone-btn rpg-btn');
+    quests.onclick = openQuests;
+    const me = el('button', '🎒 Me', 'pill phone-btn rpg-btn');
+    me.onclick = openMe;
     const phone = el('button', '📱 Careers', 'pill phone-btn');
     phone.onclick = openPhone;
-    bar.append(phone);
+    bar.append(quests, me, phone);
     if (canSwitch()) {
       const sw = el('button', `⇄ ${t.side === 'us' ? '🇨🇳 Shanghai' : `🇺🇸 ${cityName('us')}`}`, 'pill phone-btn switch-btn');
       sw.title = 'Switch to your other life. This one waits where you left it.';
@@ -282,6 +298,28 @@ function scene(c: Country): City3D | null {
     const s = new mod.City3D(host, w);
     s.setMeLook(toLook(loadMe()));
     s.onSign = (pid) => (t.side === c ? chooseTarget(pid as PlaceId) : undefined);
+    // Walk anywhere: tap the street or use WASD. Walk up to a place's sign to go in.
+    const arriveNear = () => {
+      if (t.side !== c || screen.k !== 'where') return;
+      const me = s.meAt;
+      let best: PlaceId | null = null, d = 70;
+      for (const p of placesOf(t[c])) {
+        const q = xz(c, p);
+        const dd = Math.hypot(q.x - 26 - me.x, q.z + 14 - me.z);
+        if (dd < d) [best, d] = [p, dd];
+      }
+      if (!best || best === t[c].at) return;
+      const walk = tripsFor(t, best).find((x) => x.mode === 'walk')!;
+      if (!walk.ok) return;
+      t = travelTo(t, best, 'walk');
+      toast = { text: `🚶 You walked to ${short(best)}. It's ${clock(here().hour)}.`, fx: '' };
+      go({ k: 'at' });
+    };
+    s.onGround = (x, z) => {
+      if (t.side !== c || screen.k !== 'where') return;
+      void s.walkTo(x, z).then(arriveNear);
+    };
+    s.onStop = arriveNear;
     s.onProp = (prop) => {
       if (t.side !== c || screen.k !== 'at') return;
       if (prop === 'door') return leave();
@@ -315,7 +353,7 @@ function stage(): void {
   const l = here();
   s.setSeason(l.turn % 4);
   s.setTimeOfDay(timeOfDay(l.hour));
-  s.setSigns(placesOf(l).map((p, i) => ({ id: p, label: short(p), emoji: pe(p), ...xz(c, p), key: i + 1 })));
+  s.setSigns(placesOf(l).map((p, i) => ({ id: p, label: short(p), emoji: pe(p), ...xz(c, p), key: i + 1, event: !!personAt(t, p) })));
   s.freeRoam = screen.k === 'where';
   if (screen.k === 'at') {
     const tags = actionsAt(t, t[c].at).filter((v) => v.ok && v.action.prop).map((v) => ({ prop: v.action.prop!, text: `${v.action.emoji} ${v.label}` }));
@@ -397,6 +435,11 @@ function renderWhere(): void {
     placesOf(l).forEach((p, i) => {
       const b = el('button', '', `place-btn${p === here().at ? ' here' : ''}`);
       b.append(el('span', pe(p)), el('span', short(p)));
+      // Someone's waiting there: the same ❗ that floats over the sign in the city.
+      if (personAt(t, p)) {
+        b.classList.add('event');
+        b.append(el('b', '❗'));
+      }
       const go2 = () => chooseTarget(p);
       b.onclick = go2;
       keys[i] = go2;
@@ -454,10 +497,23 @@ function renderPerson(x: Person): void {
   const s = scenes[c];
   const g = s?.inRoom ? s.roomGuest() : null;
   if (s && g) s.showGuest(g.x - 22, g.z - 12, { ...LOOKS[x.who.look % LOOKS.length]!, figure: x.who.figure ?? 0, outfit: x.who.outfit ?? 0 });
-  const sec = sheet('bubble speech');
-  sec.append(el('p', `👤 ${x.who.name} · ${x.who.role}`, 'kicker'));
+  const sec = sheet('dialogue');
+  const look = LOOKS[x.who.look % LOOKS.length]!;
+  const face = el('div', '', 'portrait');
+  face.style.setProperty('--skin', look.skin);
+  face.style.setProperty('--hair', look.hair);
+  face.style.setProperty('--shirt', look.shirt);
+  face.classList.toggle('fem', x.who.figure === 1);
+  face.append(el('i', '', 'hair'), el('i', '', 'head'), el('i', '', 'body'));
+  const plate = el('div', '', 'nameplate');
+  plate.append(el('strong', x.who.name), el('span', x.who.role));
+  const head = el('div', '', 'dialogue-head');
+  head.append(face, plate);
+  sec.append(head);
   if (x.because) sec.append(el('p', '↺ This goes back to something you chose earlier.', 'because'));
-  sec.append(el('p', x.text, 'body'));
+  const line = el('p', '', 'body line');
+  sec.append(line);
+  typewrite(line, x.text);
   choicesOf(t, x).forEach(({ ch, i }, k) => {
     sec.append(button(ch.label, () => {
       const before = t;
@@ -466,6 +522,7 @@ function renderPerson(x: Person): void {
       toast = { text: `💬 ${r.text}`, fx: fxOf(before, t, r.money) };
       fact = r.fact ?? null;
       s?.showGuest(0, 0, null);
+      questDone = `${x.who.name}`;
       go(late() ? { k: 'where' } : { k: 'at' });
     }, k + 1));
   });
@@ -525,6 +582,7 @@ const fxOf = (before: Twins, after: Twins, money: number) => {
   if (after[c].friends > before[c].friends) out.push('a new friend');
   const fam = after[c].family - before[c].family;
   if (fam) out.push(`🏮${fam > 0 ? '▲' : '▼'}`);
+  for (const u of levelUps(before[c], after[c])) out.push(`⬆️ ${SKILL_NAME[u.skill]} Lv ${u.lv}!`);
   return out.join(' · ');
 };
 
@@ -629,6 +687,94 @@ function renderSeason(s: Extract<Screen, { k: 'season' }>): void {
 
 const currency = (c: Country) => (c === 'us' ? 'dollars' : 'yuan');
 
+/** Dialogue text that types itself out, like an RPG. Tap to skip; reduced motion shows it at once. */
+let typing = 0;
+function typewrite(p: HTMLElement, text: string): void {
+  window.clearInterval(typing);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return void (p.textContent = text);
+  let i = 0;
+  p.textContent = '';
+  p.onclick = () => ((i = text.length), (p.textContent = text));
+  typing = window.setInterval(() => {
+    i += 2;
+    p.textContent = text.slice(0, i);
+    if (i >= text.length) window.clearInterval(typing);
+  }, 18);
+}
+
+/** The person you just talked to, for the quest log's "done" line. */
+let questDone = '';
+
+function panel(title: string, kicker: string): HTMLElement {
+  document.getElementById('phone')?.remove();
+  const box = el('div', '', 'phone rpg-panel');
+  box.id = 'phone';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', title);
+  const close = el('button', '✕', 'phone-close');
+  close.setAttribute('aria-label', 'Close');
+  close.onclick = () => box.remove();
+  box.append(close, el('p', kicker, 'kicker'), heading(title));
+  document.body.append(box);
+  return box;
+}
+
+/** 📜 The quest log: this season's main quest with a checklist, and who's waiting for you. */
+function openQuests(): void {
+  const l = here();
+  const box = panel('Quest log', `📜 ${FLAG[t.side]} ${cityName(t.side)} · ${when()}`);
+  const goal = goalOf(l);
+  if (goal) {
+    const main = el('div', '', 'quest main');
+    main.append(el('strong', `⭐ Main quest: ${goal.text}`), el('p', `Ends Sunday night. ${7 - l.day} day${7 - l.day === 1 ? '' : 's'} left this season.`, 'hint'));
+    const ul = el('ul', '', 'checklist');
+    for (const p of progress(l, goal.check)) ul.append(el('li', `${p.done ? '✅' : '⬜'} ${p.text}`, p.done ? 'done' : ''));
+    main.append(ul);
+    box.append(main);
+  }
+  const side = sideQuests(l);
+  box.append(el('h2', 'Side quests'));
+  if (!side.length) box.append(el('p', 'Nobody new is waiting right now. People turn up as the seasons pass.', 'hint'));
+  for (const q of side.slice(0, 8)) {
+    const row = el('div', '', `quest${q.followUp ? ' follow' : ''}`);
+    row.append(el('strong', `❗ ${q.who}`), el('span', ` at ${pe(q.at)} ${short(q.at)}${q.followUp ? ' · ↺ about something you chose' : ''}`));
+    box.append(row);
+  }
+  if (l.log.length) {
+    box.append(el('h2', 'Finished'));
+    for (const x of l.log) box.append(el('p', `${x.won ? '⭐' : '✗'} ${SEASONS[x.turn % 4]}: ${x.goal}`, x.won ? 'ok' : 'hint'));
+  }
+  if (questDone) box.append(el('p', `Last talked to: ${questDone}`, 'hint'));
+}
+
+/** 🎒 You: levels with XP bars, the bag, and your ties. */
+function openMe(): void {
+  const l = here();
+  const c = t.side;
+  const box = panel('You', `🎒 ${FLAG[c]} ${cityName(c)} · ${when()}`);
+  const sheetEl = el('div', '', 'stats');
+  for (const k of (c === 'cn' ? ['code', 'med', 'biz', 'exam'] : ['code', 'med', 'biz']) as (keyof typeof SKILL_NAME)[]) {
+    const lv = level(l.skill[k]);
+    const row = el('div', '', 'stat');
+    const bar = el('i');
+    const fill = el('b');
+    fill.style.width = `${(lv.xp / lv.next) * 100}%`;
+    bar.append(fill);
+    row.append(el('strong', `${SKILL_NAME[k]}`), el('span', `Lv ${lv.lv}`, 'lv'), bar, el('small', `${lv.xp}/${lv.next} XP`));
+    sheetEl.append(row);
+  }
+  box.append(sheetEl);
+  box.append(el('p', `🫶 ${friends(l.friends)} · 🏮 family ${l.family} · 💵 ${fmt(c, l.money)}`, 'hint'));
+  box.append(el('h2', 'Bag'));
+  const bag = el('div', '', 'bag');
+  for (const it of bagOf(l)) {
+    const cell = el('div', '', 'item');
+    cell.append(el('span', it.emoji, 'item-emoji'), el('strong', it.name), el('small', it.text));
+    bag.append(cell);
+  }
+  box.append(bag);
+}
+
 // ---------- The phone: Careers ----------
 
 function openPhone(): void {
@@ -719,7 +865,7 @@ function renderEnd(): void {
     page.append(el('p', s.job, 'job'));
     const ul = el('ul');
     const won = l.log.filter((x) => x.won).length;
-    for (const line of [`🎯 ${won} of ${l.log.length} season goals`, `💵 ${s.money}${s.owed ? ` · parents covered ${s.owed}` : ''}`, `🏠 ${s.home}`, `🫶 ${s.friends} friends`, `🏮 family ${s.family}`, `💻 ${l.skill.code} · 🩺 ${l.skill.med} · 🧋 ${l.skill.biz}${c === 'cn' ? ` · 📝 ${l.skill.exam}` : ''}`, ...(s.visa ? [s.visa] : [])]) ul.append(el('li', line));
+    for (const line of [`🎯 ${won} of ${l.log.length} season goals`, `💵 ${s.money}${s.owed ? ` · parents covered ${s.owed}` : ''}`, `🏠 ${s.home}`, `🫶 ${friends(s.friends)}`, `🏮 family ${s.family}`, `💻 ${l.skill.code} · 🩺 ${l.skill.med} · 🧋 ${l.skill.biz}${c === 'cn' ? ` · 📝 ${l.skill.exam}` : ''}`, ...(s.visa ? [s.visa] : [])]) ul.append(el('li', line));
     for (const x of l.log) ul.append(el('li', `${x.won ? '✓' : '✗'} ${SEASONS[x.turn % 4]}: ${x.goal}`, x.won ? 'won' : 'missed'));
     page.append(ul);
     if (!t.pick) page.append(button(`This one: ${cityName(c)}`, () => ((t = { ...t, pick: c }), render()), c === 'us' ? 1 : 2, 'cta'));
