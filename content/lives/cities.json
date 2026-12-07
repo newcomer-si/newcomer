@@ -1,0 +1,63 @@
+[
+  {
+    "id": "atlanta",
+    "country": "us",
+    "name": "Atlanta",
+    "world": "atlanta",
+    "transit": "MARTA",
+    "places": {
+      "home": { "name": "Shared apartment · Old Fourth Ward", "geo": [33.765, -84.37] },
+      "campus": { "name": "Campus · Georgia Tech", "geo": [33.7768, -84.3893] },
+      "office": { "name": "Tech office · Midtown", "geo": [33.786, -84.3846] },
+      "hospital": { "name": "Hospital · Emory Midtown", "geo": [33.7686, -84.3864] },
+      "market": { "name": "Grocery · Midtown", "geo": [33.7716, -84.387] },
+      "downtown": { "name": "Downtown · Five Points", "geo": [33.7537, -84.3915] }
+    },
+    "spots": [
+      { "id": "tech-square", "name": "Tech Square, by campus", "geo": [33.7769, -84.3896], "setup": 30000, "rent": 900, "traffic": 110, "staff": 1500 },
+      { "id": "five-points", "name": "Five Points, by the MARTA station", "geo": [33.7541, -84.3913], "setup": 60000, "rent": 1800, "traffic": 200, "staff": 2600 }
+    ],
+    "tea": { "price": 6, "prices": [5, 6, 7, 8], "cupCost": 2 }
+  },
+  {
+    "id": "memphis",
+    "country": "us",
+    "name": "Memphis",
+    "world": "memphis",
+    "transit": "MATA trolley",
+    "places": {
+      "home": { "name": "Shared apartment · Crosstown", "geo": [35.152, -90.013] },
+      "campus": { "name": "Campus · Medical District", "geo": [35.1395, -90.033] },
+      "office": { "name": "Tech office · Downtown", "geo": [35.147, -90.0505] },
+      "hospital": { "name": "Hospital · Medical District", "geo": [35.1443, -90.0336] },
+      "market": { "name": "Asian supermarket · Summer Ave", "geo": [35.1497, -89.995] },
+      "downtown": { "name": "Downtown · Beale Street", "geo": [35.1393, -90.0525] }
+    },
+    "spots": [
+      { "id": "med-district", "name": "Madison Ave, by campus", "geo": [35.1398, -90.0318], "setup": 25000, "rent": 700, "traffic": 90, "staff": 1400 },
+      { "id": "beale", "name": "Beale Street", "geo": [35.1391, -90.0515], "setup": 50000, "rent": 1500, "traffic": 170, "staff": 2400 }
+    ],
+    "tea": { "price": 6, "prices": [5, 6, 7, 8], "cupCost": 2 }
+  },
+  {
+    "id": "shanghai",
+    "country": "cn",
+    "name": "Shanghai",
+    "world": "shanghai",
+    "transit": "Metro",
+    "places": {
+      "home": { "name": "Dorm · Xujiahui", "geo": [31.204, 121.442] },
+      "campus": { "name": "Campus · Jiao Tong University, Xuhui", "geo": [31.2005, 121.434] },
+      "office": { "name": "Tech office · Lujiazui", "geo": [31.237, 121.502] },
+      "hospital": { "name": "Hospital · Ruijin, Huangpu", "geo": [31.2108, 121.467] },
+      "market": { "name": "Wet market · Xuhui", "geo": [31.2025, 121.447] },
+      "downtown": { "name": "People's Square · Nanjing Road", "geo": [31.2345, 121.474] }
+    },
+    "spots": [
+      { "id": "huashan", "name": "A stall on Huashan Rd, by campus", "geo": [31.2022, 121.4378], "setup": 20000, "rent": 600, "traffic": 90, "staff": 0 },
+      { "id": "xujiahui", "name": "A shop at Xujiahui station", "geo": [31.1962, 121.4338], "setup": 60000, "rent": 6000, "traffic": 230, "staff": 4000 },
+      { "id": "nanjing", "name": "A shop on Nanjing Road", "geo": [31.2372, 121.4762], "setup": 150000, "rent": 15000, "traffic": 330, "staff": 6000 }
+    ],
+    "tea": { "price": 15, "prices": [12, 15, 18, 22], "cupCost": 5 }
+  }
+]

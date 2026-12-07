@@ -1,0 +1,35 @@
+{
+  "note": "Game numbers, not statistics. Weekly money is in each life's own currency: $ in the US, ¥ in China.",
+  "years": 1,
+  "weeksPerSeason": 13,
+  "slotsPerDay": 3,
+  "drift": { "hunger": -12, "social": -4 },
+  "wake": { "energy": 85, "hunger": 70, "social": 50, "perFriend": 6 },
+  "maxFriends": 8,
+  "maxJobs": 2,
+  "startSkill": { "ba": { "code": 10, "med": 5, "biz": 5 }, "ms": { "code": 20, "med": 5, "biz": 5 }, "phd": { "code": 25, "med": 10, "biz": 5 } },
+  "us": {
+    "currency": "$",
+    "rentShare": 0.6,
+    "foodShare": 0.25,
+    "trips": { "transit": 2.5, "car": 15 }
+  },
+  "cn": {
+    "currency": "¥",
+    "city": "shanghai",
+    "rent": 25,
+    "food": 300,
+    "trips": { "transit": 4, "car": 30 },
+    "families": {
+      "rich": { "startMoney": 120000, "allowance": 1500 },
+      "middle": { "startMoney": 30000, "allowance": 700 },
+      "poor": { "startMoney": 5000, "allowance": 300 }
+    }
+  },
+  "facts": {
+    "f1-on-campus": { "text": "On F-1 you can work on campus, up to 20 hours a week while school is in session.", "source": "sits-work", "kind": "real" },
+    "f1-off-campus": { "text": "Off-campus work on F-1 needs authorization. Curricular Practical Training (CPT) opens after one full academic year in most programs.", "source": "ecfr-214-2", "kind": "simplified" },
+    "f1-own-business": { "text": "On F-1, work is limited to on-campus jobs and authorized training like CPT and OPT. Running your own shop is work, so it isn't allowed.", "source": "sits-work", "kind": "simplified" },
+    "img-residency": { "text": "Doctors trained abroad need ECFMG certification, and residency in the US needs a visa that allows it, such as a J-1 sponsored by ECFMG or an H-1B.", "source": "ecfmg-j1", "kind": "simplified" }
+  }
+}

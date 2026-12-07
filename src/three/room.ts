@@ -83,6 +83,22 @@ const ROOMS: Record<string, RoomDef> = {
     { prop: 'table', at: [-18, 12], build: table },
     { at: [26, 16], build: table },
   ] },
+  hospital: { title: 'The hospital', floor: 0xdfe7ea, wall: 0xf4f7f8, pieces: [
+    { prop: 'bed', at: [-34, -20], build: bed },
+    { at: [-8, -20], build: bed },
+    { prop: 'counter', at: [34, 16], build: () => counter(0x7fa3c9) },
+    { prop: 'board', at: [26, -32], build: () => board(0xe4f3ea) },
+    { prop: 'desk', at: [-30, 16], build: () => desk(0x5c7fa6) },
+    { at: [46, -26], build: plant },
+  ] },
+  teashop: { title: 'Your bubble tea shop', floor: 0xe8d2b8, wall: 0xfbefe2, pieces: [
+    { prop: 'counter', at: [-20, -24], build: () => counter(0xf2a7c3) },
+    { prop: 'fridge', at: [-46, -28], build: fridge },
+    { prop: 'board', at: [10, -32], build: () => board(0xfff1db) },
+    { prop: 'table', at: [20, 12], build: table },
+    { at: [-30, 18], build: bench },
+    { at: [46, 24], build: plant },
+  ] },
   airport: { title: 'Arrivals hall', floor: 0xcfd3d6, wall: 0xeef0f1, pieces: [
     { prop: 'window', at: [-14, -34], build: () => windowPiece() },
     { prop: 'counter', at: [34, -20], build: () => counter(0x5c7fa6) },

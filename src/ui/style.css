@@ -293,3 +293,59 @@ body.mode-3d { -webkit-user-select: none; user-select: none; }
 .event-call b { background: #fff; color: #c8102e; border-radius: 50%; width: 24px; height: 24px; display: grid; place-items: center; flex: none; }
 .event-call span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .event-call em { font-style: normal; background: rgb(255 255 255 / 0.2); border-radius: 6px; padding: 3px 8px; flex: none; }
+
+/* ---------- Two lives ---------- */
+.city-host { position: absolute; inset: 0; }
+.lives #search { display: none !important; }
+.lives #hud { flex-direction: column; align-items: center; gap: 6px; }
+.twins { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(560px, 100%); }
+.twin { display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; background: var(--paper); border: 1.5px solid var(--line); border-radius: 8px; font-size: 0.72rem; font-weight: 700; line-height: 1.3; box-shadow: 0 2px 8px rgb(29 43 68 / 0.18); opacity: 0.78; min-width: 0; }
+.twin > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.twin strong { font-family: var(--serif); font-size: 0.95rem; }
+.twin em { font-style: normal; color: #a50e26; }
+.twin .job { color: var(--air); }
+.twin .visa { color: var(--stamp); }
+.twin.on { opacity: 1; border-color: var(--stamp); box-shadow: 3px 3px 0 var(--stamp); }
+.lives .hud-bars { flex-wrap: wrap; flex-basis: auto; }
+.pill.phone-btn { pointer-events: auto; cursor: pointer; font: inherit; font-size: 0.8125rem; font-weight: 800; color: var(--paper); background: var(--stamp); border-color: var(--stamp); }
+@media (max-width: 420px) { .twin { font-size: 0.64rem; padding: 5px 7px; } .lives .hud-bars .pill.brand { display: none; } }
+
+/* The split: a sheet of paper folds in two, and a plane leaves one half. */
+.fold { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; perspective: 700px; }
+.half { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 8px; border-radius: 10px; background: #fff; border: 1.5px solid var(--line); text-align: center; transform-origin: right center; animation: fold-l 1.1s cubic-bezier(0.3, 1.2, 0.4, 1) both; }
+.half.cn { transform-origin: left center; animation-name: fold-r; }
+.half strong { font-family: var(--serif); font-size: 1.2rem; font-weight: 800; }
+.half small { color: var(--ink-2); font-weight: 700; }
+.half .big-emoji { font-size: 2.2rem; }
+.fold .plane { position: absolute; left: 50%; top: 30%; font-size: 1.8rem; animation: fly 2.4s ease-in-out 0.6s both; }
+@keyframes fold-l { from { transform: translateX(50%) rotateY(-90deg); opacity: 0; } }
+@keyframes fold-r { from { transform: translateX(-50%) rotateY(90deg); opacity: 0; } }
+@keyframes fly { from { transform: translate(-50%, 0) scale(0.6); opacity: 0; } 30% { opacity: 1; } to { transform: translate(-260%, -60px) scale(1.1) rotate(-12deg); opacity: 0; } }
+
+/* The phone: the Careers app. */
+.phone { position: fixed; z-index: 20; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(94vw, 400px); max-height: 86vh; overflow-y: auto; background: var(--paper); border: 10px solid var(--ink); border-radius: 30px; padding: 22px 16px 16px; box-shadow: 0 16px 50px rgb(29 43 68 / 0.45); animation: up 0.3s ease-out; }
+.phone h1 { font-family: var(--serif); font-size: 1.5rem; font-weight: 800; margin: 0 0 4px; outline: none; }
+.phone-close { position: absolute; right: 12px; top: 10px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: #fff; cursor: pointer; font-weight: 800; }
+.career { background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; margin: 10px 0; }
+.career.mine { border-color: var(--good); }
+.career strong { font-family: var(--serif); font-size: 1.1rem; font-weight: 800; }
+.career p { margin: 4px 0; font-size: 0.88rem; }
+.career .ladder { font-weight: 800; color: var(--ink-2); font-size: 0.8rem; }
+.career .choice { min-height: 44px; font-size: 0.85rem; }
+
+/* The routine: a little ledger. */
+.ledger { list-style: none; padding: 0; margin: 6px 0; }
+.ledger li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-weight: 700; font-size: 0.92rem; }
+.ledger b.up { color: var(--good); }
+.ledger b.down { color: #a50e26; }
+
+/* The end of the year: two passport pages, side by side. */
+.pages { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.page { background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 12px; }
+.page.picked { border-color: var(--stamp); box-shadow: 4px 4px 0 var(--stamp); }
+.page-head { display: block; font-family: var(--serif); font-size: 1.2rem; font-weight: 800; }
+.page .job { color: var(--air); font-weight: 800; margin: 2px 0 6px; font-size: 0.9rem; }
+.page ul { list-style: none; padding: 0; margin: 0; font-size: 0.85rem; font-weight: 700; }
+.page li { padding: 3px 0; border-bottom: 1px dashed var(--line); }
+.page .cta { min-height: 46px; font-size: 0.9rem; }
+@media (max-width: 420px) { .pages { grid-template-columns: 1fr; } }

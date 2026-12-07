@@ -1062,6 +1062,21 @@ export class City3D {
     this.camera.updateProjectionMatrix();
   }
 
+  /** Two lives, two cities: the one you're not playing stops drawing and hides, but stays built. */
+  pause(): void {
+    this.renderer.setAnimationLoop(null);
+    this.freeRoam = false;
+    this.keysDown.clear();
+    this.renderer.domElement.style.display = 'none';
+  }
+
+  resume(): void {
+    this.renderer.domElement.style.display = '';
+    this.last = performance.now();
+    this.resize();
+    this.renderer.setAnimationLoop(() => this.frame());
+  }
+
   dispose(): void {
     this.renderer.setAnimationLoop(null);
     this.renderer.dispose();

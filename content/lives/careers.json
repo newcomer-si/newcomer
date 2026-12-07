@@ -1,0 +1,49 @@
+[
+  {
+    "id": "campus-job",
+    "emoji": "🧾",
+    "name": "Campus job",
+    "country": "us",
+    "place": "campus",
+    "blurb": "The library front desk. Steady, close, allowed on F-1.",
+    "rungs": [
+      { "title": "Library front desk", "pay": 225, "shift": 75, "energy": 20, "skill": {} }
+    ],
+    "fact": "f1-on-campus"
+  },
+  {
+    "id": "swe",
+    "emoji": "💻",
+    "name": "Software engineer",
+    "place": "office",
+    "blurb": "Code, interviews, a desk with two screens. Study and side projects raise your coding skill.",
+    "rungs": [
+      { "title": "Software intern", "need": { "code": 25 }, "interview": true, "pay": { "us": 1600, "cn": 1000 }, "shift": { "us": 320, "cn": 200 }, "energy": 30, "skill": { "code": 3 }, "us": "cpt" },
+      { "title": "Software engineer", "need": { "code": 50 }, "later": true }
+    ],
+    "fact": "f1-off-campus"
+  },
+  {
+    "id": "doctor",
+    "emoji": "🩺",
+    "name": "Doctor",
+    "place": "hospital",
+    "blurb": "The longest ladder: years of study and exams before you're paid. Step one is pre-med: study and shadow doctors.",
+    "rungs": [
+      { "title": "Pre-med", "pay": 0, "energy": 20, "skill": { "med": 6 } },
+      { "title": { "us": "Medical school, then residency", "cn": "Medical school, then residency training (规培)" }, "need": { "med": 50 }, "later": true }
+    ],
+    "fact": { "us": "img-residency" }
+  },
+  {
+    "id": "tea",
+    "emoji": "🧋",
+    "name": "Your own bubble tea shop",
+    "place": "shop",
+    "blurb": "Pick a spot, set a price, and watch who walks in. A busy street brings customers, and the rent to match.",
+    "rungs": [
+      { "title": "Shop owner", "pay": 0, "energy": 25, "skill": { "biz": 4 }, "us": "never" }
+    ],
+    "fact": { "us": "f1-own-business" }
+  }
+]
