@@ -21,6 +21,15 @@ import {
   weekNet,
   sleep,
   travel,
+  switchLife,
+  personAt,
+  choicesOf,
+  meet,
+  people,
+  goals,
+  goalOf,
+  setupCost,
+  strip,
   type Twins,
 } from '../src/engine/life';
 import type { Background, Degree } from '../src/engine/types';
@@ -39,7 +48,8 @@ const put = (t: Twins, at: Twins['us']['at']): Twins => ({ ...t, [t.side]: { ...
 const act = (t: Twins, id: string) => doAction(put(t, lifeActions.find((a) => a.id === id)!.at), id);
 /** Sleep through days until it's this life's turn in this season. */
 const skipTo = (t: Twins, turn: number, side: Twins['side']) => {
-  while (t.turn < turn || t.side !== side) t = endDay(t);
+  t = { ...t, side };
+  while (t[side].turn < turn) t = { ...endDay(t), side };
   return t;
 };
 
@@ -52,9 +62,11 @@ describe('the split', () => {
     expect(t.us.skill).toEqual(t.cn.skill);
   });
 
-  it('every US city with a real map has all its places and shop spots', () => {
+  it('every city has home, campus, and the job places; cities in one country share a layout; shop spots exist', () => {
+    const us = lifeCities.filter((c) => c.country === 'us').map((c) => Object.keys(c.places).sort().join());
+    expect(new Set(us).size).toBe(1);
     for (const c of lifeCities) {
-      expect(Object.keys(c.places).sort()).toEqual(['campus', 'downtown', 'home', 'hospital', 'market', 'office']);
+      for (const p of ['home', 'campus', 'office', 'hospital', 'market', 'downtown']) expect(Object.keys(c.places)).toContain(p);
       expect(c.spots.length).toBeGreaterThan(1);
       expect(c.tea.prices).toContain(c.tea.price);
     }
@@ -93,7 +105,8 @@ describe('needs', () => {
     expect(actionsAt(put(t, 'campus'), 'campus').find((v) => v.action.id === 'class')!.ok).toBe(false);
     t = sleep(t);
     t = sleep(t);
-    expect([t.side, t.us.log.length, t.us.day]).toEqual(['cn', 1, 0]);
+    // You stay in this life: switching is yours to choose.
+    expect([t.side, t.us.log.length, t.us.day, t.us.turn]).toEqual(['us', 1, 0, 1]);
   });
 
   it('a short night leaves you tired', () => {
@@ -103,12 +116,12 @@ describe('needs', () => {
 
   it('eating costs money in each life’s own currency', () => {
     let t = twins();
-    t = act(t, 'street-food').t;
-    expect(t.us.money).toBe(6000 - 12);
+    t = act(t, 'food-court').t;
+    expect(t.us.money).toBe(6000 - 14);
     t = skipTo(t, 0, 'cn');
     const before = t.cn.money;
-    t = act(t, 'street-food').t;
-    expect(t.cn.money).toBe(before - 20);
+    t = act(t, 'breakfast').t;
+    expect(t.cn.money).toBe(before - 12);
   });
 
   it('low needs cut what a shift pays', () => {
@@ -135,7 +148,7 @@ describe('visa rules: the same dream, different walls', () => {
   });
 
   it('F-1 can’t take an off-campus internship before CPT opens in the first summer; Shanghai can', () => {
-    let t = { ...twins(), us: { ...twins().us, skill: { code: 60, med: 5, biz: 5 } }, cn: { ...twins().cn, skill: { code: 60, med: 5, biz: 5 } } };
+    let t = { ...twins(), us: { ...twins().us, skill: { code: 60, med: 5, biz: 5, exam: 10 } }, cn: { ...twins().cn, skill: { code: 60, med: 5, biz: 5, exam: 10 } } };
     const us = actionsAt(t, 'office').find((v) => v.action.id === 'interview-swe')!;
     expect(us.ok).toBe(false);
     expect(us.why).toMatch(/CPT/);
@@ -186,15 +199,12 @@ describe('money: pay, rent, and the routine', () => {
     expect(week(t, 'cn')).toMatchObject({ allowance: 700, rent: 25, food: 300 });
   });
 
-  it('sleeping runs the season on routine, then hands the day to the other life', () => {
+  it('the end of the week runs the season on routine; this life moves on, the other waits', () => {
     let t = join(twins(), 'campus-job');
     const w = season(week(t, 'us'));
     t = endDay(t);
-    expect(t.side).toBe('cn');
-    expect(t.turn).toBe(0);
+    expect([t.side, t.us.turn, t.cn.turn]).toEqual(['us', 1, 0]);
     expect(t.us.money).toBe(6000 + w);
-    t = endDay(t);
-    expect([t.side, t.turn]).toEqual(['us', 1]);
   });
 
   it('when money runs out, your parents cover it and it shows as owed', () => {
@@ -225,7 +235,8 @@ describe('content', () => {
   it('every action names a place, and every work action a real path', () => {
     const pathIds = new Set(paths.map((p) => p.id));
     for (const a of lifeActions) {
-      expect(['home', 'campus', 'office', 'hospital', 'market', 'downtown', 'shop']).toContain(a.at);
+      // The place exists in every city of the countries this action is for.
+      for (const c of lifeCities.filter((c) => !a.country || c.country === a.country)) expect([...Object.keys(c.places), 'shop']).toContain(a.at);
       if (a.work) expect(pathIds.has(a.work)).toBe(true);
       if (a.interview) expect(pathIds.has(a.interview)).toBe(true);
     }
@@ -234,6 +245,90 @@ describe('content', () => {
   it('every fact cites a known source', () => {
     const ids = new Set(content.sources.map((s) => s.id));
     for (const f of Object.values(rules.facts)) expect(ids.has(f.source)).toBe(true);
+  });
+});
+
+describe('two worlds', () => {
+  it('each life has places the other does not', () => {
+    const us = placesOf(twins().us), cn = placesOf(twins().cn);
+    expect(us).toContain('iso');
+    expect(us).toContain('church');
+    expect(cn).not.toContain('iso');
+    for (const p of ['cram', 'park', 'station']) {
+      expect(cn).toContain(p);
+      expect(us).not.toContain(p);
+    }
+  });
+
+  it('every person stands at a place that exists in their life, and every season has a goal', () => {
+    for (const x of people) for (const c of lifeCities.filter((c) => c.country === x.country)) expect(Object.keys(c.places)).toContain(x.at);
+    for (const c of ['us', 'cn'] as const) for (let season = 0; season < 4; season++) expect(goals.some((g) => g.country === c && g.season === season)).toBe(true);
+  });
+
+  it('switching lives: the one you leave waits at its exact hour', () => {
+    let t = act(twins(), 'study-cs').t;
+    t = switchLife(t);
+    expect([t.side, t.us.hour, t.cn.hour]).toEqual(['cn', rules.dayStart + 2, rules.dayStart]);
+    expect(switchLife(t).side).toBe('us');
+  });
+});
+
+describe('people, and the choices that come back', () => {
+  it('the cash job at church is a trap on F-1: it pays, it shows, and it comes back', () => {
+    let t = put(twins(), 'church');
+    const linda = personAt(t, 'church')!;
+    expect(linda.id).toBe('us-linda');
+    t = meet(t, linda.id, 0).t;
+    expect(t.us.money).toBe(6000 + 300);
+    expect(strip(t, 'us').visa).toMatch(/unauthorized/);
+    expect(personAt(t, 'church')).toBeNull(); // one person per place per day
+    // Next season, the advisor has heard.
+    t = put(skipTo(t, 1, 'us'), 'iso');
+    expect(personAt(t, 'iso')!.id).toBe('us-alvarez-cash');
+    // And the fall goal ("keep your status clean") was missed.
+    expect(t.us.log[0]!.won).toBe(false);
+  });
+
+  it('saying no keeps your record clean, and the advisor never brings it up', () => {
+    let t = meet(put(twins(), 'church'), 'us-linda', 1).t;
+    t = put(skipTo(t, 1, 'us'), 'iso');
+    expect(personAt(t, 'iso')?.id).not.toBe('us-alvarez-cash');
+  });
+
+  it('Lin Xiao as a partner makes the stall a quarter cheaper', () => {
+    let t = put(skipTo(twins('middle'), 0, 'cn'), 'campus');
+    const before = setupCost(t.cn, lifeCities[2]!.spots[0]!);
+    t = meet(t, 'cn-lin', 0).t;
+    expect(setupCost(t.cn, lifeCities[2]!.spots[0]!)).toBe(Math.round(before * 0.75));
+  });
+
+  it('a choice only some people get: borrowing notes needs the room’s 考研 pact', () => {
+    let t = put(skipTo(twins(), 0, 'cn'), 'cram');
+    const li = personAt(t, 'cram')!;
+    expect(choicesOf(t, li).map((x) => x.ch.label)).not.toContain('Borrow your bunkmate\'s copy');
+    t = { ...t, cn: { ...t.cn, flags: { kaoyan: 0 } } };
+    expect(choicesOf(t, li).map((x) => x.ch.label)).toContain('Borrow your bunkmate\'s copy');
+  });
+});
+
+describe('season goals', () => {
+  it('going home in Shanghai meets the fall goal; the US goal is its own', () => {
+    let t = skipTo(twins(), 0, 'cn');
+    expect(goalOf(t.cn)!.text).toMatch(/home/);
+    expect(goalOf(t.us)!.text).toMatch(/status/);
+    for (let d = 0; d < 5; d++) t = sleep(t);
+    t = travel(t, 'station', 'transit');
+    t = doAction(t, 'train-home').t;
+    const fam = t.cn.family;
+    t = endDay(t);
+    expect(t.cn.log[0]!.won).toBe(true);
+    expect(t.cn.family).toBeGreaterThan(fam - 20);
+    expect('went_home' in t.cn.flags).toBe(false); // it counts for one season only
+  });
+
+  it('the train home is a weekend thing', () => {
+    const t = put(skipTo(twins(), 0, 'cn'), 'station');
+    expect(actionsAt(t, 'station').find((v) => v.action.id === 'train-home')!.ok).toBe(false);
   });
 });
 
@@ -249,8 +344,12 @@ describe('1,000 seeded two-life runs', () => {
       let s = chooseDegree({ ...newGame(content, seed), background: bg, money: content.backgrounds.find((b) => b.id === bg)!.startMoney }, o.degree);
       let t = split(acceptOffer(content, s, o.id));
       let days = 0;
+      const met: string[] = [];
       while (!t.done) {
         if (++days > rules.years * 8 * rules.daysPerWeek + 1) throw new Error(`run ${seed} never ended`);
+        // Now and then, switch lives.
+        [x, r] = rand(r);
+        if (x < 0.15) t = switchLife(t);
         const l = t[t.side];
         // Sometimes start something: a job, pre-med, or a shop if the savings cover it.
         [x, r] = rand(r);
@@ -264,6 +363,14 @@ describe('1,000 seeded two-life runs', () => {
           const to = places[Math.floor(x * places.length)]!;
           const trip = to === t[t.side].at ? null : tripsFor(t, to).find((v) => v.ok);
           if (trip) t = travel(t, to, trip.mode);
+          // Whoever's there talks first.
+          const who = personAt(t, t[t.side].at);
+          if (who) {
+            const chs = choicesOf(t, who);
+            [x, r] = rand(r);
+            t = meet(t, who.id, chs[Math.floor(x * chs.length)]!.i).t;
+            met.push(who.id);
+          }
           const here = actionsAt(t, t[t.side].at).filter((v) => v.ok);
           if (!here.length) continue;
           [x, r] = rand(r);
@@ -273,7 +380,7 @@ describe('1,000 seeded two-life runs', () => {
         t = sleep(t);
         for (const c of ['us', 'cn'] as const) expect(t[c].money).toBeGreaterThanOrEqual(0);
       }
-      expect(t.turn).toBe(rules.years * 4);
+      expect([t.us.turn, t.cn.turn]).toEqual([rules.years * 4, rules.years * 4]);
       expect(t.us.log.length).toBe(rules.years * 4);
       expect(t.cn.log.length).toBe(rules.years * 4);
     }

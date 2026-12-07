@@ -349,3 +349,12 @@ body.mode-3d { -webkit-user-select: none; user-select: none; }
 .page li { padding: 3px 0; border-bottom: 1px dashed var(--line); }
 .page .cta { min-height: 46px; font-size: 0.9rem; }
 @media (max-width: 420px) { .pages { grid-template-columns: 1fr; } }
+
+/* Two lives, rev 3: tap the other life to switch; the season goal rides on top. */
+.twin.other { cursor: pointer; pointer-events: auto; }
+.twin.other:hover, .twin.other:focus-visible { opacity: 1; border-color: var(--ink); outline: none; }
+.twin .when { color: var(--ink-2); }
+.pill.goal { background: #fff1db; color: #8a4b00; border-color: #f3d3a0; white-space: normal; max-width: min(560px, 94vw); }
+.pill.switch-btn { background: var(--ink); border-color: var(--ink); }
+.page li.won { color: var(--good); }
+.page li.missed { color: var(--ink-2); }

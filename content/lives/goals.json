@@ -1,0 +1,27 @@
+[
+  { "country": "us", "season": 0, "text": "Make 2 friends, and keep your status clean", "check": { "friends": 2, "notFlags": ["cash_job"] },
+    "win": { "text": "Two friends, and a clean record. Fall in a new country: done.", "family": 5 },
+    "miss": { "text": "Fall went by. Your status is the one thing you can't redo." } },
+  { "country": "us", "season": 1, "text": "Have an on-campus job or a lab by the end of winter", "check": { "anyOf": [{ "job": "campus-job" }, { "flags": ["lab"] }] },
+    "win": { "text": "Your own money, earned legally on campus. It goes on your resume, too.", "money": 200 },
+    "miss": { "text": "No job yet. The money from home has to stretch further." } },
+  { "country": "us", "season": 2, "text": "Reach code skill 35 before summer interviews", "check": { "skill": { "code": 35 } },
+    "win": { "text": "You're ready for the summer internship interviews.", "skill": { "code": 3 } },
+    "miss": { "text": "Not quite ready. Interviews will be harder." } },
+  { "country": "us", "season": 3, "text": "Land a summer internship on CPT", "check": { "job": "swe" },
+    "win": { "text": "A summer internship, on CPT, on your I-20. Year two starts with a line on your resume.", "money": 500 },
+    "miss": { "text": "No internship this summer. Next year, start earlier." } },
+
+  { "country": "cn", "season": 0, "text": "Go home to your parents at least once", "check": { "flags": ["went_home"] },
+    "win": { "text": "Mom tells everyone in the family group that you came home. Twice.", "family": 10 },
+    "miss": { "text": "An hour by train, and you didn't go. Mom noticed.", "family": -15 } },
+  { "country": "cn", "season": 1, "text": "Pass the 考研 graduate exam in December (prep 50+), or skip it and land a job", "check": { "anyOf": [{ "skill": { "exam": 50 } }, { "job": "swe" }, { "shop": true }] },
+    "win": { "text": "You made it. Mom posts the news in three WeChat groups.", "family": 15 },
+    "miss": { "text": "Not this year. Half your room is retaking it next year. So are you, or you choose another road.", "family": -10 } },
+  { "country": "cn", "season": 2, "text": "Open your stall, or get a 996 internship in Lujiazui", "check": { "anyOf": [{ "shop": true }, { "job": "swe" }] },
+    "win": { "text": "Something of your own, or a desk with your name on it. You're on your way.", "skill": { "biz": 3 } },
+    "miss": { "text": "Still a student with plans. Your classmates are posting offer letters." } },
+  { "country": "cn", "season": 3, "text": "Keep your family close: family 60+", "check": { "family": 60 },
+    "win": { "text": "Sunday dinners, a WeChat group that's mostly emojis. They're proud of you and they say so.", "family": 5 },
+    "miss": { "text": "Mom says you've changed. You have. She's not wrong to miss the old you." } }
+]
