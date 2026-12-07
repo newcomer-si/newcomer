@@ -255,7 +255,8 @@ export class City3D {
   onFrame: () => void = () => {};
 
   constructor(private host: HTMLElement, private world: World) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    // Log depth: flat paper layers (ponds, parks, fields) stay apart even kilometres from the camera.
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -341,9 +342,9 @@ export class City3D {
       m.receiveShadow = true;
       this.scene.add(m);
     };
-    flatOnGround(w.campus ?? [], 0.01, this.mats.campus);
+    flatOnGround(w.campus ?? [], 0.08, this.mats.campus);
     flatOnGround(w.parks, 0.02, this.mats.park, 0.6);
-    flatOnGround(w.water, 0.05, this.mats.water);
+    flatOnGround(w.water, 0.7, this.mats.water); // above a park's 0.6 slab: ponds sit in parks
     if (w.leisure) this.scene.add(buildLeisure(w.leisure));
 
     const roads = w.roads.map((r) => ribbon(r, r[0]!, 0.12)).filter((g): g is THREE.BufferGeometry => !!g);
