@@ -390,6 +390,8 @@ function travel(to: PlaceId, cost: number, seconds: number): void {
   render();
   const arrive = () => {
     at[c] = to;
+    // A long ride can leave the camera behind on a slow phone: look at where you got off.
+    s?.focus(xz(c, to).x, xz(c, to).z);
     go({ k: 'at' });
   };
   if (!s || matchMedia('(prefers-reduced-motion: reduce)').matches) return arrive();
@@ -506,6 +508,7 @@ function sleep(): void {
   at[c] = 'home';
   screen = { k: 'season', c, lines, perf: p, owedNow: t[c].owed - owed };
   scenes[c]?.placeMe(xz(c, 'home').x, xz(c, 'home').z);
+  scenes[c]?.focus(xz(c, 'home').x, xz(c, 'home').z);
   render();
 }
 
