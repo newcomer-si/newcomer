@@ -1,0 +1,21 @@
+[
+  { "id": "passport-us", "country": "us", "emoji": "🛂", "name": "Passport with an F-1 visa", "text": "The visa stamp gets you in. The I-20 keeps you in." },
+  { "id": "i20", "country": "us", "emoji": "📄", "name": "Form I-20", "text": "Your school's promise that you're a real student. Its end date is your visa clock." },
+  { "id": "student-id-us", "country": "us", "emoji": "🪪", "name": "Student ID", "text": "Free buses, the library at 2 a.m., and 10% off at the bookstore." },
+  { "id": "sticky-note", "country": "us", "emoji": "🗒️", "name": "Ms. Alvarez's sticky note", "flag": "knows_rules", "text": "\"Ask before you say yes to anything.\" Her extension, underlined twice." },
+  { "id": "cpt-slides", "country": "us", "emoji": "📸", "name": "Photos of the CPT slides", "flag": "knows_cpt", "text": "Offer letter, advisor's signature, dates on your I-20 before day one." },
+  { "id": "cash-envelope", "country": "us", "emoji": "✉️", "name": "An envelope of cash wages", "flag": "cash_job", "text": "$300, no pay stub. Unauthorized work on F-1. It's in your file now, maybe." },
+  { "id": "referral", "country": "us", "emoji": "🤝", "name": "Jordan's referral", "flag": "referral", "text": "Gets you in the room. Interview odds up." },
+  { "id": "lab-badge", "country": "us", "emoji": "🔬", "name": "Lab key card", "flag": "lab", "text": "Professor Hale's lab. On campus, so it's allowed on F-1." },
+  { "id": "okafor-card", "country": "us", "emoji": "🩺", "name": "Dr. Okafor's card", "flag": "okafor", "text": "\"Bring snacks.\"" },
+  { "id": "study-group", "country": "us", "emoji": "🍕", "name": "Study group chat", "flag": "study_group", "text": "Priya posts the problem sets at midnight." },
+
+  { "id": "id-card", "country": "cn", "emoji": "🪪", "name": "身份证 ID card", "text": "Every train ticket, every hotel, every SIM card." },
+  { "id": "student-id-cn", "country": "cn", "emoji": "🎓", "name": "学生证 Student card", "text": "Half-price train tickets, twice a year." },
+  { "id": "metro-card", "country": "cn", "emoji": "🚇", "name": "Shanghai transport card", "text": "Mostly you just scan your phone now." },
+  { "id": "kaoyan-plan", "country": "cn", "emoji": "📅", "name": "The room's 考研 schedule", "flag": "kaoyan", "text": "Up at 6, library by 7, back at 11. Xiao Wang printed six copies." },
+  { "id": "train-ticket", "country": "cn", "emoji": "🎫", "name": "Train ticket to Hangzhou", "flag": "went_home", "text": "Used. Mom kept the stub." },
+  { "id": "auntie-number", "country": "cn", "emoji": "☂️", "name": "Auntie Zhou has Mom's number", "flag": "matchmaker", "text": "This will come back." },
+  { "id": "napkin-menu", "country": "cn", "emoji": "🧻", "name": "Lin Xiao's napkin menu", "flag": "tea_partner", "text": "Brown sugar boba, ¥15. A quarter off the stall with two of you." },
+  { "id": "late-taxi", "country": "cn", "emoji": "🚕", "name": "Company taxi receipt, 10:40 p.m.", "flag": "stayed_late", "text": "Zhang Jie noticed." }
+]

@@ -17,5 +17,7 @@
   { "id": "dos-student-visa", "title": "U.S. Department of State: Student Visa", "url": "https://travel.state.gov/content/travel/en/us-visas/study/student-visa.html", "accessed": "2026-12-04" },
   { "id": "dos-221g", "title": "U.S. Department of State: Administrative Processing Information", "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/administrative-processing-information.html", "accessed": "2026-12-04" },
   { "id": "dos-visa-bulletin", "title": "U.S. Department of State: The Visa Bulletin", "url": "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html", "accessed": "2026-12-04" },
-  { "id": "dol-perm", "title": "U.S. Department of Labor: Permanent Labor Certification", "url": "https://www.dol.gov/agencies/eta/foreign-labor/programs/permanent", "accessed": "2026-12-04" }
+  { "id": "dol-perm", "title": "U.S. Department of Labor: Permanent Labor Certification", "url": "https://www.dol.gov/agencies/eta/foreign-labor/programs/permanent", "accessed": "2026-12-04" },
+  { "id": "sits-work", "title": "Study in the States: Working in the United States", "url": "https://studyinthestates.dhs.gov/students/work/working-in-the-united-states", "accessed": "2026-12-07" },
+  { "id": "ecfmg-j1", "title": "ECFMG: Exchange Visitor Sponsorship Program (J-1 for physicians)", "url": "https://www.ecfmg.org/evsp/", "accessed": "2026-12-07" }
 ]

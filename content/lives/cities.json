@@ -1,0 +1,374 @@
+[
+  {
+    "id": "atlanta",
+    "country": "us",
+    "name": "Atlanta",
+    "world": "atlanta",
+    "transit": "MARTA",
+    "places": {
+      "home": {
+        "name": "Shared apartment · Old Fourth Ward",
+        "geo": [
+          33.765,
+          -84.37
+        ],
+        "emoji": "🏠",
+        "room": "home"
+      },
+      "campus": {
+        "name": "Campus · Georgia Tech",
+        "geo": [
+          33.7768,
+          -84.3893
+        ],
+        "emoji": "🎓",
+        "room": "campus"
+      },
+      "iso": {
+        "name": "International Student Office · Georgia Tech",
+        "geo": [
+          33.7745,
+          -84.3955
+        ],
+        "emoji": "🛂",
+        "room": "iso"
+      },
+      "office": {
+        "name": "Tech office · Midtown",
+        "geo": [
+          33.786,
+          -84.3846
+        ],
+        "emoji": "💼",
+        "room": "work"
+      },
+      "hospital": {
+        "name": "Hospital · Emory Midtown",
+        "geo": [
+          33.7686,
+          -84.3864
+        ],
+        "emoji": "🏥",
+        "room": "hospital"
+      },
+      "market": {
+        "name": "Asian grocery · Midtown",
+        "geo": [
+          33.7716,
+          -84.387
+        ],
+        "emoji": "🛒",
+        "room": "market"
+      },
+      "church": {
+        "name": "Church fellowship hall · Midtown",
+        "geo": [
+          33.779,
+          -84.383
+        ],
+        "emoji": "⛪",
+        "room": "hall"
+      },
+      "downtown": {
+        "name": "Downtown · Five Points",
+        "geo": [
+          33.7537,
+          -84.3915
+        ],
+        "emoji": "🌆",
+        "room": "downtown"
+      }
+    },
+    "spots": [
+      {
+        "id": "tech-square",
+        "name": "Tech Square, by campus",
+        "geo": [
+          33.7769,
+          -84.3896
+        ],
+        "setup": 30000,
+        "rent": 900,
+        "traffic": 110,
+        "staff": 1500
+      },
+      {
+        "id": "five-points",
+        "name": "Five Points, by the MARTA station",
+        "geo": [
+          33.7541,
+          -84.3913
+        ],
+        "setup": 60000,
+        "rent": 1800,
+        "traffic": 200,
+        "staff": 2600
+      }
+    ],
+    "tea": {
+      "price": 6,
+      "prices": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "cupCost": 2
+    }
+  },
+  {
+    "id": "memphis",
+    "country": "us",
+    "name": "Memphis",
+    "world": "memphis",
+    "transit": "MATA trolley",
+    "places": {
+      "home": {
+        "name": "Shared apartment · Crosstown",
+        "geo": [
+          35.152,
+          -90.013
+        ],
+        "emoji": "🏠",
+        "room": "home"
+      },
+      "campus": {
+        "name": "Campus · Medical District",
+        "geo": [
+          35.1395,
+          -90.033
+        ],
+        "emoji": "🎓",
+        "room": "campus"
+      },
+      "iso": {
+        "name": "International Student Office · Medical District",
+        "geo": [
+          35.1408,
+          -90.0345
+        ],
+        "emoji": "🛂",
+        "room": "iso"
+      },
+      "office": {
+        "name": "Tech office · Downtown",
+        "geo": [
+          35.147,
+          -90.0505
+        ],
+        "emoji": "💼",
+        "room": "work"
+      },
+      "hospital": {
+        "name": "Hospital · Medical District",
+        "geo": [
+          35.1443,
+          -90.0336
+        ],
+        "emoji": "🏥",
+        "room": "hospital"
+      },
+      "market": {
+        "name": "Asian supermarket · Summer Ave",
+        "geo": [
+          35.1497,
+          -89.995
+        ],
+        "emoji": "🛒",
+        "room": "market"
+      },
+      "church": {
+        "name": "Church fellowship hall · Midtown",
+        "geo": [
+          35.146,
+          -90.027
+        ],
+        "emoji": "⛪",
+        "room": "hall"
+      },
+      "downtown": {
+        "name": "Downtown · Beale Street",
+        "geo": [
+          35.1393,
+          -90.0525
+        ],
+        "emoji": "🌆",
+        "room": "downtown"
+      }
+    },
+    "spots": [
+      {
+        "id": "med-district",
+        "name": "Madison Ave, by campus",
+        "geo": [
+          35.1398,
+          -90.0318
+        ],
+        "setup": 25000,
+        "rent": 700,
+        "traffic": 90,
+        "staff": 1400
+      },
+      {
+        "id": "beale",
+        "name": "Beale Street",
+        "geo": [
+          35.1391,
+          -90.0515
+        ],
+        "setup": 50000,
+        "rent": 1500,
+        "traffic": 170,
+        "staff": 2400
+      }
+    ],
+    "tea": {
+      "price": 6,
+      "prices": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "cupCost": 2
+    }
+  },
+  {
+    "id": "shanghai",
+    "country": "cn",
+    "name": "Shanghai",
+    "world": "shanghai",
+    "transit": "Metro",
+    "places": {
+      "home": {
+        "name": "Dorm, six to a room · Xujiahui",
+        "geo": [
+          31.204,
+          121.442
+        ],
+        "emoji": "🛏️",
+        "room": "dorm"
+      },
+      "campus": {
+        "name": "Campus · Jiao Tong University, Xuhui",
+        "geo": [
+          31.2005,
+          121.434
+        ],
+        "emoji": "🎓",
+        "room": "campus"
+      },
+      "cram": {
+        "name": "考研 cram school · Xujiahui",
+        "geo": [
+          31.1958,
+          121.4372
+        ],
+        "emoji": "📝",
+        "room": "cram"
+      },
+      "office": {
+        "name": "Tech office · Lujiazui",
+        "geo": [
+          31.237,
+          121.502
+        ],
+        "emoji": "💼",
+        "room": "work"
+      },
+      "hospital": {
+        "name": "Hospital · Ruijin, Huangpu",
+        "geo": [
+          31.2108,
+          121.467
+        ],
+        "emoji": "🏥",
+        "room": "hospital"
+      },
+      "market": {
+        "name": "Wet market · Xuhui",
+        "geo": [
+          31.2025,
+          121.447
+        ],
+        "emoji": "🥬",
+        "room": "market"
+      },
+      "park": {
+        "name": "Matchmaking corner · People's Park",
+        "geo": [
+          31.2328,
+          121.4703
+        ],
+        "emoji": "💌",
+        "room": "corner"
+      },
+      "station": {
+        "name": "Shanghai Railway Station · trains home",
+        "geo": [
+          31.2494,
+          121.4555
+        ],
+        "emoji": "🚄",
+        "room": "station"
+      },
+      "downtown": {
+        "name": "KTV · Nanjing Road",
+        "geo": [
+          31.2365,
+          121.477
+        ],
+        "emoji": "🎤",
+        "room": "downtown"
+      }
+    },
+    "spots": [
+      {
+        "id": "huashan",
+        "name": "A stall on Huashan Rd, by campus",
+        "geo": [
+          31.2022,
+          121.4378
+        ],
+        "setup": 20000,
+        "rent": 600,
+        "traffic": 70,
+        "staff": 0
+      },
+      {
+        "id": "xujiahui",
+        "name": "A shop at Xujiahui station",
+        "geo": [
+          31.1962,
+          121.4338
+        ],
+        "setup": 60000,
+        "rent": 9000,
+        "traffic": 230,
+        "staff": 5000
+      },
+      {
+        "id": "nanjing",
+        "name": "A shop on Nanjing Road",
+        "geo": [
+          31.2372,
+          121.4762
+        ],
+        "setup": 150000,
+        "rent": 16000,
+        "traffic": 340,
+        "staff": 6000
+      }
+    ],
+    "tea": {
+      "price": 15,
+      "prices": [
+        12,
+        15,
+        18,
+        22
+      ],
+      "cupCost": 5
+    }
+  }
+]

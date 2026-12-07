@@ -23,6 +23,8 @@ import { activitiesAt, doActivity, doMoment, lockAt, momentAt, tripsTo, type Act
 import { clear, clearSnaps, load, loadSnaps, save, saveSnaps } from './ui/save';
 import type { City3D, World } from './three/city3d';
 import { FIGURES, HAIRS, LOOKS, loadMe, OUTFITS, PACKS, saveMe, SHIRTS, SKINS, STYLES, toLook } from './ui/looks';
+import { split, twoLifeCities } from './engine/life';
+import { clearLives, livesActive, loadLives, startLives } from './lives';
 
 const app = document.getElementById('app')!;
 const hud = document.getElementById('hud')!;
@@ -197,6 +199,7 @@ function render(): void {
 
 function newRun(): void {
   clear();
+  clearLives();
   clearSnaps();
   snaps = {};
   state = fresh();
@@ -328,7 +331,8 @@ function renderDegree(): void {
 }
 
 function renderOffers(): void {
-  const offers = content.offers.filter((o) => o.degree === state.degree);
+  // Two lives: the US half plays in a city built from the real map (Atlanta, Memphis).
+  const offers = content.offers.filter((o) => o.degree === state.degree && twoLifeCities().includes(o.city));
   const checks = new Map(offers.map((o) => [o.id, offerCheck(content, state, o)]));
   const open = (o: Offer) => checks.get(o.id)!.ok || checks.get(o.id)!.loan;
   selectedOffer ??= (offers.find(open) ?? offers[0]!).id;
@@ -371,8 +375,9 @@ function accept(id: string): void {
   snaps = { offer: { ...state, degree: null } };
   saveSnaps(snaps);
   state = acceptOffer(content, state, id);
-  render();
-  announce.textContent = `You accepted. Off to ${city().name}.`;
+  save(state);
+  announce.textContent = `You accepted. One of you is off to ${city().name}; one of you stays.`;
+  startLives(split(state), { fresh: true, onNewGame: newRun });
 }
 
 // ---------- Life phase ----------
@@ -1096,7 +1101,7 @@ function renderEnding(): void {
 }
 
 document.addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || livesActive()) return;
   if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return; // typing in search
   const n = e.key === 'Enter' && keys.filter(Boolean).length === 1 && document.activeElement?.tagName !== 'BUTTON' ? keys.findIndex(Boolean) + 1 : Number(e.key);
   if (n >= 1 && n <= keys.length && keys[n - 1]) {
@@ -1171,4 +1176,7 @@ stage.addEventListener('wheel', (e) => {
 document.getElementById('zoom-in')!.onclick = () => zoomBy(1.4);
 document.getElementById('zoom-out')!.onclick = () => zoomBy(1 / 1.4);
 
-render();
+// Two lives in progress (or #lives: straight into a fresh pair, for screenshots): pick up where you left off.
+const lives = location.hash === '#lives' ? split(acceptOffer(content, chooseDegree({ ...fresh(), background: 'middle', money: 6000 }, 'ms'), 'ms-atlanta')) : loadLives();
+if (lives) startLives(lives, { fresh: location.hash === '#lives', onNewGame: newRun });
+else render();

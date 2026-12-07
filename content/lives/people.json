@@ -1,0 +1,142 @@
+[
+  { "id": "us-priya", "country": "us", "at": "campus", "who": {"name": "Priya", "role": "classmate, algorithms", "figure": 1, "look": 0, "outfit": 1},
+    "text": "\"Study group Thursday? We need someone who actually gets recursion.\"",
+    "choices": [
+      { "label": "Count me in", "needs": { "social": 15 }, "skill": { "code": 3 }, "friends": 1, "flags": ["study_group"], "hours": 2, "result": "Four people, one whiteboard, a pizza. Priya says you explain things better than the TA." },
+      { "label": "Not this week", "needs": { "energy": 5 }, "result": "\"Next time,\" she says. There usually is a next time. Usually." }
+    ] },
+  { "id": "us-alvarez", "country": "us", "at": "iso", "who": {"name": "Ms. Alvarez", "role": "international student advisor", "figure": 1, "look": 1, "outfit": 2},
+    "text": "\"Before you take any job, come talk to me. Even a little cash work can cost you your status.\"",
+    "choices": [
+      { "label": "Ask what's allowed", "flags": ["knows_rules"], "hours": 1, "result": "On campus, up to 20 hours a week in term. Off campus, only with authorization like CPT. She writes her extension on a sticky note.", "fact": "f1-on-campus" },
+      { "label": "Thank her and go", "result": "You put her card in your wallet, behind your I-20." }
+    ] },
+  { "id": "us-linda", "country": "us", "at": "church", "who": {"name": "Linda", "role": "church volunteer", "figure": 1, "look": 2, "outfit": 1},
+    "text": "\"My brother's restaurant needs a cashier on weekends. Cash, $12 an hour, no paperwork. You'd be helping him out.\"",
+    "choices": [
+      { "label": "Take it: $300 a month in cash", "money": { "us": 300 }, "flags": ["cash_job"], "result": "Easy money, and the staff meal is good. Nobody asks for your papers." },
+      { "label": "\"I can't, my visa doesn't allow it\"", "needs": { "social": 5 }, "flags": ["said_no"], "result": "Linda nods. \"Good for you for knowing.\" She invites you to Thanksgiving instead.", "fact": "f1-off-campus" }
+    ] },
+  { "id": "us-alvarez-cash", "country": "us", "at": "iso", "when": { "flags": ["cash_job"], "minTurn": 1 }, "because": "cash_job", "who": {"name": "Ms. Alvarez", "role": "international student advisor", "figure": 1, "look": 1, "outfit": 2},
+    "text": "\"Someone mentioned you work at a restaurant on weekends. If that's true, it's unauthorized employment. It can come up again when you apply for OPT, a visa, or a green card.\"",
+    "choices": [
+      { "label": "Quit the job this week", "flags": ["quit_cash"], "unflags": ["cash_job"], "result": "You tell Linda's brother. He shrugs. You lose $300 a month and sleep better.", "fact": "unauth-work" },
+      { "label": "Say nothing", "flags": ["hid_cash"], "result": "She looks at you a second too long, then moves on. It's in your file now, somewhere, maybe.", "fact": "unauth-work" }
+    ] },
+  { "id": "us-mom", "country": "us", "at": "home", "who": {"name": "Mom", "role": "video call, 7 a.m. your time", "figure": 1, "look": 3, "outfit": 2},
+    "text": "\"Are you eating? Your cousin got into Tsinghua. Your dad wants to see your room. Turn the camera.\"",
+    "choices": [
+      { "label": "Talk for an hour", "family": 15, "needs": { "social": 10 }, "hours": 1, "result": "You show her the kitchen, the view, your roommate's cat. She tells you to wear more layers. You both don't hang up for a while." },
+      { "label": "\"Busy, love you, call Sunday\"", "family": -8, "result": "A thumbs-up emoji. Then, an hour later, a photo of the dinner you're missing." }
+    ] },
+  { "id": "us-jordan", "country": "us", "at": "office", "when": { "minTurn": 1 }, "who": {"name": "Jordan", "role": "engineer, at a coffee chat", "figure": 0, "look": 4},
+    "text": "\"I can refer you for a summer internship. Send me your resume by Friday.\"",
+    "choices": [
+      { "label": "Send it tonight", "flags": ["referral"], "needs": { "energy": -10 }, "result": "You rewrite it four times. Jordan replies: \"Submitted. Good luck.\"" },
+      { "label": "I'll send it next week", "result": "Next week the referral form has closed." }
+    ] },
+  { "id": "us-marcus", "country": "us", "at": "downtown", "who": {"name": "Marcus", "role": "from orientation", "figure": 0, "look": 5},
+    "text": "\"Braves game Saturday? I have an extra ticket. You've never been? Oh, you're coming.\"",
+    "choices": [
+      { "label": "Go", "money": { "us": -25 }, "needs": { "social": 25 }, "friends": 1, "hours": 3, "result": "You don't understand baseball. You understand the hot dog. Marcus explains the rules and gets them wrong." },
+      { "label": "Stay in and study", "skill": { "code": 3 }, "result": "You hear the fireworks from the library." }
+    ] },
+  { "id": "us-kim", "country": "us", "at": "market", "who": {"name": "Mrs. Kim", "role": "owns the grocery", "figure": 1, "look": 6, "outfit": 1},
+    "text": "\"You're a student? My son studies at Georgia Tech too. Here, take some kimchi. You look tired.\"",
+    "choices": [
+      { "label": "Thank her and chat", "needs": { "social": 10, "hunger": 10 }, "friends": 1, "result": "She came in 1994 with two suitcases. Now she has two stores. \"It takes time,\" she says." },
+      { "label": "Thank her and hurry off", "needs": { "hunger": 10 }, "result": "The kimchi is excellent." }
+    ] },
+  { "id": "us-hale", "country": "us", "at": "campus", "when": { "minTurn": 2, "flags": ["study_group"] }, "because": "study_group", "who": {"name": "Professor Hale", "role": "after office hours", "figure": 0, "look": 7},
+    "text": "\"Priya says you're the one who explains recursion. My lab needs a research assistant. It's on campus, ten hours a week.\"",
+    "choices": [
+      { "label": "Say yes", "skill": { "code": 6 }, "flags": ["lab"], "result": "On campus, so it's allowed on F-1. Your name goes on the lab website." },
+      { "label": "Too busy right now", "result": "\"The door's open,\" he says. It closes in the fall." }
+    ] },
+  { "id": "us-okafor", "country": "us", "at": "hospital", "who": {"name": "Dr. Okafor", "role": "attending physician", "figure": 1, "look": 8, "outfit": 1},
+    "text": "\"You want to be a doctor? Shadow me Tuesday, 6 a.m. If you still want it at 6 p.m., we'll talk.\"",
+    "choices": [
+      { "label": "I'll be there", "skill": { "med": 6 }, "flags": ["okafor"], "result": "She trained in Lagos and did her residency here on a J-1. \"It's a long road,\" she says. \"Bring snacks.\"" },
+      { "label": "Maybe another time", "result": "She's already walking to the next patient." }
+    ] },
+  { "id": "us-tyler", "country": "us", "at": "home", "when": { "minTurn": 1 }, "who": {"name": "Tyler", "role": "your roommate", "figure": 0, "look": 9},
+    "text": "\"Hey, people are coming over Friday. Like, a lot of people. Cool?\"",
+    "choices": [
+      { "label": "Join the party", "needs": { "social": 20, "energy": -15 }, "friends": 1, "result": "You teach six Americans to make dumplings. Tyler calls you \"the chef\" for the rest of the year." },
+      { "label": "Ask him to keep it down", "needs": { "energy": 10 }, "result": "He's fine with it. The party moves next door. You hear it anyway." }
+    ] },
+  { "id": "us-alvarez-cpt", "country": "us", "at": "iso", "when": { "minTurn": 2 }, "who": {"name": "Ms. Alvarez", "role": "international student advisor", "figure": 1, "look": 1, "outfit": 2},
+    "text": "\"Want a summer internship? Bring me an offer letter and your advisor's signature by May, and I'll put CPT on your I-20.\"",
+    "choices": [
+      { "label": "Ask how CPT works", "flags": ["knows_cpt"], "result": "The job must be part of your program. The dates go on your I-20 before you start. Not one day earlier.", "fact": "f1-off-campus" },
+      { "label": "Got it, thanks", "result": "May, she said. You set a reminder." }
+    ] },
+
+  { "id": "cn-wang", "country": "cn", "at": "home", "who": {"name": "Xiao Wang", "role": "your bunkmate", "figure": 0, "look": 3},
+    "text": "\"Everyone in this room is doing 考研. All five of us. Are you in? The cram school gives a group discount.\"",
+    "choices": [
+      { "label": "I'm in", "skill": { "exam": 5 }, "friends": 1, "flags": ["kaoyan"], "result": "You join the room's study schedule: up at 6, library by 7, back at 11. Xiao Wang prints you a copy." },
+      { "label": "Not for me, I want to work", "flags": ["no_kaoyan"], "result": "Five faces look at you like you said you were moving to the moon." }
+    ] },
+  { "id": "cn-mom", "country": "cn", "at": "home", "who": {"name": "Mom", "role": "on WeChat", "figure": 1, "look": 5, "outfit": 2},
+    "text": "\"这周回家吗? Grandma made zongzi. It's only an hour on the train.\"",
+    "choices": [
+      { "label": "I'll come Saturday", "family": 5, "flags": ["promised_home"], "result": "Three heart emojis and a photo of the zongzi. You'd better go now." },
+      { "label": "Next week, I promise", "family": -10, "result": "\"好.\" One character. It says a lot." }
+    ] },
+  { "id": "cn-mom-broken", "country": "cn", "at": "home", "when": { "flags": ["promised_home"], "notFlags": ["went_home"], "minTurn": 1 }, "because": "promised_home", "who": {"name": "Mom", "role": "on WeChat", "figure": 1, "look": 5, "outfit": 2},
+    "text": "\"Grandma waited for you last month. She kept the zongzi in the freezer.\"",
+    "choices": [
+      { "label": "Call her right now", "family": 10, "needs": { "social": 10 }, "hours": 1, "result": "Grandma doesn't mention it once. That's worse." },
+      { "label": "\"I've been so busy\"", "family": -10, "result": "\"Everyone is busy.\" Mom sends a link about the 考研 pass rate." }
+    ] },
+  { "id": "cn-auntie", "country": "cn", "at": "park", "who": {"name": "Auntie Zhou", "role": "at the matchmaking corner", "figure": 1, "look": 7, "outfit": 2},
+    "text": "\"How old are you? Shanghai hukou? My nephew works at a bank, owns an apartment in Pudong. Give me your mother's number.\"",
+    "choices": [
+      { "label": "Give her Mom's number", "family": 10, "flags": ["matchmaker"], "result": "She types it in with one finger, very slowly, and promises to call \"tonight, at the latest tomorrow.\"" },
+      { "label": "Smile and walk fast", "needs": { "social": 5 }, "result": "\"Young people!\" she calls after you, delighted." }
+    ] },
+  { "id": "cn-auntie-date", "country": "cn", "at": "home", "when": { "flags": ["matchmaker"], "minTurn": 1 }, "because": "matchmaker", "who": {"name": "Mom", "role": "on the phone, excited", "figure": 1, "look": 5, "outfit": 2},
+    "text": "\"Auntie Zhou called! Her nephew is very nice. Just one coffee. For me.\"",
+    "choices": [
+      { "label": "One coffee, for Mom", "family": 15, "needs": { "social": 10 }, "hours": 2, "money": { "cn": -40 }, "result": "He's nice. He talks about mortgage rates for forty minutes. You split the bill, and Mom hears about it within the hour." },
+      { "label": "\"Mom, no.\"", "family": -15, "result": "Silence on the line. Then: \"Fine. I'll tell Auntie Zhou you're focusing on your career.\"" }
+    ] },
+  { "id": "cn-zhang", "country": "cn", "at": "office", "when": { "job": "swe" }, "who": {"name": "Zhang Jie", "role": "your team lead", "figure": 1, "look": 9, "outfit": 2},
+    "text": "\"We all stay until ten during the launch. The intern who leaves at six doesn't get the return offer. Just so you know.\"",
+    "choices": [
+      { "label": "Stay till ten", "needs": { "energy": -25 }, "skill": { "code": 5 }, "flags": ["stayed_late"], "hours": 4, "result": "Dinner on the company, a taxi home on the company. You fall asleep in the Didi." },
+      { "label": "Leave at six", "needs": { "energy": 10 }, "flags": ["left_early"], "result": "Nobody says anything. Everybody notices." }
+    ] },
+  { "id": "cn-li", "country": "cn", "at": "cram", "who": {"name": "Teacher Li", "role": "politics, cram school", "figure": 0, "look": 11},
+    "text": "\"Politics is where people lose points. My notes: ¥300. Every question from the last ten years.\"",
+    "choices": [
+      { "label": "Buy the notes", "money": { "cn": -300 }, "skill": { "exam": 10 }, "result": "Two hundred pages, bound with tape. Half the room already has them." },
+      { "label": "Borrow your bunkmate's copy", "when": { "flags": ["kaoyan"] }, "skill": { "exam": 6 }, "result": "Xiao Wang's copy has his notes in the margins. They're better than the notes." },
+      { "label": "Study on your own", "skill": { "exam": 3 }, "result": "Cheaper, slower, and lonelier." }
+    ] },
+  { "id": "cn-veg", "country": "cn", "at": "market", "who": {"name": "Vegetable auntie", "role": "Xuhui wet market", "figure": 1, "look": 0, "outfit": 1},
+    "text": "\"Student! You look thin. Two yuan, take the bok choy. Your mother would want you to eat greens.\"",
+    "choices": [
+      { "label": "Stay and chat", "needs": { "social": 8, "hunger": 10 }, "friends": 1, "result": "Her daughter is doing 考研 too. She gives you her daughter's WeChat \"for studying together.\"" },
+      { "label": "Thank her and go", "needs": { "hunger": 10 }, "result": "The bok choy is perfect." }
+    ] },
+  { "id": "cn-lin", "country": "cn", "at": "campus", "when": { "noShop": true }, "who": {"name": "Lin Xiao", "role": "classmate, business school", "figure": 1, "look": 2, "outfit": 1},
+    "text": "\"Want to start a bubble tea stall together? I'll do the menu and the Xiaohongshu posts. You do the money.\"",
+    "choices": [
+      { "label": "Let's do it", "skill": { "biz": 5 }, "flags": ["tea_partner"], "result": "You sketch the menu on a napkin. Lin Xiao says the stall costs a quarter less with two of you." },
+      { "label": "I'd rather do it alone", "result": "\"Your loss,\" she says, and opens a stall with someone else two months later." }
+    ] },
+  { "id": "cn-wang-doctor", "country": "cn", "at": "hospital", "who": {"name": "Dr. Wang", "role": "Ruijin Hospital", "figure": 0, "look": 4},
+    "text": "\"You want to be a doctor? Clinic starts at 7:30. Sixty patients before lunch. Come see.\"",
+    "choices": [
+      { "label": "I'll come", "skill": { "med": 6 }, "result": "Sixty patients, eight hours, one cup of tea. \"Still want it?\" he asks. You do." },
+      { "label": "Maybe later", "result": "He's already calling the next number." }
+    ] },
+  { "id": "cn-dad", "country": "cn", "at": "station", "when": { "minTurn": 1 }, "who": {"name": "Dad", "role": "calls as you reach the station", "figure": 0, "look": 6},
+    "text": "\"Your cousin bought an apartment in Hangzhou. Two bedrooms. When will you settle down? We could help with the down payment, if you came back.\"",
+    "choices": [
+      { "label": "Tell him your plans", "family": 8, "result": "He listens to all of it. Then he says, \"Hangzhou has jobs too,\" and drives you to dinner." },
+      { "label": "Change the subject", "family": -5, "result": "You talk about the weather, the traffic, the price of pork. He lets you." }
+    ] }
+]
