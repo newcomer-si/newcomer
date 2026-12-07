@@ -249,7 +249,8 @@ export class City3D {
   /** Inside a place: the room you're in, its prop tags, and the street camera to go back to. */
   private room: (Room & { kind: string }) | null = null;
   private roomTags = new THREE.Group();
-  private street: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
+  /** Where the camera and you were on the street, to step back out to. */
+  private street: { pos: THREE.Vector3; target: THREE.Vector3; me: THREE.Vector3 } | null = null;
   /** Tapped a prop (or its tag) inside a room, or the door ('door'). */
   onProp: (prop: Prop | 'door') => void = () => {};
   onSign: (id: string) => void = () => {};
@@ -491,7 +492,7 @@ export class City3D {
       if (!r) return false;
       this.room = { ...r, kind };
       this.scene.add(r.group, this.roomTags);
-      this.street = { pos: this.camera.position.clone(), target: this.controls.target.clone() };
+      this.street = { pos: this.camera.position.clone(), target: this.controls.target.clone(), me: this.me.position.clone() };
       const o = City3D.ROOM_AT;
       this.me.position.set(o.x + r.door[0], 0, o.z + r.door[1]);
       this.me.rotation.y = -Math.PI / 2;
@@ -530,6 +531,9 @@ export class City3D {
     if (this.street) {
       this.camera.position.copy(this.street.pos);
       this.controls.target.copy(this.street.target);
+      // Back out the door onto the street. Otherwise you'd stay in the room, far off the map, and the
+      // next walk would start (and the camera would follow you) out there.
+      this.me.position.copy(this.street.me);
     }
     this.street = null;
     this.setSeason(this.season);
